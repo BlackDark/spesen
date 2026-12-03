@@ -21,7 +21,8 @@ type Unit = "quarter" | "month";
 
 /**
  * Year stepper with quarter and month toggles. Highlights follow the
- * period, so dates edited by hand clear them unless they match exactly.
+ * period, so dates edited by hand clear them unless they match exactly;
+ * a start date in another year moves the stepper to that year.
  */
 export function PeriodPicker({
   value,
@@ -35,6 +36,15 @@ export function PeriodPicker({
   const currentYear = Number(today.slice(0, 4));
   const [year, setYear] = useState(() => Number(value.start.slice(0, 4)) || currentYear);
   const [anchor, setAnchor] = useState<{ unit: Unit; n: number } | null>(null);
+  const [seenStart, setSeenStart] = useState(value.start);
+  if (value.start !== seenStart) {
+    setSeenStart(value.start);
+    const startYear = Number(value.start.slice(0, 4));
+    if (startYear && startYear !== year) {
+      setYear(startYear);
+      setAnchor(null);
+    }
+  }
   const quarters = quarterSpanOf(value, year);
   const months = monthSpanOf(value, year);
   const pick = (unit: Unit, n: number) => {

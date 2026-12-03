@@ -72,3 +72,17 @@ test("claim period from quarter chips of the previous year", async ({ page }) =>
   await expect(page.getByRole("heading", { name: "Erstes Halbjahr Vorjahr" })).toBeVisible();
   await expect(page.getByText(`01.01.${year} – 30.06.${year}`)).toBeVisible();
 });
+
+/** Dates typed for another year move the year stepper there, so the matching quarter lights up. */
+test("typed dates move the period picker to their year", async ({ page }) => {
+  await loginWithEmployer(page);
+  await page.goto("/claims");
+  await page.getByRole("button", { name: "Abrechnung" }).first().click();
+  const dialog = page.getByRole("dialog");
+  const year = new Date().getFullYear() - 1;
+
+  await dialog.getByLabel("Von", { exact: true }).fill(`${year}-04-01`);
+  await dialog.getByLabel("Bis", { exact: true }).fill(`${year}-06-30`);
+  await expect(dialog.getByText(String(year), { exact: true })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: /^Q2/ })).toHaveAttribute("aria-pressed", "true");
+});
