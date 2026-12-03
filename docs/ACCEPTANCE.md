@@ -62,4 +62,4 @@ Also test conservation of VAT/FX totals including rounding residuals, strict own
 
 Use focused Go tests for rules and invariants, real SQLite integration tests for transactions/ownership/migrations, API tests for authentication/security, and Playwright for the complete claim flow. Use a mock OIDC provider and a controlled proxy. Avoid live ECB/OIDC services in deterministic acceptance runs. Inspect a representative PDF visually; file existence alone does not establish a readable export.
 
-Record pass/partial/unverified per scenario in [STATUS.md](STATUS.md). An unrun scenario is unverified. Extra features do not compensate for a failed Core scenario.
+A scenario passes when an automated test exercises it. Tests carry the scenario or fixture ID in their name (`TestA23…`, `TestF01…`, `f01.spec.ts`); A24 and A30 are covered by the F01 tests, A29 by F02 and A28 by `internal/rates`. A gap in a scenario is a GitHub issue. Extra features do not compensate for a failed Core scenario.

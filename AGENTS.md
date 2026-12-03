@@ -9,7 +9,6 @@ Read what touches your change before implementing:
 5. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): technology choices and technical constraints.
 6. [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md): scenarios A01–A30 and fixtures F01–F03 in `fixtures/core-cases.json`.
 7. [docs/DECISIONS.md](docs/DECISIONS.md): owner scope decisions and working defaults; open work lives in [GitHub Issues](https://github.com/BlackDark/spesen/issues).
-8. [docs/STATUS.md](docs/STATUS.md): what is implemented, verified and still open.
 
 - Keep the technology choices in `docs/ARCHITECTURE.md`.
 - Rate data comes from the CSV datasets described in `data/README.md`, validated on import. Synthetic fixture rates stay separate from them.
@@ -37,7 +36,7 @@ Update what the change affects, in the same pull request, and only that:
   Playwright in `web/e2e` for user flows);
 - after API changes: `mise run gen` (OpenAPI + client), commit both;
 - new UI text in `web/messages/de.json` and `en.json`;
-- `docs/STATUS.md` when a scenario's state changes, `docs/DECISIONS.md` for material assumptions.
+- a GitHub issue for a scenario gap you leave open; close it when its test lands; `docs/DECISIONS.md` for material assumptions.
 
 ## Checks
 
