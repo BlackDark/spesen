@@ -125,7 +125,7 @@ export function quarterOf(iso: string): Period {
 export function monthSpanOf(p: Period, year: number): Span | null {
   if (!p.start.startsWith(`${year}-`) || !p.end.startsWith(`${year}-`)) return null;
   const span = { first: Number(p.start.slice(5, 7)), last: Number(p.end.slice(5, 7)) };
-  if (span.first > span.last) return null;
+  if (!(span.first >= 1 && span.last <= 12 && span.first <= span.last)) return null;
   const exact = monthRange(year, span.first, span.last);
   return exact.start === p.start && exact.end === p.end ? span : null;
 }

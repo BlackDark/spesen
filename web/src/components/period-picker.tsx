@@ -112,7 +112,7 @@ function QuarterChips({ span, onPick }: { span: Span | null; onPick: (q: number)
               onClick={() => onPick(q)}
               className="grid gap-0.5 px-1 py-2"
             >
-              <span className="text-sm font-semibold">Q{q}</span>
+              <span className="text-sm font-semibold">Q{q}</span>{" "}
               <span className={cn("text-xs", band === "none" ? "text-muted-foreground" : "opacity-80")}>
                 {names[(q - 1) * 3]}–{names[q * 3 - 1]}
               </span>

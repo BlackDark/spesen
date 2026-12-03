@@ -21,6 +21,15 @@ test("claim period from quarter chips of the previous year", async ({ page }) =>
   await expect(from).toHaveValue(`${year + 1}-01-01`);
   await expect(to).toHaveValue(`${year + 1}-06-30`);
 
+  // A year change drops a pending first click; focus stays in the stepper.
+  await q3.click();
+  await dialog.getByRole("button", { name: "Vorheriges Jahr" }).click();
+  await dialog.getByRole("button", { name: "Nächstes Jahr" }).click();
+  await expect(dialog.getByRole("button", { name: "Vorheriges Jahr" })).toBeFocused();
+  await q1.click();
+  await expect(from).toHaveValue(`${year + 1}-01-01`);
+  await expect(to).toHaveValue(`${year + 1}-03-31`);
+
   await dialog.getByRole("button", { name: "Vorheriges Jahr" }).click();
   await expect(q1).toHaveAttribute("aria-pressed", "false");
   await expect(dialog.getByText(String(year), { exact: true })).toBeVisible();

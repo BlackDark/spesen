@@ -56,6 +56,7 @@ describe("periods", () => {
     expect(monthSpanOf({ start: "2025-12-01", end: "2026-01-31" }, 2026)).toBeNull();
     expect(monthSpanOf({ start: "2026-07-01", end: "2026-03-31" }, 2026)).toBeNull();
     expect(monthSpanOf({ start: "", end: "2026-03-31" }, 2026)).toBeNull();
+    expect(monthSpanOf({ start: "2026-xx-01", end: "2026-03-31" }, 2026)).toBeNull();
     expect(monthSpanOf({ start: "2028-02-01", end: "2028-02-28" }, 2028)).toBeNull();
     expect(monthSpanOf({ start: "2028-02-01", end: "2028-02-29" }, 2028)).toEqual({ first: 2, last: 2 });
   });
