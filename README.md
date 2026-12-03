@@ -49,7 +49,7 @@ Open the URL, enter the setup token and create your account. Configuration, Pock
 - [Operations](docs/OPERATIONS.md): configuration, Pocket ID, backup/restore, rate import
 - [Issues](https://github.com/BlackDark/spesen/issues): open work and known gaps
 - [Specification](docs/SPECIFICATION.md), [Calculation rules](docs/CALCULATION_RULES.md), [Acceptance scenarios](docs/ACCEPTANCE.md)
-- [Architecture](docs/ARCHITECTURE.md), [Decisions](docs/DECISIONS.md), [ADRs](docs/adr/), [Glossary](GLOSSARY.md)
+- [Architecture](docs/ARCHITECTURE.md), [ADRs](docs/adr/), [Glossary](GLOSSARY.md)
 
 ## 🛠️ Development
 

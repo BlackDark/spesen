@@ -1,6 +1,6 @@
 # Calculation rules
 
-This is the behavioral contract for the Core calculation module. Annual values are data, not constants scattered through the application. The source review and remaining verification work are recorded in [DECISIONS.md](DECISIONS.md).
+This is the behavioral contract for the Core calculation module. Annual values are data, not constants scattered through the application. Legal sources are listed under [Sources](#sources); remaining verification work is tracked in [#45](https://github.com/BlackDark/spesen/issues/45).
 
 ## Representation and output
 
@@ -47,3 +47,19 @@ The domestic baseline is EUR 14 for a qualifying partial day and EUR 28 for a fu
 **C21:** Trip total = payable actual travel expenses + meal allowance after deductions/exclusions + eligible lodging allowance + mileage allowance. Each component appears exactly once and is grouped by cost type. Standalone outlay total = sum of selected eligible personally paid outlays without a trip. Claim reimbursement total = sum of selected trip totals + standalone outlay total. Company-paid expenses and actual lodging costs replaced by an allowance contribute zero to these payable sums. Export actual paid cost, payer and reimbursable amount separately. Payout = reimbursement total − selected advances. Permit a negative payout, labeled repayment to the employer.
 
 The Core does not certify that all reimbursed meal expenses are tax-free. Flag potentially taxable reimbursement and leave payroll treatment to the employer; acknowledgement must not change the tax characterization in an export.
+
+## Sources
+
+[§ 9 EStG](https://www.gesetze-im-internet.de/estg/__9.html) (meal-allowance thresholds, supplied-meal deductions, three-month and interruption rules) and R 9.7 LStR (lodging: actual or allowance; employer-provided lodging excluded) support the corresponding rules above. Other legal details and the complete annual datasets were not independently revalidated; the unverified items are tracked in [#45](https://github.com/BlackDark/spesen/issues/45). The 2024–2026 foreign-rate CSVs are described in [data/README.md](../data/README.md). Rate audit, tax treatment, retention policy, storage cost and PDF/A are open before production use; they do not block use with synthetic data but limit production claims. Before production use, record sources and effective dates for every enabled rate and supported rule.
+
+Starting points:
+
+- [§ 3 EStG](https://www.gesetze-im-internet.de/estg/__3.html): employer reimbursement exemption.
+- [§ 9 EStG](https://www.gesetze-im-internet.de/estg/__9.html): qualifying travel and meal rules.
+- [Official 2026 foreign-rate letter](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Lohnsteuer/2025-12-05-steuerliche-behandlung-reisekosten-2026.pdf?__blob=publicationFile): foreign-rate values and special cases. Retrieve the corresponding official 2024/2025 letters for those datasets.
+- [BMF wage-tax guidance](https://lsth.bundesfinanzministerium.de/): detailed travel, lodging and provided-meal guidance, especially the 2020 travel-expense letter and R 9.6/R 9.7.
+- [§ 33 UStDV](https://www.gesetze-im-internet.de/ustdv_1980/__33.html), [§ 15 UStG](https://www.gesetze-im-internet.de/ustg_1980/__15.html): invoices and input-tax requirements.
+- [§ 147 AO](https://www.gesetze-im-internet.de/ao_1977/__147.html): retention; also review the applicable GoBD and operator process.
+- [ECB Data API](https://data.ecb.europa.eu/help/api/data): exchange-rate interface and publication conventions.
+
+This documentation does not certify GoBD compliance or replace the employer's tax review.

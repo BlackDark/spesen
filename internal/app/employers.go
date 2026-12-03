@@ -7,7 +7,7 @@ import (
 )
 
 // Employer is the organization reimbursing the user. The UI manages one
-// default employer per user (DECISIONS 2026-10-19).
+// default employer per user (ADR 0004).
 type Employer struct {
 	ID      int64  `json:"id"`
 	Name    string `json:"name"`

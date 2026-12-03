@@ -12,7 +12,7 @@ Use F01 in [fixtures/core-cases.json](../fixtures/core-cases.json).
 4. Create a quarterly claim including both groups and the advance. Show a payout of EUR 182.80 and export PDF+ZIP.
 5. Unlock with a reason, change the software outlay and resubmit. Version 2 pays EUR 192.80; version 1 remains unchanged.
 
-Then use F02 for company-paid/actual-cost/allowance foreign lodging and F03 for an outlay-only claim. These are the complete fixture package: three small JSON scenarios, not a large generated dataset. The financial examples below remain targeted checks for completing Core. OIDC/proxy login remain Core even though the first slice can use password login.
+Then use F02 for company-paid/actual-cost/allowance foreign lodging and F03 for an outlay-only claim. These are the complete fixture package: three small JSON scenarios, not a large generated dataset. The financial examples below remain targeted checks for completing Core. OIDC login remains Core even though the first slice can use password login.
 
 ## Financial examples
 
@@ -45,7 +45,7 @@ Also test conservation of VAT/FX totals including rounding residuals, strict own
 | --- | --- | --- |
 | A17 | First admin, password login, logout and account deactivation | Setup is protected and single-use. Wrong credentials are limited. Deactivated users lose existing-session access. |
 | A18 | OIDC login against a test provider | Validate state/nonce/PKCE, token audience/issuer and groups; disallowed provisioning fails. Subject-based identity survives an email change. Group-derived admin changes on a new login. Email similarity does not auto-link accounts. |
-| A19 | Trusted-proxy login and combined login modes | Trusted peer plus configured headers authenticates correctly; forged headers from other peers fail. Client-injected forwarded headers cannot establish trust. Logout/session behavior is documented and tested. |
+| A19 | Trusted-proxy login and combined login modes (deferred, [#94](https://github.com/BlackDark/spesen/issues/94)) | Trusted peer plus configured headers authenticates correctly; forged headers from other peers fail. Client-injected forwarded headers cannot establish trust. Logout/session behavior is documented and tested. |
 | A20 | User A attempts User B's list/detail/write/link/download/export/audit routes; repeat as admin A | No travel data leakage or cross-owner mutation. Validate nested IDs, not just the top-level ID. |
 | A21 | Mobile receipt capture → inbox → confirmation → expense; multipage PDF upload on desktop | Preserved original checksum and permanent receipt number. Exact duplicate warning is within the owner boundary. Preview/confirmation is usable at 360 px. Invalid/oversized input fails recoverably. |
 | A22 | Select trips by employer/end date and standalone outlays by employer/expense date, include advance, acknowledge warnings, submit | Preview and PDF/CSV/JSON totals agree. Downloadable ZIP contains all referenced original evidence and a valid manifest. Submitted trip and standalone-outlay edits fail server-side. |
