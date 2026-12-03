@@ -410,12 +410,10 @@ function ActionsCard({ p, onDone }: { p: Preview; onDone: () => void }) {
           <>
             <a
               href={`/api/claims/${id}/versions/${latest.version}/pdf`}
-              target="_blank"
-              rel="noreferrer"
               className={buttonVariants({ size: "lg" })}
             >
               <FileTextIcon />
-              {m.open_pdf_export()}
+              {m.download_pdf()}
             </a>
             <a
               href={`/api/claims/${id}/versions/${latest.version}/zip`}
@@ -526,8 +524,6 @@ function VersionsCard({ p }: { p: Preview }) {
               <div className="flex gap-2">
                 <a
                   href={`/api/claims/${c.id}/versions/${v.version}/pdf`}
-                  target="_blank"
-                  rel="noreferrer"
                   className={buttonVariants({ variant: "outline", size: "sm" })}
                 >
                   <DownloadIcon />

@@ -16,6 +16,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/blackdark/spesen/internal/app"
@@ -305,6 +306,37 @@ func TestA20Ownership(t *testing.T) {
 	edit := map[string]any{"purpose": "changed", "start": "2026-05-04T07:00", "startTz": "Europe/Berlin", "end": "2026-05-04T18:00", "endTz": "Europe/Berlin"}
 	if st := carol.do("PUT", fmt.Sprintf("/api/trips/%d", trip), edit, nil); st != 409 {
 		t.Errorf("edit submitted trip: %d", st)
+	}
+}
+
+// TestFileDisposition checks that claim exports download as attachments while
+// receipt previews open inline.
+func TestFileDisposition(t *testing.T) {
+	s := newServer(t)
+	c := s.client(t)
+	c.do("POST", "/api/setup", map[string]any{"token": "setup-token", "username": "admin", "name": "Admin", "password": "correct horse battery"}, nil)
+	_, _, receipt, claim := seed(t, c, 1)
+	var p struct {
+		Claim struct {
+			Number string `json:"number"`
+		} `json:"claim"`
+	}
+	c.do("GET", fmt.Sprintf("/api/claims/%d", claim), nil, &p)
+	number := p.Claim.Number
+
+	for path, want := range map[string]string{
+		fmt.Sprintf("/api/claims/%d/versions/1/pdf", claim): "attachment; filename*=UTF-8''" + number + "-v1.pdf",
+		fmt.Sprintf("/api/claims/%d/versions/1/zip", claim): "attachment; filename*=UTF-8''" + number + "-v1.zip",
+		fmt.Sprintf("/api/receipts/%d/preview", receipt):    "inline; filename*=",
+	} {
+		resp, err := c.http.Get(s.URL + path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		if got := resp.Header.Get("Content-Disposition"); !strings.HasPrefix(got, want) {
+			t.Errorf("GET %s: Content-Disposition %q, want prefix %q", path, got, want)
+		}
 	}
 }
 

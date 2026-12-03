@@ -122,7 +122,10 @@ test("F01 first working flow", async ({ page }) => {
   await expect(page.getByText(/Abrechnung A-\d{4}-\d{3} eingereicht/)).toBeVisible();
   await expect(page.getByText("Eingereicht", { exact: true }).first()).toBeVisible();
   await shot(page, "08-claim-submitted");
-  const pdfHref = await page.getByRole("link", { name: "PDF öffnen" }).getAttribute("href");
+  const pdfLink = page.getByRole("link", { name: "PDF herunterladen" });
+  const [pdfDownload] = await Promise.all([page.waitForEvent("download"), pdfLink.click()]);
+  expect(pdfDownload.suggestedFilename()).toMatch(/^A-\d{4}-\d{3}-v1\.pdf$/);
+  const pdfHref = await pdfLink.getAttribute("href");
   const pdf1 = await page.request.get(pdfHref!);
   expect(pdf1.headers()["content-type"]).toBe("application/pdf");
   const pdf1Bytes = await pdf1.body();
