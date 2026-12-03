@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.3.0](https://github.com/BlackDark/spesen/compare/v0.2.2...v0.3.0) (2026-12-03)
+
+
+### Features
+
+* download claim PDF instead of opening it ([#102](https://github.com/BlackDark/spesen/issues/102)) ([93cab06](https://github.com/BlackDark/spesen/commit/93cab0662799257b33cac7d46661f9ae8b04d885)), closes [#101](https://github.com/BlackDark/spesen/issues/101)
+* **web:** quarter and year picker for the claim period ([#104](https://github.com/BlackDark/spesen/issues/104)) ([dd2403b](https://github.com/BlackDark/spesen/commit/dd2403b418e0acd3e527a8f3cb9f98e25dc98d32))
+
+
+### Bug Fixes
+
+* **web:** align and theme native date picker icons ([#105](https://github.com/BlackDark/spesen/issues/105)) ([d42587a](https://github.com/BlackDark/spesen/commit/d42587ad576fd76e1b45a713ca93909fc51a0a7e))
+
 ## [0.2.2](https://github.com/BlackDark/spesen/compare/v0.2.1...v0.2.2) (2026-12-03)
 
 
