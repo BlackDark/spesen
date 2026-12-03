@@ -47,7 +47,7 @@ Open the URL, enter the setup token and create your account. Configuration, Pock
 ## 📚 Documentation
 
 - [Operations](docs/OPERATIONS.md): configuration, Pocket ID, backup/restore, rate import
-- [Status](docs/STATUS.md): acceptance coverage, open gaps and unverified rules
+- [Status](docs/STATUS.md): acceptance coverage; open work is in [GitHub Issues](https://github.com/BlackDark/spesen/issues)
 - [Specification](docs/SPECIFICATION.md), [Calculation rules](docs/CALCULATION_RULES.md), [Acceptance scenarios](docs/ACCEPTANCE.md)
 - [Architecture](docs/ARCHITECTURE.md), [Decisions](docs/DECISIONS.md), [ADRs](docs/adr/), [Glossary](GLOSSARY.md)
 

@@ -112,7 +112,7 @@ var domestic = map[int]struct{ full, partial, lodging money.Cents }{
 }
 
 const (
-	// Provenance and open verification items: docs/DECISIONS.md.
+	// Provenance: docs/DECISIONS.md; open verification items: GitHub issue #45.
 	sourceDomestic = "Inland: § 9 Abs. 4a EStG, R 9.7 LStR"
 	sourceMileage  = "Kilometersätze: § 9 Abs. 1 Satz 3 Nr. 4a EStG"
 )
