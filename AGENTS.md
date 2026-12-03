@@ -8,7 +8,7 @@ Read what touches your change before implementing:
 4. [docs/CALCULATION_RULES.md](docs/CALCULATION_RULES.md): arithmetic and tax rules (C01–C22); required for anything that changes amounts.
 5. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): technology choices and technical constraints.
 6. [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md): scenarios A01–A30 and fixtures F01–F03 in `fixtures/core-cases.json`.
-7. [docs/DECISIONS.md](docs/DECISIONS.md): owner scope decisions, open verification items.
+7. [docs/DECISIONS.md](docs/DECISIONS.md): owner scope decisions and working defaults; open work lives in [GitHub Issues](https://github.com/BlackDark/spesen/issues).
 8. [docs/STATUS.md](docs/STATUS.md): what is implemented, verified and still open.
 
 - Keep the technology choices in `docs/ARCHITECTURE.md`.

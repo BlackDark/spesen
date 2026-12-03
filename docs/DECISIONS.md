@@ -1,6 +1,6 @@
 # Decisions
 
-Scope decisions, working defaults and open verification items. Hard-to-reverse trade-offs are
+Scope decisions and working defaults; open verification items are tracked in [#45](https://github.com/BlackDark/spesen/issues/45). Hard-to-reverse trade-offs are
 recorded as [ADRs](adr/); vocabulary is in [GLOSSARY.md](../GLOSSARY.md); what is implemented is
 in [STATUS.md](STATUS.md).
 
@@ -13,8 +13,8 @@ These decisions take precedence over conflicting statements in [SPECIFICATION.md
 | Purpose | Personal tool for one employed managing director; single-user UI on a multi-user-capable model, see [ADR 0004](adr/0004-multi-user-model-single-user-ui.md). |
 | Stack | See [ARCHITECTURE.md](ARCHITECTURE.md) and [ADR 0001](adr/0001-go-huma-hey-api-stack.md). |
 | Employers | One employer profile per user in the UI (P03 reduced); see [ADR 0004](adr/0004-multi-user-model-single-user-ui.md). |
-| Login | Password and OIDC (Pocket ID). Trusted-proxy header login (A19) is deferred. The password login stays as an emergency route when the identity provider is unavailable. |
-| FX | Manual rate or actual EUR debit only. Automatic ECB lookup is deferred. |
+| Login | Password and OIDC (Pocket ID). Trusted-proxy header login (A19) is deferred ([#94](https://github.com/BlackDark/spesen/issues/94)). The password login stays as an emergency route when the identity provider is unavailable. |
+| FX | Manual rate or actual EUR debit only. Automatic ECB lookup is deferred ([#95](https://github.com/BlackDark/spesen/issues/95)). |
 | Rate tables | Inherited 2024–2026 CSVs are seeded; a further year is imported through a validated CLI command instead of an admin UI. Admin draft overrides remain. |
 | Export | See [ADR 0005](adr/0005-export-pdf-with-all-receipt-pages-and-zip.md). |
 | Capture | Mobile camera capture and desktop upload are equally important. |
@@ -52,16 +52,12 @@ Ordinary implementation choices made without changing scope or financial results
 
 ## Open before production use
 
-1. Validate the rate datasets and the detailed tax treatment of reimbursed own meals and hospitality, lodging eligibility, foreign VAT and unusual itineraries. Full gross reimbursement is not always tax-free.
-2. Define a retention, deletion, storage-location and operating policy (see [ADR 0003](adr/0003-keep-original-receipt-files.md)). The earlier specification and operations guide disagreed on the numbering start year (receipt date versus confirmation year); the implementation uses the confirmation year.
-3. Measure original-file storage cost and privacy on representative receipts on target hardware before deciding on compression targets or native codecs.
-4. Consider PDF/A if operational needs warrant it.
-
-These do not block use with synthetic data. They limit production claims.
+Rate audit, tax treatment, retention policy, storage cost and PDF/A are tracked in [#45](https://github.com/BlackDark/spesen/issues/45). They do not
+block use with synthetic data; they limit production claims.
 
 ## Tax and source verification
 
-[§ 9 EStG](https://www.gesetze-im-internet.de/estg/__9.html) (meal-allowance thresholds, supplied-meal deductions, three-month and interruption rules) and R 9.7 LStR (lodging: actual or allowance; employer-provided lodging excluded) support the corresponding rules in [CALCULATION_RULES.md](CALCULATION_RULES.md). Other legal details and the complete annual datasets were not independently revalidated; the unverified items are listed in [STATUS.md](STATUS.md#unverified-rules-and-data). The 2024–2026 foreign-rate CSVs are described in [data/README.md](../data/README.md). Before production use, record sources and effective dates for every enabled rate and supported rule.
+[§ 9 EStG](https://www.gesetze-im-internet.de/estg/__9.html) (meal-allowance thresholds, supplied-meal deductions, three-month and interruption rules) and R 9.7 LStR (lodging: actual or allowance; employer-provided lodging excluded) support the corresponding rules in [CALCULATION_RULES.md](CALCULATION_RULES.md). Other legal details and the complete annual datasets were not independently revalidated; the unverified items are tracked in [#45](https://github.com/BlackDark/spesen/issues/45). The 2024–2026 foreign-rate CSVs are described in [data/README.md](../data/README.md). Before production use, record sources and effective dates for every enabled rate and supported rule.
 
 Starting points:
 

@@ -44,7 +44,7 @@ The Core must support the complete journey: sign in, configure an employer, reco
 - Submission temporarily freezes affected data while generating files. Concurrent edits fail with an actionable conflict. Publish a Submitted version only when every required artifact exists and verifies; failure leaves an editable Draft and no published partial export. Retries and restarts must not double-assign trips/advances or publish duplicate versions.
 - Payment is mutable claim metadata recorded in the audit trail, with payment date and optional note. It does not rewrite an earlier PDF. Claims that have ever been submitted cannot be deleted.
 - A later trip or meal edit can affect a day already claimed elsewhere. Preserve old snapshots and block further submission if the daily entitlement is overallocated; require correction through the affected claims.
-- Keep confirmed evidence, submitted versions and audit records indefinitely ([ADR 0003](adr/0003-keep-original-receipt-files.md)). There is no automatic retention deletion; a retention policy is an open decision (DECISIONS.md).
+- Keep confirmed evidence, submitted versions and audit records indefinitely ([ADR 0003](adr/0003-keep-original-receipt-files.md)). There is no automatic retention deletion; a retention policy is an open decision ([#45](https://github.com/BlackDark/spesen/issues/45)).
 
 ## Entry and payout model
 
@@ -60,16 +60,8 @@ Block submission for invalid trip chronology, invalid ownership, inconsistent mo
 
 Warn about duplicate evidence, potentially ineligible invoice recipient, repeated attendance at a work location, provided meals without an allowance, unusually expensive meals, fuel plus private mileage and expenses outside the travel period. Acknowledgements are tied to the current input revision and stored in the submitted snapshot. Warnings do not certify tax eligibility.
 
-## Ordered follow-up stages
+## Extensions and out of scope
 
-After the Core passes, implement these stages in the owner-confirmed order. They are not part of Core acceptance. Each stage must preserve ownership, immutable evidence and snapshot behavior.
-
-1. **S3 storage:** S3-compatible local/object-store choice, the same storage contract tests for both, conditional creation, checksum verification and backup guidance for database plus bucket. Default operator guidance is EU/EEA hosting; any other location needs a separately reviewed policy.
-2. **Mail import:** forward receipts to a mailbox polled over TLS. Use revocable per-user secret recipient addresses, explicit sender rules and durable message/attachment deduplication across restarts. Preserve original `.eml` and attachments with provenance. Reuse normal upload validation and file into the owner's inbox. Only trust authentication verdicts from the configured receiving infrastructure; arbitrary sender-supplied headers are not verification. Failed/unmapped messages remain recoverable. No automatic expense creation or deletion of source mail on failure.
-3. **AI receipt reading:** an operator-configured OpenAI-compatible endpoint, disabled by default and requiring user opt-in with destination disclosure. Extract suggested supplier/date/currency/amount/VAT fields. Validate responses, require human confirmation, retain confirmed text/fields as versions and keep manual entry available on failure. Bound processing time and concurrency; redact credentials and receipt contents from logs.
-
-## Other extensions
-
-Litestream replication; XML e-invoices and ZUGFeRD parsing; PDF/A-3b with embedded originals; receipt crop/perspective correction and advanced compression; templates and project autocomplete; PWA installation and offline capture; general-purpose personal upload tokens; routing-based distance calculation; employer accounting deductions and DATEV; sophisticated three-month-limit detection; supply-chain attestation.
+Extensions are tracked as GitHub issues: the ordered follow-up stages S3 storage ([#92](https://github.com/BlackDark/spesen/issues/92)), mail import ([#93](https://github.com/BlackDark/spesen/issues/93)) and AI receipt reading ([#29](https://github.com/BlackDark/spesen/issues/29)), deferred owner decisions ([#94](https://github.com/BlackDark/spesen/issues/94), [#95](https://github.com/BlackDark/spesen/issues/95)) and the remaining backlog ([#96](https://github.com/BlackDark/spesen/issues/96)). They are not part of Core acceptance; each must preserve ownership, immutable evidence and snapshot behavior.
 
 Other tax regimes, payroll calculations, approval workflows, private-trip cost allocation, company-car logs and horizontal scaling are outside this baseline.
