@@ -99,11 +99,7 @@ type fileOut struct {
 	Body               []byte
 }
 
-func attachment(name string, inline bool) string {
-	kind := "attachment"
-	if inline {
-		kind = "inline"
-	}
+func contentDisposition(kind, name string) string {
 	return fmt.Sprintf("%s; filename*=UTF-8''%s", kind, url.PathEscape(name))
 }
 
@@ -145,7 +141,7 @@ func (s *Server) registerReceipts(api huma.API) {
 			if err != nil {
 				return nil, err
 			}
-			return &fileOut{ContentType: mime, ContentDisposition: attachment(name, true), CacheControl: "private, max-age=3600", Body: b}, nil
+			return &fileOut{ContentType: mime, ContentDisposition: contentDisposition("inline", name), CacheControl: "private, max-age=3600", Body: b}, nil
 		}
 	}
 	authed(s, api, huma.Operation{OperationID: "getReceiptFile", Method: http.MethodGet, Path: "/api/receipts/{id}/file", Tags: tags, Summary: "Original bytes"}, file(false))
@@ -215,7 +211,7 @@ func (s *Server) registerClaims(api huma.API) {
 			if kind == "zip" {
 				ct = "application/zip"
 			}
-			return &fileOut{ContentType: ct, ContentDisposition: attachment(name, kind == "pdf"), CacheControl: "private, no-store", Body: b}, nil
+			return &fileOut{ContentType: ct, ContentDisposition: contentDisposition("attachment", name), CacheControl: "private, no-store", Body: b}, nil
 		}
 	}
 	authed(s, api, huma.Operation{OperationID: "downloadClaimPdf", Method: http.MethodGet, Path: "/api/claims/{id}/versions/{version}/pdf", Tags: tags}, download("pdf"))
