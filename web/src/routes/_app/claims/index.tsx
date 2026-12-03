@@ -11,14 +11,14 @@ import {
   listClaimsOptions,
 } from "@/api/gen/@tanstack/react-query.gen";
 import { ClaimStatusBadge, Money, PageHeader } from "@/components/common";
+import { PeriodPicker } from "@/components/period-picker";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Field, Input } from "@/components/ui/input";
 import { EmptyState, Skeleton } from "@/components/ui/misc";
-import { formatDate, monthOf, parseAmount, quarterOf, shiftPeriod, todayISO } from "@/lib/format";
-import { cn } from "@/lib/utils";
+import { formatDate, parseAmount, quarterOf, todayISO } from "@/lib/format";
 import { m } from "@/paraglide/messages";
 
 export const Route = createFileRoute("/_app/claims/")({
@@ -84,13 +84,7 @@ function NewClaimDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
   const qc = useQueryClient();
   const navigate = useNavigate();
   const today = todayISO();
-  const presets = [
-    { key: "q", label: m.this_quarter(), ...quarterOf(today) },
-    { key: "lq", label: m.last_quarter(), ...shiftPeriod(quarterOf(today), -3) },
-    { key: "m", label: m.this_month(), ...monthOf(today) },
-    { key: "lm", label: m.last_month(), ...shiftPeriod(monthOf(today), -1) },
-  ];
-  const [period, setPeriod] = useState({ start: presets[0]!.start, end: presets[0]!.end });
+  const [period, setPeriod] = useState(() => quarterOf(today));
   const [title, setTitle] = useState("");
   const create = useMutation({
     ...createClaimMutation(),
@@ -112,26 +106,7 @@ function NewClaimDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
             });
           }}
         >
-          <div className="grid grid-cols-2 gap-2">
-            {presets.map((p) => (
-              <button
-                key={p.key}
-                type="button"
-                onClick={() => setPeriod({ start: p.start, end: p.end })}
-                className={cn(
-                  "rounded-lg border px-3 py-2 text-left text-sm",
-                  period.start === p.start && period.end === p.end
-                    ? "border-primary bg-accent"
-                    : "hover:bg-accent",
-                )}
-              >
-                <span className="block font-medium">{p.label}</span>
-                <span className="text-xs text-muted-foreground">
-                  {formatDate(p.start)} – {formatDate(p.end)}
-                </span>
-              </button>
-            ))}
-          </div>
+          <PeriodPicker value={period} onChange={setPeriod} today={today} />
           <div className="grid grid-cols-2 gap-3">
             <Field label={m.from()}>
               <Input

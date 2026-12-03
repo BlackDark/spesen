@@ -96,34 +96,58 @@ export function datesBetween(a: string, b: string): string[] {
   return out;
 }
 
-/** Quarter containing the date, plus helpers for month/quarter shortcuts. */
-export function quarterOf(iso: string): { start: string; end: string } {
-  const y = Number(iso.slice(0, 4));
-  const q = Math.floor((Number(iso.slice(5, 7)) - 1) / 3);
-  const start = new Date(Date.UTC(y, q * 3, 1));
-  const end = new Date(Date.UTC(y, q * 3 + 3, 0));
-  return { start: start.toISOString().slice(0, 10), end: end.toISOString().slice(0, 10) };
+/** An inclusive date range of ISO dates. */
+export type Period = { start: string; end: string };
+
+/** An inclusive, ordered run of 1-based months or quarters. */
+export type Span = { first: number; last: number };
+
+const isoDay = (y: number, monthIndex: number, day: number) =>
+  new Date(Date.UTC(y, monthIndex, day)).toISOString().slice(0, 10);
+
+/** Months first..last (1–12) of a year, e.g. (2026, 1, 6) → 01.01.–30.06.2026. */
+export function monthRange(year: number, first: number, last: number): Period {
+  return { start: isoDay(year, first - 1, 1), end: isoDay(year, last, 0) };
 }
 
-export function monthOf(iso: string): { start: string; end: string } {
-  const y = Number(iso.slice(0, 4));
-  const mo = Number(iso.slice(5, 7)) - 1;
-  return {
-    start: new Date(Date.UTC(y, mo, 1)).toISOString().slice(0, 10),
-    end: new Date(Date.UTC(y, mo + 1, 0)).toISOString().slice(0, 10),
-  };
+/** Quarters first..last (1–4) of a year, e.g. (2026, 1, 2) → 01.01.–30.06.2026. */
+export function quarterRange(year: number, first: number, last: number): Period {
+  return monthRange(year, (first - 1) * 3 + 1, last * 3);
 }
 
-export function shiftPeriod(
-  p: { start: string; end: string },
-  months: number,
-): { start: string; end: string } {
-  const y = Number(p.start.slice(0, 4));
-  const mo = Number(p.start.slice(5, 7)) - 1 + months;
-  const len =
-    (Number(p.end.slice(0, 4)) - y) * 12 + Number(p.end.slice(5, 7)) - Number(p.start.slice(5, 7)) + 1;
-  return {
-    start: new Date(Date.UTC(y, mo, 1)).toISOString().slice(0, 10),
-    end: new Date(Date.UTC(y, mo + len, 0)).toISOString().slice(0, 10),
-  };
+/** Quarter containing the date. */
+export function quarterOf(iso: string): Period {
+  const q = Math.ceil(Number(iso.slice(5, 7)) / 3);
+  return quarterRange(Number(iso.slice(0, 4)), q, q);
+}
+
+/** The whole months of `year` the period covers exactly, or null. */
+export function monthSpanOf(p: Period, year: number): Span | null {
+  if (!p.start.startsWith(`${year}-`) || !p.end.startsWith(`${year}-`)) return null;
+  const span = { first: Number(p.start.slice(5, 7)), last: Number(p.end.slice(5, 7)) };
+  if (!(span.first >= 1 && span.last <= 12 && span.first <= span.last)) return null;
+  const exact = monthRange(year, span.first, span.last);
+  return exact.start === p.start && exact.end === p.end ? span : null;
+}
+
+/** The whole quarters of `year` the period covers exactly, or null. */
+export function quarterSpanOf(p: Period, year: number): Span | null {
+  const months = monthSpanOf(p, year);
+  if (!months || months.first % 3 !== 1 || months.last % 3 !== 0) return null;
+  return { first: (months.first + 2) / 3, last: months.last / 3 };
+}
+
+/**
+ * Range selection by two clicks: without an anchor the click selects one
+ * item; with one (the item picked by the previous click) it selects the run
+ * between both.
+ */
+export function pickSpan(anchor: number | null, n: number): Span {
+  return anchor === null ? { first: n, last: n } : { first: Math.min(anchor, n), last: Math.max(anchor, n) };
+}
+
+/** Month names in the UI locale without abbreviation dots, January first. */
+export function monthNames(width: "short" | "long"): string[] {
+  const fmt = new Intl.DateTimeFormat(intlLocale(), { month: width, timeZone: "UTC" });
+  return Array.from({ length: 12 }, (_, i) => fmt.format(new Date(Date.UTC(2000, i, 1))).replace(".", ""));
 }
