@@ -1,8 +1,7 @@
 # Decisions
 
 Scope decisions and working defaults; open verification items are tracked in [#45](https://github.com/BlackDark/spesen/issues/45). Hard-to-reverse trade-offs are
-recorded as [ADRs](adr/); vocabulary is in [GLOSSARY.md](../GLOSSARY.md); what is implemented is
-in [ACCEPTANCE.md](ACCEPTANCE.md#implementation-status).
+recorded as [ADRs](adr/); vocabulary is in [GLOSSARY.md](../GLOSSARY.md).
 
 ## Owner decisions 2026-10-19
 

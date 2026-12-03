@@ -7,7 +7,7 @@ Read what touches your change before implementing:
 3. [docs/SPECIFICATION.md](docs/SPECIFICATION.md): required behavior and scope (P01–P22).
 4. [docs/CALCULATION_RULES.md](docs/CALCULATION_RULES.md): arithmetic and tax rules (C01–C22); required for anything that changes amounts.
 5. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): technology choices and technical constraints.
-6. [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md): scenarios A01–A30, fixtures F01–F03 in `fixtures/core-cases.json`, and their implementation status.
+6. [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md): scenarios A01–A30 and fixtures F01–F03 in `fixtures/core-cases.json`.
 7. [docs/DECISIONS.md](docs/DECISIONS.md): owner scope decisions and working defaults; open work lives in [GitHub Issues](https://github.com/BlackDark/spesen/issues).
 
 - Keep the technology choices in `docs/ARCHITECTURE.md`.
@@ -36,7 +36,7 @@ Update what the change affects, in the same pull request, and only that:
   Playwright in `web/e2e` for user flows);
 - after API changes: `mise run gen` (OpenAPI + client), commit both;
 - new UI text in `web/messages/de.json` and `en.json`;
-- the status table in `docs/ACCEPTANCE.md` when a scenario's state changes, `docs/DECISIONS.md` for material assumptions.
+- a GitHub issue for a scenario gap you leave open; close it when its test lands; `docs/DECISIONS.md` for material assumptions.
 
 ## Checks
 
