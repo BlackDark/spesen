@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.2.2](https://github.com/BlackDark/spesen/compare/v0.2.1...v0.2.2) (2026-12-03)
+
+
+### Bug Fixes
+
+* **deps:** update go modules (non-major) ([#89](https://github.com/BlackDark/spesen/issues/89)) ([1e7d440](https://github.com/BlackDark/spesen/commit/1e7d440e692ec483f47b2ff09076705344bc70b6))
+* pull the spesen image in compose ([#80](https://github.com/BlackDark/spesen/issues/80)) ([30241b1](https://github.com/BlackDark/spesen/commit/30241b1944629b0246e487a22c958e5bac064c95))
+
+
+### Refactoring
+
+* **deps:** update dependencies (non-major) ([#90](https://github.com/BlackDark/spesen/issues/90)) ([86e69d8](https://github.com/BlackDark/spesen/commit/86e69d8c332acfe6a4ba0c41a74e6647ee8236ec))
+
+
+### Documentation
+
+* move open work and extensions to GitHub issues ([#97](https://github.com/BlackDark/spesen/issues/97)) ([7534496](https://github.com/BlackDark/spesen/commit/7534496bde1275639e92a893910a220fa53cb5c9))
+* remove DECISIONS.md; state decisions where they apply ([#99](https://github.com/BlackDark/spesen/issues/99)) ([efa07a7](https://github.com/BlackDark/spesen/commit/efa07a76c3bcbb5f867dfcc44dc840690a895f48))
+* remove STATUS.md; track gaps as issues ([#98](https://github.com/BlackDark/spesen/issues/98)) ([f68d10b](https://github.com/BlackDark/spesen/commit/f68d10b961909dfd4e8fca42872376583d1e0e76))
+
 ## [0.2.1](https://github.com/BlackDark/spesen/compare/v0.2.0...v0.2.1) (2026-11-20)
 
 
