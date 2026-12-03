@@ -8,11 +8,10 @@ Read what touches your change before implementing:
 4. [docs/CALCULATION_RULES.md](docs/CALCULATION_RULES.md): arithmetic and tax rules (C01–C22); required for anything that changes amounts.
 5. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): technology choices and technical constraints.
 6. [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md): scenarios A01–A30 and fixtures F01–F03 in `fixtures/core-cases.json`.
-7. [docs/DECISIONS.md](docs/DECISIONS.md): owner scope decisions and working defaults; open work lives in [GitHub Issues](https://github.com/BlackDark/spesen/issues).
 
 - Keep the technology choices in `docs/ARCHITECTURE.md`.
 - Rate data comes from the CSV datasets described in `data/README.md`, validated on import. Synthetic fixture rates stay separate from them.
-- Record material assumptions in `docs/DECISIONS.md`. Ask about choices that change scope or financial results; proceed with the documented defaults for ordinary implementation decisions.
+- Open work, gaps and open questions live in [GitHub Issues](https://github.com/BlackDark/spesen/issues). Write a decided scope or behavior change into the document that states the requirement; record a hard-to-reverse trade-off as an ADR. Ask about choices that change scope or financial results; proceed with the documented defaults for ordinary implementation decisions.
 
 ## Reference implementations
 
@@ -36,7 +35,7 @@ Update what the change affects, in the same pull request, and only that:
   Playwright in `web/e2e` for user flows);
 - after API changes: `mise run gen` (OpenAPI + client), commit both;
 - new UI text in `web/messages/de.json` and `en.json`;
-- a GitHub issue for a scenario gap you leave open; close it when its test lands; `docs/DECISIONS.md` for material assumptions.
+- the spec, rules or acceptance text the change makes true; a GitHub issue for a scenario gap you leave open, closed when its test lands.
 
 ## Checks
 
@@ -71,7 +70,7 @@ do not run CI), watch CI until it is green, fix failures on the branch, then mer
 Technology choices follow the techstack-starter skill; deviations and why: Go backend with Huma
 and Hey API instead of TanStack Start (small image, see `docs/adr/0001-go-huma-hey-api-stack.md`);
 pnpm 12 (lockfile); Hey API runs with TypeScript 6 in `web/tools/codegen` because TypeScript 7.0
-has no compiler API (see `docs/DECISIONS.md`).
+has no compiler API (see `docs/ARCHITECTURE.md`).
 
 Clean Code, written functionally: clear names, small functions that do one thing, dependencies
 passed in, no duplication or dead code, comments that say why. Errors as values. A file does one

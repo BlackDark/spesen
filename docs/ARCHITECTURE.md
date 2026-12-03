@@ -2,18 +2,19 @@
 
 ## Technology choices
 
-Decided with the owner on 2026-10-19 (see [DECISIONS.md](DECISIONS.md#owner-decisions-2026-10-19) and [ADR 0001](adr/0001-go-huma-hey-api-stack.md) for why Go with Huma and Hey API).
+Decided with the owner on 2026-10-19 (see [ADR 0001](adr/0001-go-huma-hey-api-stack.md) for why Go with Huma and Hey API). The application is called "Spesen": binary `spesen`, image `ghcr.io/blackdark/spesen`.
 
 | Area | Choice |
 | --- | --- |
 | Backend | Go (version pinned in `go.mod`/`mise.toml`), standard-library `net/http` with **Huma v2** for typed operations, request validation and a generated OpenAPI 3.1 document (code first, no hand-written spec). Structured logging with `log/slog`. One authoritative calculation package (`internal/calc`) without network/database dependencies. |
 | Persistence | SQLite in WAL mode with the cgo-free `modernc.org/sqlite` driver, foreign keys on, transactions for domain changes. Plain `database/sql` queries; migrations with **goose** embedded in the binary. No sqlc (one fewer generator for ~20 tables). |
 | Authentication | Password (Argon2id via `alexedwards/argon2id`) and OIDC (Pocket ID; `zitadel/oidc` relying party with PKCE, state and nonce). Own server-side session table, `http.CrossOriginProtection` for CSRF. |
-| Frontend | React SPA built with Vite: TanStack Router (file-based), TanStack Query, TanStack Form where a form grows, shadcn/ui (Base UI) copied into the repo, Tailwind CSS 4, lucide icons. Go embeds and serves the built SPA. |
-| API contract | Huma generates `openapi.json`; **Hey API** (`@hey-api/openapi-ts`) generates the TypeScript client, Zod schemas and TanStack Query hooks. Generated files are never edited; CI regenerates and fails on a diff. Structured error codes are translated in the UI. |
+| Frontend | React SPA built with Vite: TanStack Router (file-based), TanStack Query, shadcn/ui (Base UI) copied into the repo, Tailwind CSS 4, lucide icons. Go embeds and serves the built SPA. |
+| API contract | Huma generates `openapi.json`; **Hey API** (`@hey-api/openapi-ts`) generates the TypeScript client, Zod schemas and TanStack Query hooks. Generated files are never edited; CI regenerates and fails on a diff. Hey API runs with TypeScript 6 in `web/tools/codegen` because TypeScript 7.0 lacks the compiler API; the app itself is type-checked with TypeScript 7. Structured error codes are translated in the UI. |
 | Localization | Paraglide JS with `messages/{de,en}.json`; locale-aware amounts and dates. German is the default UI language. |
 | PDF | Typst CLI as a subprocess with fixed local templates and bundled fonts. Typst embeds receipt images and PDF pages, so the claim PDF can append every receipt page. |
-| Tooling | `mise.toml` pins Go, Node and pnpm. pnpm, Biome, `tsc --noEmit`, Vitest, Playwright for the frontend; `gofmt`, `go vet`, `go test` for Go. |
+| Tooling | `mise.toml` pins Go, Node and pnpm 12 (also in `packageManager`). pnpm's one-day minimum release age stays on; `minimumReleaseAgeExclude` in `pnpm-workspace.yaml` lists versions taken in on purpose earlier. Biome, `tsc --noEmit`, Vitest, Playwright for the frontend; `gofmt`, `go vet`, `go test` for Go. |
+| Dependency updates | Renovate with the owner's agent-presets template (`.github/renovate.json5`): weekly, grouped, patch/minor automerged after CI, majors by hand. The codegen package stays on TypeScript 6; Typst bumps are manual because the Dockerfile pins checksums. |
 | Deployment | One multi-stage Dockerfile, nonroot runtime, linux/amd64 and linux/arm64, published to GHCR. Persistent data volume, read-only root filesystem, TLS at the reverse proxy. Docker Compose is the documented way to run it. |
 
 Keep the backend build cgo-free. Typst is an additional runtime binary; "one application container" does not mean literally one executable.
@@ -36,7 +37,7 @@ An expense has an employer and payer and may have a trip. Enforce a single selec
 
 Keep ownership explicit and enforce it server-side, including list filters and nested resource references. A normal user's missing/foreign object lookup should not reveal another user's object. Admin operational views reveal system/account state, not receipt content.
 
-Use optimistic concurrency for editable records. Couple financial mutations and audit events in the same transaction. Keep rate provenance and claim snapshots independent of later edits to master data. Serialize the final daily-allocation check with submission so two requests cannot spend the same daily entitlement.
+Use optimistic concurrency for editable records. The claim preview returns a revision hash of inputs and results; submission is refused when it changed, so warnings are acknowledged for exactly what was shown ([ADR 0002](adr/0002-single-connection-sqlite-transactional-submission.md)). Couple financial mutations and audit events in the same transaction. Keep rate provenance and claim snapshots independent of later edits to master data. Serialize the final daily-allocation check with submission so two requests cannot spend the same daily entitlement.
 
 Persist submission work and recover it after restart. Files and SQLite do not share a transaction: stage files, verify checksums, commit their publication with the snapshot/version, and recover or clean up unpublished staging files. Define retry identity and failure behavior before implementing submission. Broad background-job infrastructure is optional; durable submission behavior is required.
 
@@ -46,9 +47,9 @@ Use portable SQL where practical. Postgres support, dual-engine code generation,
 
 Preserve uploaded JPEG/PNG/PDF bytes and SHA-256 under generated storage keys. A browser camera capture produces an uploaded image; the application makes no promise to preserve a device's separate full-resolution camera file. Make this distinction clear to users. Originals may contain EXIF/GPS and must receive the same access protection as financial records. Strip metadata from displayed/export derivatives where possible.
 
-Generate modest JPEG/PNG previews and, when needed, JPEG export derivatives. Defaults should favor legibility; no universal byte-size or SSIM threshold is specified. The original remains authoritative. Automatic corner detection, perspective correction, shadow removal, AVIF/WebP encoders and disposal of originals are outside Core.
+Uploads are detected by content and then rendered by Typst; a file Typst cannot read is rejected, and the rendered PNG (without EXIF) is the preview. Generate modest JPEG/PNG previews and, when needed, JPEG export derivatives. Defaults should favor legibility; no universal byte-size or SSIM threshold is specified. The original remains authoritative. Automatic corner detection, perspective correction, shadow removal, AVIF/WebP encoders and disposal of originals are outside Core.
 
-Core PDF: one document with employer/user identity, claim number/version/period, travel/outlay subtotals, totals and advances, trip overview, standalone outlays, daily calculation details, mileage, expenses/VAT/FX, warnings, source references and receipt numbers, followed by every receipt page (images and PDF pages) labelled with its receipt number. The ZIP additionally carries all referenced originals. Use versioned English JSON/CSV filenames and fields, UTF-8, ISO dates, currency codes and unambiguous decimal amounts. Document the CSV dialect. Expose payer, actual gross and reimbursable EUR amount separately, and distinguish trip-linked from standalone expenses. Provide clear receipt-to-expense references and a manifest for every payload file except the manifest itself.
+Core PDF (Inter font, OFL, bundled): one document with employer/user identity, claim number/version/period, travel/outlay subtotals, totals and advances, trip overview, standalone outlays, daily calculation details, mileage, expenses/VAT/FX, warnings, source references and receipt numbers, followed by every receipt page (images and PDF pages) labelled with its receipt number. The ZIP additionally carries all referenced originals. Use versioned English JSON/CSV filenames and fields, UTF-8, ISO dates, currency codes and unambiguous decimal amounts. Document the CSV dialect. Expose payer, actual gross and reimbursable EUR amount separately, and distinguish trip-linked from standalone expenses. Provide clear receipt-to-expense references and a manifest for every payload file except the manifest itself.
 
 Use temporary directories, subprocess deadlines and fixed templates; pass user content as data. Export requires no network access. Typst 0.15 was verified to embed PDF pages as images (2026-10-19); PDF/A remains an extension. Content consistency is required; byte-identical fresh PDF generation across tool versions is not. Downloading an existing version returns its stored bytes.
 
