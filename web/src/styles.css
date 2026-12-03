@@ -5,6 +5,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
+  color-scheme: light;
   --radius: 0.625rem;
   --background: oklch(0.985 0.002 247);
   --foreground: oklch(0.21 0.03 265);
@@ -32,6 +33,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --background: oklch(0.17 0.02 265);
   --foreground: oklch(0.95 0.01 255);
   --card: oklch(0.21 0.025 265);
