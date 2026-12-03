@@ -1,8 +1,9 @@
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import type * as React from "react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
+  monthNames,
   monthRange,
   monthSpanOf,
   type Period,
@@ -10,7 +11,6 @@ import {
   quarterRange,
   quarterSpanOf,
   type Span,
-  shortMonthNames,
 } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
@@ -33,11 +33,10 @@ export function PeriodPicker({
   today: string;
 }) {
   const currentYear = Number(today.slice(0, 4));
-  const [year, setYear] = useState(() => Number(value.start.slice(0, 4)));
+  const [year, setYear] = useState(() => Number(value.start.slice(0, 4)) || currentYear);
+  const [anchor, setAnchor] = useState<{ unit: Unit; n: number } | null>(null);
   const quarters = quarterSpanOf(value, year);
   const months = monthSpanOf(value, year);
-  const monthNames = shortMonthNames();
-  const [anchor, setAnchor] = useState<{ unit: Unit; n: number } | null>(null);
   const pick = (unit: Unit, n: number) => {
     const current = unit === "quarter" ? quarters : months;
     const live = anchor?.unit === unit && current?.first === anchor.n && current.last === anchor.n;
@@ -45,71 +44,121 @@ export function PeriodPicker({
     setAnchor(live ? null : { unit, n });
     onChange((unit === "quarter" ? quarterRange : monthRange)(year, s.first, s.last));
   };
+  const stepYear = (y: number) => {
+    setYear(y);
+    setAnchor(null);
+  };
   return (
     <div className="grid gap-3">
       <div className="flex items-center justify-between">
         <span className="text-sm font-medium">{m.claim_period()}</span>
-        <div className="flex items-center gap-1">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-8"
-            aria-label={m.previous_year()}
-            onClick={() => setYear(year - 1)}
-          >
-            <ChevronLeftIcon />
-          </Button>
-          <span className="w-12 text-center text-sm font-semibold tabular" aria-live="polite">
-            {year}
-          </span>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-8"
-            aria-label={m.next_year()}
-            disabled={year >= currentYear}
-            onClick={() => setYear(year + 1)}
-          >
-            <ChevronRightIcon />
-          </Button>
-        </div>
+        <YearStepper year={year} max={currentYear} onChange={stepYear} />
       </div>
-      <fieldset className="grid grid-cols-4 rounded-lg border bg-card p-1">
-        <legend className="sr-only">{m.quarter()}</legend>
+      <QuarterChips span={quarters} onPick={(q) => pick("quarter", q)} />
+      <MonthGrid year={year} span={months} strong={!quarters} onPick={(n) => pick("month", n)} />
+    </div>
+  );
+}
+
+function YearStepper({ year, max, onChange }: { year: number; max: number; onChange: (y: number) => void }) {
+  const previous = useRef<HTMLButtonElement>(null);
+  const next = () => {
+    onChange(year + 1);
+    // The next button disables itself at the last year; keep keyboard focus in the stepper.
+    if (year + 1 >= max) previous.current?.focus();
+  };
+  return (
+    <div className="-mr-2 flex items-center gap-1">
+      <Button
+        ref={previous}
+        variant="ghost"
+        size="icon"
+        className="size-8"
+        aria-label={m.previous_year()}
+        onClick={() => onChange(year - 1)}
+      >
+        <ChevronLeftIcon />
+      </Button>
+      <span className="w-12 text-center text-sm font-semibold tabular" aria-live="polite" aria-atomic="true">
+        {year}
+      </span>
+      <Button
+        variant="ghost"
+        size="icon"
+        className="size-8 disabled:opacity-30"
+        aria-label={m.next_year()}
+        disabled={year >= max}
+        onClick={next}
+      >
+        <ChevronRightIcon />
+      </Button>
+    </div>
+  );
+}
+
+function QuarterChips({ span, onPick }: { span: Span | null; onPick: (q: number) => void }) {
+  const names = monthNames("short");
+  return (
+    <fieldset>
+      <legend className="sr-only">{m.quarter()}</legend>
+      <div className="grid grid-cols-4 rounded-lg border bg-card p-1">
         {QUARTERS.map((q) => {
-          const band = bandOf(q, quarters);
+          const band = bandOf(q, span);
           return (
             <SpanButton
               key={q}
               band={band}
               strong
-              onClick={() => pick("quarter", q)}
+              onClick={() => onPick(q)}
               className="grid gap-0.5 px-1 py-2"
             >
               <span className="text-sm font-semibold">Q{q}</span>
               <span className={cn("text-xs", band === "none" ? "text-muted-foreground" : "opacity-80")}>
-                {monthNames[(q - 1) * 3]}–{monthNames[q * 3 - 1]}
+                {names[(q - 1) * 3]}–{names[q * 3 - 1]}
               </span>
             </SpanButton>
           );
         })}
-      </fieldset>
-      <fieldset>
-        <legend className="mb-1.5 text-xs font-medium text-muted-foreground">{m.month()}</legend>
-        <div className="grid grid-cols-6 gap-y-1">
-          {monthNames.map((name, i) => (
+      </div>
+    </fieldset>
+  );
+}
+
+/** Two rows of six months; `strong` when no quarter carries the selection. */
+function MonthGrid({
+  year,
+  span,
+  strong,
+  onPick,
+}: {
+  year: number;
+  span: Span | null;
+  strong: boolean;
+  onPick: (n: number) => void;
+}) {
+  const short = monthNames("short");
+  const long = monthNames("long");
+  return (
+    <fieldset>
+      <legend className="mb-1.5 text-xs font-medium text-muted-foreground">{m.month()}</legend>
+      <div className="grid grid-cols-6 gap-y-1">
+        {short.map((name, i) => {
+          const n = i + 1;
+          return (
             <SpanButton
-              key={name}
-              band={bandOf(i + 1, months, i < 6 ? 1 : 7, i < 6 ? 6 : 12)}
-              onClick={() => pick("month", i + 1)}
+              key={n}
+              band={bandOf(n, span, n <= 6 ? 1 : 7, n <= 6 ? 6 : 12)}
+              strong={strong}
+              aria-label={`${long[i]} ${year}`}
+              onClick={() => onPick(n)}
               className="h-9 text-xs font-medium"
             >
               {name}
             </SpanButton>
-          ))}
-        </div>
-      </fieldset>
-    </div>
+          );
+        })}
+      </div>
+    </fieldset>
   );
 }
 
@@ -146,9 +195,12 @@ function SpanButton({
       type="button"
       aria-pressed={selected}
       className={cn(
-        "text-center outline-none transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50",
+        "relative text-center outline-none transition-colors focus-visible:z-10 focus-visible:ring-[3px] focus-visible:ring-ring/50",
         bandShape[band],
-        selected && (strong ? "bg-primary text-primary-foreground" : "bg-primary/20 text-foreground"),
+        selected &&
+          (strong
+            ? "bg-primary text-primary-foreground hover:bg-primary/90"
+            : "bg-primary/20 text-foreground hover:bg-primary/30"),
         className,
       )}
       {...props}

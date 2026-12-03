@@ -125,6 +125,7 @@ export function quarterOf(iso: string): Period {
 export function monthSpanOf(p: Period, year: number): Span | null {
   if (!p.start.startsWith(`${year}-`) || !p.end.startsWith(`${year}-`)) return null;
   const span = { first: Number(p.start.slice(5, 7)), last: Number(p.end.slice(5, 7)) };
+  if (span.first > span.last) return null;
   const exact = monthRange(year, span.first, span.last);
   return exact.start === p.start && exact.end === p.end ? span : null;
 }
@@ -145,8 +146,8 @@ export function pickSpan(anchor: number | null, n: number): Span {
   return anchor === null ? { first: n, last: n } : { first: Math.min(anchor, n), last: Math.max(anchor, n) };
 }
 
-/** Short month names in the UI locale without abbreviation dots, January first. */
-export function shortMonthNames(): string[] {
-  const fmt = new Intl.DateTimeFormat(intlLocale(), { month: "short", timeZone: "UTC" });
+/** Month names in the UI locale without abbreviation dots, January first. */
+export function monthNames(width: "short" | "long"): string[] {
+  const fmt = new Intl.DateTimeFormat(intlLocale(), { month: width, timeZone: "UTC" });
   return Array.from({ length: 12 }, (_, i) => fmt.format(new Date(Date.UTC(2000, i, 1))).replace(".", ""));
 }

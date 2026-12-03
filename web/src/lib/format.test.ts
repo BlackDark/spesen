@@ -34,7 +34,8 @@ describe("parseAmount", () => {
 describe("periods", () => {
   it("finds quarters", () => {
     expect(quarterOf("2026-05-17")).toEqual({ start: "2026-04-01", end: "2026-06-30" });
-    expect(quarterOf("2026-12-03")).toEqual({ start: "2026-10-01", end: "2026-12-31" });
+    expect(quarterOf("2026-12-31")).toEqual({ start: "2026-10-01", end: "2026-12-31" });
+    expect(quarterOf("2026-01-01")).toEqual({ start: "2026-01-01", end: "2026-03-31" });
   });
   it("builds quarter and month ranges", () => {
     expect(quarterRange(2026, 1, 2)).toEqual({ start: "2026-01-01", end: "2026-06-30" });
@@ -53,6 +54,10 @@ describe("periods", () => {
     expect(monthSpanOf({ start: "2026-01-02", end: "2026-06-30" }, 2026)).toBeNull();
     expect(monthSpanOf({ start: "2026-01-01", end: "2026-06-29" }, 2026)).toBeNull();
     expect(monthSpanOf({ start: "2025-12-01", end: "2026-01-31" }, 2026)).toBeNull();
+    expect(monthSpanOf({ start: "2026-07-01", end: "2026-03-31" }, 2026)).toBeNull();
+    expect(monthSpanOf({ start: "", end: "2026-03-31" }, 2026)).toBeNull();
+    expect(monthSpanOf({ start: "2028-02-01", end: "2028-02-28" }, 2028)).toBeNull();
+    expect(monthSpanOf({ start: "2028-02-01", end: "2028-02-29" }, 2028)).toEqual({ first: 2, last: 2 });
   });
   it("selects ranges by clicks", () => {
     expect(pickSpan(null, 4)).toEqual({ first: 4, last: 4 });
