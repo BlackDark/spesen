@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.1](https://github.com/BlackDark/spesen/compare/v0.3.0...v0.3.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* **deps:** update go modules (non-major) ([#108](https://github.com/BlackDark/spesen/issues/108)) ([87013b7](https://github.com/BlackDark/spesen/commit/87013b78837275ef898d2fd85268a32834074463))
+
+
+### Refactoring
+
+* **deps:** update dependencies (non-major) ([#109](https://github.com/BlackDark/spesen/issues/109)) ([da67b5b](https://github.com/BlackDark/spesen/commit/da67b5ba474d05af775910a0267d7e47567d6f2f))
+
 ## [0.3.0](https://github.com/BlackDark/spesen/compare/v0.2.2...v0.3.0) (2026-12-03)
 
 
