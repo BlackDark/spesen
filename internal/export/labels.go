@@ -82,6 +82,7 @@ var labels = map[string]map[string]any{
 
 var issueCodesDE = map[string]string{
 	"receipt.missing":                 "Kein Beleg verknüpft.",
+	"meal.price_unusual":              "Mahlzeit über 60 € (brutto, mit Getränken): gilt steuerlich nicht mehr als übliche Mahlzeit und kann als Arbeitslohn zählen, wenn der Arbeitgeber sie stellt. Bitte prüfen.",
 	"receipt.duplicate":               "Derselbe Beleg wurde mehrfach hochgeladen.",
 	"vat.not_recorded":                "Umsatzsteuer nicht erfasst.",
 	"vat.stated_deviates":             "Ausgewiesene Umsatzsteuer weicht von der Berechnung ab.",
@@ -96,6 +97,7 @@ var issueCodesDE = map[string]string{
 
 var issueCodesEN = map[string]string{
 	"receipt.missing":                 "No receipt linked.",
+	"meal.price_unusual":              "Meal above €60 (gross, including drinks): for tax purposes no longer a usual meal, and possibly wages if the employer provides it. Please review.",
 	"receipt.duplicate":               "The same receipt was uploaded more than once.",
 	"vat.not_recorded":                "VAT not recorded.",
 	"vat.stated_deviates":             "Stated VAT differs from the calculated amount.",

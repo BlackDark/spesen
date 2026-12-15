@@ -335,6 +335,28 @@ func TestHospitalityRequiresParticipants(t *testing.T) {
 	eq(t, "gross once", r.Trips[1].Totals.Expenses, Cents(12000))
 }
 
+func TestC10UnusualMealPrice(t *testing.T) {
+	foreign := userExpense(1, "2026-03-02", CostMeals, 7000)
+	foreign.Currency, foreign.FXRate = "USD", "1.1650" // 60.09 EUR
+	company := userExpense(1, "2026-03-02", CostMeals, 6001)
+	company.Payer = PayerEmployer
+	for _, c := range []struct {
+		name string
+		e    Expense
+		want bool
+	}{
+		{"at the limit", userExpense(1, "2026-03-02", CostMeals, 6000), false},
+		{"above the limit", userExpense(1, "2026-03-02", CostMeals, 6001), true},
+		{"foreign currency", foreign, true},
+		{"paid by the employer", company, true},
+		{"hospitality has no limit", userExpense(1, "2026-03-02", CostHospitality, 12000), false},
+	} {
+		tr := trip(1, "2026-03-02 08:00", "2026-03-02 18:00")
+		tr.Expenses = []Expense{c.e}
+		eq(t, c.name, hasIssue(run(t, Input{Trips: []Trip{tr}}), "meal.price_unusual"), c.want)
+	}
+}
+
 func TestReceiptStates(t *testing.T) {
 	e := userExpense(1, "2026-03-02", CostOtherOutlay, 1000)
 	e.Receipts = 0

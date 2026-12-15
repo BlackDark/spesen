@@ -189,6 +189,10 @@ func (c *computer) applyLodgingMethod(t *Trip, e Expense, r *ExpenseResult) {
 	}
 }
 
+// usualMealLimit is the highest gross price, drinks included, of a usual meal
+// (§ 8(2) sentence 8 EStG). It applies in Germany and abroad.
+const usualMealLimit Cents = 6000
+
 // expense converts an expense to EUR and determines its payable amount
 // (C15, C16, C18, C19, C20).
 func (c *computer) expense(e Expense, tripID int64) ExpenseResult {
@@ -246,6 +250,11 @@ func (c *computer) expense(e Expense, tripID int64) ExpenseResult {
 	}
 	if e.DuplicateSHA {
 		issue(Warning, RuleExpense, "receipt.duplicate")
+	}
+
+	if e.CostType == CostMeals && r.GrossEUR > usualMealLimit {
+		r.RuleIDs = append(r.RuleIDs, RuleMealDeduction)
+		issue(Warning, RuleMealDeduction, "meal.price_unusual")
 	}
 
 	// Hospitality (P12, C20).

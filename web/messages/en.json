@@ -228,6 +228,7 @@
   "issue_lodging_unset": "No lodging arrangement for this night.",
   "issue_lodging_user_paid_employer_night": "Personally paid invoice for a night marked as employer-paid.",
   "issue_meal_overallocated": "More allowance was claimed for this day in {claim} than is due – correct it there.",
+  "issue_meal_price_unusual": "Meal above €60 (gross, including drinks): for tax purposes no longer a usual meal, and possibly wages if the employer provides it. Please review.",
   "issue_meal_provided_without_allowance": "Provided meal on a day without allowance (payroll review by employer).",
   "issue_meal_three_month_assessed": "Three-month limit for “{location}” reviewed, not applied: {assessment}",
   "issue_meal_three_month_limit": "At “{location}” since {start} without a four-week interruption: the meal allowance may end after three months. This is only a screening warning. Exclude the days under “More options” or enter your assessment.",
