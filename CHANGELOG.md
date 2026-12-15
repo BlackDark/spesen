@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.4.0](https://github.com/BlackDark/spesen/compare/v0.3.0...v0.4.0) (2026-12-15)
+
+
+### Features
+
+* **calc:** block special itinerary days without a schedule ([#134](https://github.com/BlackDark/spesen/issues/134)) ([87f1d8d](https://github.com/BlackDark/spesen/commit/87f1d8dae644e7b3d79e75243909a82b8f56161f))
+* **calc:** warn about the three-month limit ([#136](https://github.com/BlackDark/spesen/issues/136)) ([8b34d41](https://github.com/BlackDark/spesen/commit/8b34d41f55a3b8628568b71ca4013eebcd3e316e))
+* **rates:** let admins override a rate with a reason ([#137](https://github.com/BlackDark/spesen/issues/137)) ([1a05b95](https://github.com/BlackDark/spesen/commit/1a05b9587f11fbc117a00c8b7cb6ceb6f994e197)), closes [#41](https://github.com/BlackDark/spesen/issues/41)
+* **receipts:** preview every PDF page, strip image metadata from claims ([#138](https://github.com/BlackDark/spesen/issues/138)) ([8a32f5d](https://github.com/BlackDark/spesen/commit/8a32f5db58f25dd2c8d5be0e3065e25e5215bace)), closes [#44](https://github.com/BlackDark/spesen/issues/44)
+* **storage:** keep receipts and exports in an S3 bucket ([#140](https://github.com/BlackDark/spesen/issues/140)) ([8a3511d](https://github.com/BlackDark/spesen/commit/8a3511d37fc9645a221a702f04262694dbe56503)), closes [#92](https://github.com/BlackDark/spesen/issues/92)
+
+
+### Bug Fixes
+
+* **deps:** update go modules (non-major) ([#108](https://github.com/BlackDark/spesen/issues/108)) ([87013b7](https://github.com/BlackDark/spesen/commit/87013b78837275ef898d2fd85268a32834074463))
+* **deps:** update module github.com/zitadel/oidc/v3 to v3.55.1 ([#127](https://github.com/BlackDark/spesen/issues/127)) ([cdeb362](https://github.com/BlackDark/spesen/commit/cdeb3626150ace4ae1804ada325c3c4c31bdd234))
+* **rates:** add missing rate years to existing databases ([#132](https://github.com/BlackDark/spesen/issues/132)) ([bd55719](https://github.com/BlackDark/spesen/commit/bd557192fc6c448131d5a30d0322867fd395f161)), closes [#131](https://github.com/BlackDark/spesen/issues/131)
+* **web:** return focus after closing expense dialog, test gaps ([#139](https://github.com/BlackDark/spesen/issues/139)) ([2364d5d](https://github.com/BlackDark/spesen/commit/2364d5db064409d092a646795f6e0570f4bf860d))
+
+
+### Refactoring
+
+* **deps:** update dependencies (non-major) ([#109](https://github.com/BlackDark/spesen/issues/109)) ([da67b5b](https://github.com/BlackDark/spesen/commit/da67b5ba474d05af775910a0267d7e47567d6f2f))
+* **deps:** update dependencies (non-major) ([#121](https://github.com/BlackDark/spesen/issues/121)) ([cb57fc2](https://github.com/BlackDark/spesen/commit/cb57fc29abeb067f7eb89c46aeae437b99ad4aad))
+
+
+### Documentation
+
+* **data:** describe the rate data as project documentation ([#133](https://github.com/BlackDark/spesen/issues/133)) ([112e58f](https://github.com/BlackDark/spesen/commit/112e58f69a79ec187435a5d1026755cc2ff76db2)), closes [#46](https://github.com/BlackDark/spesen/issues/46)
+
 ## [0.3.0](https://github.com/BlackDark/spesen/compare/v0.2.2...v0.3.0) (2026-12-03)
 
 
