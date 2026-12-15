@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -267,11 +268,11 @@ func Import(ctx context.Context, db *sql.DB, year int, r io.Reader, source strin
 	}
 	defer tx.Rollback()
 	var rev int
-	if err := tx.QueryRowContext(ctx, `SELECT coalesce(max(revision), 0) + 1 FROM meal_rates WHERE year = ? AND country <> 'DE'`, year).Scan(&rev); err != nil {
+	if err := tx.QueryRowContext(ctx, `SELECT coalesce(max(revision), 0) + 1 FROM meal_rates WHERE year = ?`, year).Scan(&rev); err != nil {
 		return 0, err
 	}
 	now := time.Now().UTC().Format(time.RFC3339)
-	if _, err := tx.ExecContext(ctx, `UPDATE meal_rates SET active = 0 WHERE year = ? AND country <> 'DE'`, year); err != nil {
+	if _, err := tx.ExecContext(ctx, `UPDATE meal_rates SET active = 0 WHERE year = ? AND (country <> 'DE' OR ?)`, year, hasDomestic(parsed)); err != nil {
 		return 0, err
 	}
 	for _, p := range parsed {
@@ -284,6 +285,10 @@ func Import(ctx context.Context, db *sql.DB, year int, r io.Reader, source strin
 		return 0, err
 	}
 	return len(parsed), tx.Commit()
+}
+
+func hasDomestic(rows []Row) bool {
+	return slices.ContainsFunc(rows, func(r Row) bool { return r.Country == "DE" })
 }
 
 // Table is an in-memory view of the active rates; it implements calc.Rates.
@@ -300,16 +305,20 @@ type mileageRow struct {
 // Load reads the active rate revisions.
 func Load(ctx context.Context, db *sql.DB) (*Table, error) {
 	t := &Table{meal: map[string]calc.MealRate{}, mileage: map[calc.Vehicle][]mileageRow{}}
-	rows, err := db.QueryContext(ctx, `SELECT year, country, city, full_day, partial, lodging, source, revision FROM meal_rates WHERE active = 1`)
+	rows, err := db.QueryContext(ctx, `SELECT year, country, city, full_day, partial, lodging, source, revision, reason FROM meal_rates WHERE active = 1`)
 	if err != nil {
 		return nil, err
 	}
 	for rows.Next() {
 		var m calc.MealRate
 		var loc calc.Location
-		if err := rows.Scan(&m.Ref.Year, &loc.Country, &loc.City, &m.Full, &m.Partial, &m.Lodging, &m.Ref.Source, &m.Ref.Revision); err != nil {
+		var reason string
+		if err := rows.Scan(&m.Ref.Year, &loc.Country, &loc.City, &m.Full, &m.Partial, &m.Lodging, &m.Ref.Source, &m.Ref.Revision, &reason); err != nil {
 			rows.Close()
 			return nil, err
+		}
+		if reason != "" {
+			m.Ref.Source += "; angepasst: " + reason
 		}
 		m.Ref.Location, m.Ref.Table = loc, "meal_rates"
 		t.meal[key(m.Ref.Year, loc)] = m

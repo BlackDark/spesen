@@ -9,6 +9,7 @@ import {
   setUserActiveMutation,
 } from "@/api/gen/@tanstack/react-query.gen";
 import { PageHeader } from "@/components/common";
+import { RatesCard } from "@/components/rates-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -113,6 +114,7 @@ function Admin() {
             </form>
           </CardContent>
         </Card>
+        {me.admin ? <RatesCard /> : null}
       </div>
     </>
   );

@@ -92,6 +92,8 @@ docker compose restart spesen
 
 The import validates header, year, country mapping, unique keys and amounts and names the failing
 row. It creates a new revision; submitted claims keep the rates frozen in their snapshot.
+Administrators can override a single meal or lodging rate with a reason under "Verwaltung"; a later
+import of that year replaces the override. Mileage rates cannot be overridden there.
 Domestic rates for a new year are added in `internal/rates` and arrive with the next release.
 
 ## Releases
