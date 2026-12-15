@@ -15,6 +15,7 @@ import (
 
 	"github.com/blackdark/spesen/internal/export"
 	"github.com/blackdark/spesen/internal/rates"
+	"github.com/blackdark/spesen/internal/storage"
 )
 
 // Error is a domain error with a stable code the UI translates.
@@ -51,6 +52,7 @@ func Invalid(code, msg string, params ...string) *Error {
 // Config configures the services.
 type Config struct {
 	DataDir        string
+	Store          storage.Store // nil keeps originals and exports in DataDir
 	Typst          string
 	MaxUploadBytes int64
 	MaxPixels      int64
@@ -79,7 +81,7 @@ func New(ctx context.Context, db *sql.DB, cfg Config, log *slog.Logger) (*App, e
 	if err := rates.Seed(ctx, db); err != nil {
 		return nil, fmt.Errorf("seed rates: %w", err)
 	}
-	files, err := NewFiles(cfg.DataDir)
+	files, err := NewFiles(cfg.DataDir, cfg.Store)
 	if err != nil {
 		return nil, err
 	}

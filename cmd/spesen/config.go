@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/blackdark/spesen/internal/api"
+	"github.com/blackdark/spesen/internal/storage"
 )
 
 // Config is read from SPESEN_* environment variables. Secrets can also be
@@ -24,6 +25,7 @@ type Config struct {
 	SetupToken     string
 	PasswordLogin  bool
 	OIDC           *api.OIDCConfig
+	S3             *storage.S3Config
 	Typst          string
 	MaxUploadBytes int64
 	MaxPixels      int64
@@ -96,6 +98,9 @@ func LoadConfig() (*Config, error) {
 		}
 		c.OIDC = o
 	}
+	if c.S3, err = s3Config(); err != nil {
+		errs = append(errs, err)
+	}
 	if !c.PasswordLogin && c.OIDC == nil {
 		errs = append(errs, errors.New("enable at least one login mode (SPESEN_PASSWORD_LOGIN or SPESEN_OIDC_ISSUER)"))
 	}
@@ -116,6 +121,37 @@ func LoadConfig() (*Config, error) {
 		errs = append(errs, errors.New("SPESEN_LOG_LEVEL must be debug, info, warn or error"))
 	}
 	return c, errors.Join(errs...)
+}
+
+// s3Config returns nil when no bucket is configured. Any S3 setting turns the
+// bucket on, so a typing error cannot silently fall back to local files.
+func s3Config() (*storage.S3Config, error) {
+	accessKey, accessErr := secret("SPESEN_S3_ACCESS_KEY_ID")
+	secretKey, secretErr := secret("SPESEN_S3_SECRET_ACCESS_KEY")
+	if err := errors.Join(accessErr, secretErr); err != nil {
+		return nil, err
+	}
+	c := storage.S3Config{
+		Endpoint: env("SPESEN_S3_ENDPOINT", ""), Region: env("SPESEN_S3_REGION", ""), Bucket: env("SPESEN_S3_BUCKET", ""),
+		AccessKey: accessKey, SecretKey: secretKey,
+	}
+	if c == (storage.S3Config{}) {
+		return nil, nil
+	}
+	var errs []error
+	u, err := url.Parse(c.Endpoint)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || strings.Trim(u.Path, "/") != "" {
+		errs = append(errs, errors.New("SPESEN_S3_ENDPOINT must be an http(s) URL without a path"))
+	}
+	for _, required := range []struct{ name, value string }{
+		{"SPESEN_S3_REGION", c.Region}, {"SPESEN_S3_BUCKET", c.Bucket},
+		{"SPESEN_S3_ACCESS_KEY_ID", c.AccessKey}, {"SPESEN_S3_SECRET_ACCESS_KEY", c.SecretKey},
+	} {
+		if required.value == "" {
+			errs = append(errs, fmt.Errorf("%s is required when S3 storage is configured", required.name))
+		}
+	}
+	return &c, errors.Join(errs...)
 }
 
 func randomToken() string {

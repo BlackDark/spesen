@@ -26,6 +26,7 @@ import (
 	"github.com/blackdark/spesen/internal/db"
 	"github.com/blackdark/spesen/internal/export"
 	"github.com/blackdark/spesen/internal/rates"
+	"github.com/blackdark/spesen/internal/storage"
 	"github.com/blackdark/spesen/web"
 )
 
@@ -91,7 +92,11 @@ func serve() error {
 	if err := export.ExtractFonts(fontDir); err != nil {
 		return err
 	}
-	a, err := app.New(ctx, conn, app.Config{DataDir: cfg.DataDir, Typst: cfg.Typst, FontDir: fontDir, MaxUploadBytes: cfg.MaxUploadBytes, MaxPixels: cfg.MaxPixels, MaxPDFPages: cfg.MaxPDFPages}, log)
+	store, err := openStore(ctx, cfg)
+	if err != nil {
+		return err
+	}
+	a, err := app.New(ctx, conn, app.Config{DataDir: cfg.DataDir, Store: store, Typst: cfg.Typst, FontDir: fontDir, MaxUploadBytes: cfg.MaxUploadBytes, MaxPixels: cfg.MaxPixels, MaxPDFPages: cfg.MaxPDFPages}, log)
 	if err != nil {
 		return err
 	}
@@ -109,11 +114,23 @@ func serve() error {
 		defer cancel()
 		_ = srv.Shutdown(shutdown)
 	}()
-	log.Info("listening", "addr", cfg.Listen, "version", version, "password", cfg.PasswordLogin, "oidc", cfg.OIDC != nil)
+	log.Info("listening", "addr", cfg.Listen, "version", version, "password", cfg.PasswordLogin, "oidc", cfg.OIDC != nil, "s3", cfg.S3 != nil)
 	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}
 	return nil
+}
+
+// openStore connects to the configured bucket; nil selects the data directory.
+func openStore(ctx context.Context, cfg *Config) (storage.Store, error) {
+	if cfg.S3 == nil {
+		return nil, nil
+	}
+	s, err := storage.NewS3(ctx, *cfg.S3)
+	if err != nil {
+		return nil, fmt.Errorf("S3 storage: %w", err)
+	}
+	return s, nil
 }
 
 // ensureSetupToken writes a one-time token file when no administrator
@@ -179,8 +196,8 @@ func importRates(args []string) error {
 	return nil
 }
 
-// backup writes a consistent SQLite copy (VACUUM INTO) and copies the
-// referenced files. Run it while the server is running or stopped.
+// backup writes a consistent SQLite copy (VACUUM INTO) and copies locally
+// stored files. Run it while the server is running or stopped.
 func backup(args []string) error {
 	if len(args) != 1 {
 		return errors.New("usage: spesen backup DIR")
@@ -206,6 +223,9 @@ func backup(args []string) error {
 		return err
 	}
 	fmt.Println("backup written to", dest)
+	if cfg.S3 != nil {
+		fmt.Printf("it holds only the database; back up the bucket %q now\n", cfg.S3.Bucket)
+	}
 	return nil
 }
 
@@ -222,7 +242,11 @@ func verify() error {
 		return err
 	}
 	defer conn.Close()
-	files, err := app.NewFiles(cfg.DataDir)
+	store, err := openStore(ctx, cfg)
+	if err != nil {
+		return err
+	}
+	files, err := app.NewFiles(cfg.DataDir, store)
 	if err != nil {
 		return err
 	}

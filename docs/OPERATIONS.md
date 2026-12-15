@@ -12,7 +12,7 @@ the variable name. Invalid combinations stop the server at startup with a list o
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `SPESEN_BASE_URL` | `http://localhost:8080` | Public URL. `https://` enables Secure cookies and is required for the OIDC redirect. |
-| `SPESEN_DATA_DIR` | `/data` | SQLite database (`spesen.db`), originals (`files/`), exports (`exports/`). |
+| `SPESEN_DATA_DIR` | `/data` | SQLite database (`spesen.db`), originals (`files/`), exports (`exports/`). With S3 storage only the database and temporary files. |
 | `SPESEN_LISTEN` | `:8080` | Listen address. |
 | `SPESEN_SETUP_TOKEN` | – | Token for creating the first administrator. Without it, a random token is written to `$SPESEN_DATA_DIR/setup-token` while no administrator exists. Setup is disabled once an administrator (local or OIDC) exists, and is never offered with `SPESEN_PASSWORD_LOGIN=false`. |
 | `SPESEN_PASSWORD_LOGIN` | `true` | Password login. Keep it as an emergency route even with OIDC. |
@@ -23,6 +23,9 @@ the variable name. Invalid combinations stop the server at startup with a list o
 | `SPESEN_OIDC_GROUPS_CLAIM` | `groups` | Claim holding the user's groups. |
 | `SPESEN_OIDC_ALLOWED_GROUPS` | – | Unknown identities in one of these groups get an account automatically. Empty: no automatic accounts, link identities in the settings instead. |
 | `SPESEN_OIDC_ADMIN_GROUPS` | – | Members get admin rights; re-evaluated on every OIDC login. |
+| `SPESEN_S3_ENDPOINT` | – | Stores originals and exports in a bucket, e.g. `https://s3.eu-central-1.amazonaws.com` (see [S3 storage](#s3-storage)). Setting any `SPESEN_S3_*` variable requires all of them. |
+| `SPESEN_S3_REGION` / `_BUCKET` | – | Region name expected by the provider and name of an existing bucket. |
+| `SPESEN_S3_ACCESS_KEY_ID` / `_SECRET_ACCESS_KEY` | – | Credentials. |
 | `SPESEN_TYPST` | `typst` | Typst binary (the image sets `/usr/local/bin/typst`). |
 | `SPESEN_MAX_UPLOAD_MB` | `25` | Upload limit per file (1–25). |
 | `SPESEN_MAX_MEGAPIXELS` | `40` | Image size limit (1–40). |
@@ -54,6 +57,33 @@ on every login.
 Logout ends the Spesen session only; the Pocket ID session stays active, so the next click on
 *Log in with Pocket ID* signs in again without a password prompt.
 
+## S3 storage
+
+Originals and exports can live in an S3-compatible bucket instead of the volume
+([ADR 0007](adr/0007-s3-storage-as-alternative-to-the-volume.md)). The database stays on the
+volume.
+
+- Choose a provider region in the EU/EEA. Receipts contain personal data; any other location needs
+  its own data protection review.
+- Keep the bucket private, use it for this installation only and turn on versioning. The
+  credentials need to list the bucket and to read, write and delete its objects.
+- The provider must support conditional writes (`If-None-Match` on `PutObject`).
+- Use an `https://` endpoint unless the store runs in the same private network.
+
+To move an existing installation, stop it, copy `files/` and `exports/` to the root of the bucket
+with the same names, set the variables and verify before starting:
+
+```bash
+docker compose down
+rclone copy <volume>/files s3:<bucket>/files
+rclone copy <volume>/exports s3:<bucket>/exports
+docker compose run --rm spesen verify
+docker compose up -d
+```
+
+Going back works the same way in the other direction. Delete the old copy only after `verify`
+succeeded.
+
 ## Backup and restore
 
 A copy of the live SQLite file alone is not a backup. Use the built-in command; it writes a
@@ -64,6 +94,17 @@ while the server runs.
 docker compose exec spesen spesen backup /data/backup-$(date +%F)
 # copy /data/backup-YYYY-MM-DD to your backup storage, then remove it from the volume
 ```
+
+With S3 storage the command writes only the database. Copy the bucket afterwards, in this order, so
+that every object the database refers to is included:
+
+```bash
+docker compose exec spesen spesen backup /data/backup-$(date +%F)
+rclone copy s3:<bucket> <backup storage>/bucket
+```
+
+To restore, copy the objects into an empty bucket, put `spesen.db` on the volume and run `verify`.
+Bucket versioning protects against deletion, but it is not a backup of its own.
 
 Restore into a clean location and verify every checksum before switching over:
 

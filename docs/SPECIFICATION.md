@@ -33,7 +33,7 @@ The Core must support the complete journey: sign in, configure an employer, reco
 | P19 | Provide German and English UI and claim summaries, responsive forms usable at 360 px, keyboard-accessible controls, explicit save/error feedback and a choice of light/dark/system theme (dark by default; the claim PDF stays light for printing). Preserve entered form values on recoverable errors. |
 | P21 | Record standalone outlays for one employer with no trip: date, supplier, purpose, tools/equipment, software/services or other category, personally paid amount, currency/FX, VAT portions and evidence. Claim/export them alongside travel or independently. Depreciation, asset accounting and recurring subscription management are outside scope. |
 | P22 | Per lodging night, choose actual personally paid cost, eligible allowance or no reimbursement. Record company-paid/provided lodging separately from privately paid lodging. Employer-paid hotel costs yield zero personal lodging payout; retain provided-meal information. Actual cost and allowance for the same night are mutually exclusive. Each night of a multi-day trip needs an explicit arrangement; an unset night is a blocker. A two-date trip with "no overnight stay" is one-day travel (C05). |
-| P20 | Run as one application container on linux/amd64 and linux/arm64, with SQLite and local persistent files. Supply configuration validation, health checks, backup/restore instructions and a verified restore procedure. |
+| P20 | Run as one application container on linux/amd64 and linux/arm64, with SQLite and persistent files on the volume or, optionally, in an S3-compatible bucket. Supply configuration validation, health checks, backup/restore instructions and a verified restore procedure. |
 
 ## Integrity and submission
 
@@ -62,6 +62,6 @@ Warn about duplicate evidence, potentially ineligible invoice recipient, repeate
 
 ## Extensions and out of scope
 
-Extensions are tracked as GitHub issues: the ordered follow-up stages S3 storage ([#92](https://github.com/BlackDark/spesen/issues/92)), mail import ([#93](https://github.com/BlackDark/spesen/issues/93)) and AI receipt reading ([#29](https://github.com/BlackDark/spesen/issues/29)), deferred owner decisions ([#94](https://github.com/BlackDark/spesen/issues/94), [#95](https://github.com/BlackDark/spesen/issues/95)) and the remaining backlog ([#96](https://github.com/BlackDark/spesen/issues/96)). They are not part of Core acceptance; each must preserve ownership, immutable evidence and snapshot behavior.
+Extensions are tracked as GitHub issues: the ordered follow-up stages mail import ([#93](https://github.com/BlackDark/spesen/issues/93)) and AI receipt reading ([#29](https://github.com/BlackDark/spesen/issues/29)), deferred owner decisions ([#94](https://github.com/BlackDark/spesen/issues/94), [#95](https://github.com/BlackDark/spesen/issues/95)) and the remaining backlog ([#96](https://github.com/BlackDark/spesen/issues/96)). They are not part of Core acceptance; each must preserve ownership, immutable evidence and snapshot behavior.
 
 Other tax regimes, payroll calculations, approval workflows, private-trip cost allocation, company-car logs and horizontal scaling are outside this baseline.

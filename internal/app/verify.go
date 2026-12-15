@@ -50,7 +50,7 @@ func (a *App) Verify(ctx context.Context) (*VerifyReport, error) {
 	}
 	rows.Close()
 	for _, it := range items {
-		sum, err := a.Files.SHA256(it.key)
+		sum, err := a.Files.SHA256(ctx, it.key)
 		switch {
 		case err != nil:
 			r.Problems = append(r.Problems, fmt.Sprintf("%s: %v", it.label, err))

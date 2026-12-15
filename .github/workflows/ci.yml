@@ -85,6 +85,16 @@ jobs:
     if: needs.changes.outputs.go == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    services:
+      s3:
+        image: versity/versitygw:v1.12.0@sha256:6c597c8e9f7aa4ea25ebc1c414349949d1b385a08eac84705e1ec2a876bb8158
+        env:
+          ROOT_ACCESS_KEY: test
+          ROOT_SECRET_KEY: test-secret
+          VGW_BACKEND: posix
+          VGW_BACKEND_ARG: /tmp
+        ports:
+          - 7070:7070
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -95,10 +105,13 @@ jobs:
       - name: Format
         run: test -z "$(gofmt -l cmd internal web data | tee /dev/stderr)"
       - run: go vet ./...
-      - name: Tests (calculation, SQLite integration, API, Typst export)
+      - name: Tests (calculation, SQLite integration, API, Typst export, S3)
         run: go test ./...
         env:
           SPESEN_TYPST: typst
+          SPESEN_TEST_S3_ENDPOINT: http://127.0.0.1:7070
+          SPESEN_TEST_S3_ACCESS_KEY: test
+          SPESEN_TEST_S3_SECRET_KEY: test-secret
 
   web:
     needs: changes

@@ -101,7 +101,7 @@ func (a *App) Upload(ctx context.Context, u *User, filename string, data []byte,
 			return nil, Invalid("upload.too_many_pixels", "the image resolution is too large")
 		}
 	}
-	key, sum, size, err := a.Files.Put("files", ext, bytes.NewReader(data), a.Cfg.MaxUploadBytes)
+	key, sum, size, err := a.Files.Put(ctx, "files", ext, bytes.NewReader(data), a.Cfg.MaxUploadBytes)
 	if err != nil {
 		return nil, err
 	}
@@ -109,13 +109,13 @@ func (a *App) Upload(ctx context.Context, u *User, filename string, data []byte,
 	// exactly as the claim PDF will.
 	png, err := a.Typst.Preview(ctx, data, ext, 1, previewWidth)
 	if err != nil {
-		a.Files.Remove(key)
+		a.Files.Remove(ctx, key)
 		a.Log.Info("receipt rejected", "reason", "preview failed")
 		return nil, Invalid("upload.unreadable", "the file could not be read; please upload a valid JPEG, PNG or PDF")
 	}
-	previewKey, _, _, err := a.Files.Put("files", ".png", bytes.NewReader(png), 1<<26)
+	previewKey, _, _, err := a.Files.Put(ctx, "files", ".png", bytes.NewReader(png), 1<<26)
 	if err != nil {
-		a.Files.Remove(key)
+		a.Files.Remove(ctx, key)
 		return nil, err
 	}
 	name := sanitizeName(filename, ext)
@@ -130,7 +130,8 @@ func (a *App) Upload(ctx context.Context, u *User, filename string, data []byte,
 		return a.audit(ctx, tx, u.ID, u.ID, "receipt", id, "upload", "", map[string]any{"sha256": sum, "size": size, "filename": name})
 	})
 	if err != nil {
-		a.Files.Remove(key)
+		a.Files.Remove(ctx, key)
+		a.Files.Remove(ctx, previewKey)
 		return nil, err
 	}
 	return a.GetReceipt(ctx, u, id)
@@ -296,8 +297,8 @@ func (a *App) DeleteInboxReceipt(ctx context.Context, u *User, id int64) error {
 		return a.audit(ctx, tx, u.ID, u.ID, "receipt", id, "delete_unconfirmed", "", nil)
 	})
 	if err == nil {
-		a.Files.Remove(key)
-		a.Files.Remove(preview)
+		a.Files.Remove(ctx, key)
+		a.Files.Remove(ctx, preview)
 	}
 	return err
 }
@@ -381,7 +382,7 @@ func (a *App) ReceiptFile(ctx context.Context, u *User, id int64) (*File, error)
 	if err != nil {
 		return nil, notFound(err)
 	}
-	f.Data, err = a.Files.Read(key)
+	f.Data, err = a.Files.Read(ctx, key)
 	return f, err
 }
 
@@ -399,10 +400,10 @@ func (a *App) ReceiptPreview(ctx context.Context, u *User, id int64, page int) (
 		return nil, ErrNotFound
 	}
 	if page == 1 {
-		f.Data, err = a.Files.Read(previewKey)
+		f.Data, err = a.Files.Read(ctx, previewKey)
 		return f, err
 	}
-	original, err := a.Files.Read(key)
+	original, err := a.Files.Read(ctx, key)
 	if err != nil {
 		return nil, err
 	}

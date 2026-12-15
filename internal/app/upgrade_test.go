@@ -17,7 +17,7 @@ import (
 func TestA27UpgradePreservesRecords(t *testing.T) {
 	dir := t.TempDir()
 	before := loadDump(t, filepath.Join(dir, "test.db"), "testdata/v0.3.0.sql")
-	a := openTestApp(t, dir)
+	a := openTestApp(t, dir, nil)
 	ctx := context.Background()
 
 	for table, old := range before {
