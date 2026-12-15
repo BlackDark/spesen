@@ -81,7 +81,8 @@ compares it with the database; it exits non-zero on any mismatch. The procedure 
 
 ## Further rate years
 
-The 2024–2026 domestic and foreign rates are seeded on first start. Import a new official year
+Each start adds bundled rates for years the database does not have yet: domestic 2024–2027 and
+foreign 2024–2026. Stored and imported rates stay unchanged. Import a new official foreign year
 from a CSV in the format of `data/foreign-rates-2026.csv`:
 
 ```bash
@@ -91,7 +92,7 @@ docker compose restart spesen
 
 The import validates header, year, country mapping, unique keys and amounts and names the failing
 row. It creates a new revision; submitted claims keep the rates frozen in their snapshot.
-Domestic rates for a new year are seeded in `internal/rates` (they rarely change).
+Domestic rates for a new year are added in `internal/rates` and arrive with the next release.
 
 ## Releases
 
