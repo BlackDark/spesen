@@ -246,6 +246,18 @@ func (s *Server) registerAdmin(api huma.API) {
 		})
 }
 
+func (s *Server) registerRates(api huma.API) {
+	tags := []string{"admin"}
+	authed(s, api, huma.Operation{OperationID: "listRates", Method: http.MethodGet, Path: "/api/admin/rates", Tags: tags, Summary: "Active meal and lodging rates of a year"},
+		func(ctx context.Context, u *app.User, in *yearQuery) (*body[*app.RateTable], error) {
+			return wrap(s.app.ListRates(ctx, u, in.Year))
+		})
+	authed(s, api, huma.Operation{OperationID: "overrideRate", Method: http.MethodPost, Path: "/api/admin/rates/{id}/override", Tags: tags, DefaultStatus: 204, Summary: "Replace a rate in draft calculations by a new revision"},
+		func(ctx context.Context, u *app.User, in *idBody[app.RateOverride]) (*empty, error) {
+			return &empty{}, s.app.OverrideRate(ctx, u, in.ID, in.Body)
+		})
+}
+
 func nonNilSlice[T any](s []T) []T {
 	if s == nil {
 		return []T{}

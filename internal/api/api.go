@@ -149,6 +149,7 @@ func (s *Server) API(mux *http.ServeMux) huma.API {
 	s.registerReceipts(api)
 	s.registerClaims(api)
 	s.registerAdmin(api)
+	s.registerRates(api)
 	return api
 }
 

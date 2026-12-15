@@ -18,6 +18,20 @@ export type ActiveBody = {
     reason?: string;
 };
 
+export type ActiveRate = {
+    city: string;
+    country: string;
+    full: number;
+    id: number;
+    label: string;
+    lodging: number;
+    partial: number;
+    reason?: string;
+    revision: number;
+    source: string;
+    year: number;
+};
+
 export type Advance = {
     /**
      * EUR cents
@@ -469,12 +483,27 @@ export type ProfileInput = {
     theme: 'dark' | 'light' | 'system';
 };
 
+export type RateOverride = {
+    full: number;
+    lodging: number;
+    partial: number;
+    reason: string;
+};
+
 export type RateRef = {
     location: Location;
     revision: number;
     source: string;
     table: string;
     year: number;
+};
+
+export type RateTable = {
+    rates: Array<ActiveRate>;
+    /**
+     * years with rates, newest first
+     */
+    years: Array<number>;
 };
 
 export type ReasonBody = {
@@ -757,6 +786,60 @@ export type VatResult = {
     rateBp: number;
     vat: number;
 };
+
+export type ListRatesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        year?: number;
+    };
+    url: '/api/admin/rates';
+};
+
+export type ListRatesErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ListRatesError = ListRatesErrors[keyof ListRatesErrors];
+
+export type ListRatesResponses = {
+    /**
+     * OK
+     */
+    200: RateTable;
+};
+
+export type ListRatesResponse = ListRatesResponses[keyof ListRatesResponses];
+
+export type OverrideRateData = {
+    body: RateOverride;
+    path: {
+        id: number;
+    };
+    query?: never;
+    url: '/api/admin/rates/{id}/override';
+};
+
+export type OverrideRateErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type OverrideRateError = OverrideRateErrors[keyof OverrideRateErrors];
+
+export type OverrideRateResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type OverrideRateResponse = OverrideRateResponses[keyof OverrideRateResponses];
 
 export type ListUsersData = {
     body?: never;

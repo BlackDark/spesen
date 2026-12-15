@@ -16,6 +16,20 @@ export const zActiveBody = z.object({
     reason: z.string().max(500).optional()
 });
 
+export const zActiveRate = z.object({
+    city: z.string(),
+    country: z.string(),
+    full: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
+    id: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
+    label: z.string(),
+    lodging: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
+    partial: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
+    reason: z.string().optional(),
+    revision: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
+    source: z.string(),
+    year: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' })
+});
+
 export const zAdvance = z.object({
     amount: z.coerce.bigint().gte(BigInt(1)).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
     claimId: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }).nullable(),
@@ -264,6 +278,13 @@ export const zProfileInput = z.object({
     ])
 });
 
+export const zRateOverride = z.object({
+    full: z.coerce.bigint().gte(BigInt(0)).lte(BigInt(100000)),
+    lodging: z.coerce.bigint().gte(BigInt(0)).lte(BigInt(1000000)),
+    partial: z.coerce.bigint().gte(BigInt(0)).lte(BigInt(100000)),
+    reason: z.string().min(1).max(500)
+});
+
 export const zRateRef = z.object({
     location: zLocation,
     revision: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
@@ -309,6 +330,11 @@ export const zNight = z.object({
     location: zLocation,
     rate: zRateRef.optional(),
     ruleId: z.string()
+});
+
+export const zRateTable = z.object({
+    rates: z.array(zActiveRate),
+    years: z.array(z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }))
 });
 
 export const zReasonBody = z.object({
@@ -665,6 +691,26 @@ export const zTripDetail = z.object({
     result: zTripResult,
     trip: zTrip
 });
+
+export const zListRatesQuery = z.object({
+    year: z.coerce.bigint().gte(BigInt(2000)).lte(BigInt(2100)).optional()
+});
+
+/**
+ * OK
+ */
+export const zListRatesResponse = zRateTable;
+
+export const zOverrideRateBody = zRateOverride;
+
+export const zOverrideRatePath = z.object({
+    id: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' })
+});
+
+/**
+ * No Content
+ */
+export const zOverrideRateResponse = z.void();
 
 /**
  * OK
