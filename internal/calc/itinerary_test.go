@@ -1,6 +1,7 @@
 package calc
 
 import (
+	"fmt"
 	"testing"
 	"time"
 )
@@ -113,4 +114,27 @@ func TestLocalDatesRunningBackwardsBlock(t *testing.T) {
 		t.Fatal("the trip must last a positive time")
 	}
 	eq(t, "blocked", hasIssue(run(t, Input{Trips: []Trip{tr}}), "trip.end_before_start"), true)
+}
+
+func TestProvidedMealWithoutAllowanceIsReported(t *testing.T) {
+	tr := trip(1, "2026-03-02 08:00", "2026-03-04 18:00")
+	tr.Nights[MustDate("2026-03-02")] = NightInTransit
+	tr.Nights[MustDate("2026-03-03")] = NightInTransit
+	withMeal(&tr, "2026-03-03", Meals{Lunch: true})
+	schedule(&tr, "2026-03-03", DayNone, "XF")
+	eq(t, "notice", hasIssue(run(t, Input{Trips: []Trip{tr}}), "meal.provided_without_allowance"), true)
+}
+
+// The claim revision covers the issue order, so it must not vary between runs.
+func TestIssueOrderIsStable(t *testing.T) {
+	var in Input
+	for i, d := range []string{"2026-03-02", "2026-03-03", "2026-03-04", "2026-03-05", "2026-03-06"} {
+		tr := trip(int64(i+1), d+" 08:00", d+" 10:00")
+		withMeal(&tr, d, Meals{Lunch: true})
+		in.Trips = append(in.Trips, tr)
+	}
+	want := fmt.Sprint(run(t, in).Issues)
+	for range 50 {
+		eq(t, "issues", fmt.Sprint(run(t, in).Issues), want)
+	}
 }

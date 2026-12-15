@@ -1,6 +1,8 @@
 package calc
 
 import (
+	"maps"
+	"slices"
 	"sort"
 	"time"
 
@@ -62,8 +64,8 @@ func (c *computer) meals() {
 	}
 
 	entitlements := make(map[Date]*dateEntitlement)
-	for d, cands := range byDate {
-		entitlements[d] = c.entitle(d, cands, touching[d])
+	for _, d := range slices.SortedFunc(maps.Keys(touching), Date.Compare) {
+		entitlements[d] = c.entitle(d, byDate[d], touching[d])
 	}
 
 	for i := range c.in.Trips {
