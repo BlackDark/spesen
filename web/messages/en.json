@@ -22,6 +22,7 @@
   "amount_gross": "Gross amount",
   "amount_invalid": "Please enter a valid amount.",
   "app_name": "Spesen",
+  "app_version_title": "Version {version} on GitHub",
   "audit_trail": "Audit trail",
   "awaiting_payment": "Submitted, not paid",
   "awaiting_payment_text": "Total of submitted claims awaiting payment",

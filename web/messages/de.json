@@ -22,6 +22,7 @@
   "amount_gross": "Betrag brutto",
   "amount_invalid": "Bitte einen gültigen Betrag eingeben.",
   "app_name": "Spesen",
+  "app_version_title": "Version {version} auf GitHub",
   "audit_trail": "Änderungsprotokoll",
   "awaiting_payment": "Eingereicht, nicht bezahlt",
   "awaiting_payment_text": "Summe eingereichter Abrechnungen ohne Zahlungseingang",

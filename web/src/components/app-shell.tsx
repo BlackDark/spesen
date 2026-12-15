@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, Outlet, useNavigate } from "@tanstack/react-router";
 import {
+  ArrowUpRightIcon,
   CameraIcon,
   FileTextIcon,
   HomeIcon,
@@ -16,8 +17,9 @@ import type * as React from "react";
 import { logoutMutation } from "@/api/gen/@tanstack/react-query.gen";
 import { ReceiptCapture } from "@/components/receipt-capture";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
-import { sessionQuery, useUser } from "@/lib/session";
+import { sessionQuery, useSession, useUser } from "@/lib/session";
 import { cn } from "@/lib/utils";
+import { versionLinkInfo } from "@/lib/version";
 import { m } from "@/paraglide/messages";
 
 type NavItem = {
@@ -37,6 +39,7 @@ const nav: NavItem[] = [
 
 export function AppShell() {
   const user = useUser();
+  const { data: session } = useSession();
   const qc = useQueryClient();
   const navigate = useNavigate();
   const logout = useMutation({
@@ -103,7 +106,10 @@ export function AppShell() {
             <LogOutIcon className="size-4.5" />
             {m.logout()}
           </button>
-          <p className="truncate px-3 pt-2 text-xs text-muted-foreground">{user.name}</p>
+          <div className="flex items-center justify-between gap-2 px-3 pt-2 text-xs text-muted-foreground">
+            <span className="truncate">{user.name}</span>
+            <VersionLink version={session?.version} />
+          </div>
         </div>
       </aside>
 
@@ -118,7 +124,10 @@ export function AppShell() {
             <UserIcon className="size-5" />
           </MenuTrigger>
           <MenuContent>
-            <div className="px-2.5 py-1.5 text-xs text-muted-foreground">{user.name}</div>
+            <div className="flex items-center justify-between gap-3 px-2.5 py-1.5 text-xs text-muted-foreground">
+              <span className="truncate">{user.name}</span>
+              <VersionLink version={session?.version} />
+            </div>
             <MenuItem onClick={() => navigate({ to: "/settings" })}>
               <SettingsIcon />
               {m.nav_settings()}
@@ -174,6 +183,26 @@ function MobileNavLink({ item }: { item: NavItem }) {
       <item.icon className="size-5" />
       {item.label()}
     </Link>
+  );
+}
+
+function VersionLink({ version }: { version: string | undefined }) {
+  const info = versionLinkInfo(version);
+  if (!info) return null;
+  return (
+    <a
+      href={info.href}
+      target="_blank"
+      rel="noopener noreferrer"
+      title={m.app_version_title({ version: info.label })}
+      className="group inline-flex shrink-0 items-center gap-0.5 font-mono text-[11px] tabular text-muted-foreground/75 transition-colors hover:text-foreground hover:underline underline-offset-4"
+    >
+      <span>{info.label}</span>
+      <ArrowUpRightIcon
+        className="size-3 opacity-60 transition-opacity group-hover:opacity-100"
+        aria-hidden="true"
+      />
+    </a>
   );
 }
 
