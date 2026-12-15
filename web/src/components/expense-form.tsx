@@ -183,7 +183,7 @@ export function ExpenseForm({
               onChange={(e) => setAmount(e.target.value)}
               required
               placeholder={exp === 0 ? "0" : "0,00"}
-              autoFocus={!expense}
+              data-initial-focus={expense ? undefined : true}
             />
             <Select
               aria-label={m.currency()}
