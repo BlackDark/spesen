@@ -109,7 +109,10 @@ var domestic = map[int]struct{ full, partial, lodging money.Cents }{
 	2024: {2800, 1400, 2000},
 	2025: {2800, 1400, 2000},
 	2026: {2800, 1400, 2000},
+	2027: {2800, 1400, 2000},
 }
+
+var foreignYears = []int{2024, 2025, 2026}
 
 const (
 	// Provenance: docs/CALCULATION_RULES.md#sources; open verification items: GitHub issue #45.
@@ -121,12 +124,9 @@ func foreignSource(year int) string {
 	return fmt.Sprintf("Ausland: BMF-Schreiben Reisekosten %d", year)
 }
 
-// Seed loads the inherited datasets when the rate tables are empty.
+// Seed adds the bundled rates a database does not have yet. Years that already
+// have rates keep them, so imports and revisions survive an upgrade.
 func Seed(ctx context.Context, db *sql.DB) error {
-	var n int
-	if err := db.QueryRowContext(ctx, `SELECT count(*) FROM meal_rates`).Scan(&n); err != nil || n > 0 {
-		return err
-	}
 	f, err := data.Files.Open("country-codes.csv")
 	if err != nil {
 		return err
@@ -142,20 +142,56 @@ func Seed(ctx context.Context, db *sql.DB) error {
 	}
 	defer tx.Rollback()
 	now := time.Now().UTC().Format(time.RFC3339)
+	if err := seedCountries(ctx, tx, countries); err != nil {
+		return err
+	}
+	if err := seedDomestic(ctx, tx, now); err != nil {
+		return err
+	}
+	if err := seedForeign(ctx, tx, countries, now); err != nil {
+		return err
+	}
+	if err := seedMileage(ctx, tx, now); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+func seedCountries(ctx context.Context, tx *sql.Tx, countries map[string]string) error {
 	for name, iso := range countries {
 		if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO countries(iso, bmf_name) VALUES (?, ?)`, iso, name); err != nil {
 			return err
 		}
 	}
-	if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO countries(iso, bmf_name) VALUES ('DE', 'Deutschland')`); err != nil {
-		return err
-	}
+	_, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO countries(iso, bmf_name) VALUES ('DE', 'Deutschland')`)
+	return err
+}
+
+func seedDomestic(ctx context.Context, tx *sql.Tx, now string) error {
 	for year, d := range domestic {
+		stored, err := exists(ctx, tx, `SELECT 1 FROM meal_rates WHERE year = ? AND country = 'DE'`, year)
+		if err != nil {
+			return err
+		}
+		if stored {
+			continue
+		}
 		if err := insert(ctx, tx, Row{Year: year, Country: "DE", Label: "Deutschland", Full: d.full, Partial: d.partial, Lodging: d.lodging}, sourceDomestic, now); err != nil {
 			return err
 		}
 	}
-	for _, year := range []int{2024, 2025, 2026} {
+	return nil
+}
+
+func seedForeign(ctx context.Context, tx *sql.Tx, countries map[string]string, now string) error {
+	for _, year := range foreignYears {
+		stored, err := exists(ctx, tx, `SELECT 1 FROM meal_rates WHERE year = ? AND country <> 'DE'`, year)
+		if err != nil {
+			return err
+		}
+		if stored {
+			continue
+		}
 		rows, err := readForeign(year, countries)
 		if err != nil {
 			return fmt.Errorf("foreign-rates-%d.csv: %w", year, err)
@@ -166,6 +202,14 @@ func Seed(ctx context.Context, db *sql.DB) error {
 			}
 		}
 	}
+	return nil
+}
+
+func seedMileage(ctx context.Context, tx *sql.Tx, now string) error {
+	stored, err := exists(ctx, tx, `SELECT 1 FROM mileage_rates`)
+	if err != nil || stored {
+		return err
+	}
 	for _, m := range []struct {
 		v     calc.Vehicle
 		cents int64
@@ -174,7 +218,13 @@ func Seed(ctx context.Context, db *sql.DB) error {
 			return err
 		}
 	}
-	return tx.Commit()
+	return nil
+}
+
+func exists(ctx context.Context, tx *sql.Tx, query string, args ...any) (bool, error) {
+	var found bool
+	err := tx.QueryRowContext(ctx, `SELECT EXISTS (`+query+`)`, args...).Scan(&found)
+	return found, err
 }
 
 func readForeign(year int, countries map[string]string) ([]Row, error) {
