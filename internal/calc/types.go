@@ -87,8 +87,11 @@ type DayInput struct {
 	Contributions    Contributions `json:"contributions"`
 	LocationOverride *Location     `json:"locationOverride,omitempty"`
 	OverrideReason   string        `json:"overrideReason,omitempty"`
-	Excluded         bool          `json:"excluded"`
-	ExcludeReason    string        `json:"excludeReason,omitempty"`
+	// DayType is the confirmed day type of a special itinerary day (C09):
+	// full, partial or none. Ordinary days derive it.
+	DayType       DayType `json:"dayType,omitempty"`
+	Excluded      bool    `json:"excluded"`
+	ExcludeReason string  `json:"excludeReason,omitempty"`
 }
 
 // NightKind is the lodging arrangement for the night after a travel day.
@@ -209,6 +212,8 @@ type Trip struct {
 	Nights   map[Date]NightKind
 	Expenses []Expense
 	Journeys []Journey
+	// CrossesDateLine is declared by the user; it makes every day special (C09).
+	CrossesDateLine bool
 	// Locked trips belong to a submitted claim; FrozenMeals holds the meal
 	// allowance per date frozen in that claim's snapshot (C07).
 	Locked      bool

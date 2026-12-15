@@ -135,6 +135,7 @@ export type Day = {
     fullRate: number;
     location: Location;
     notes?: Array<string>;
+    overrideReason?: string;
     payable: number;
     rate?: RateRef;
     ruleIds: Array<string>;
@@ -151,6 +152,10 @@ export type DayDto = {
     contribDinner?: number;
     contribLunch?: number;
     date: string;
+    /**
+     * confirmed day type of a special itinerary day (C09)
+     */
+    dayType?: 'full' | 'partial' | 'none';
     dinner?: boolean;
     excludeReason?: string;
     excluded?: boolean;
@@ -567,6 +572,10 @@ export type Suggestions = {
 export type Trip = {
     claimId: number | null;
     claimLabel?: string;
+    /**
+     * every day then needs a confirmed schedule (C09)
+     */
+    crossesDateLine?: boolean;
     days?: Array<DayDto>;
     destination?: string;
     employerId: number;
@@ -604,6 +613,10 @@ export type TripDetail = {
 };
 
 export type TripInput = {
+    /**
+     * every day then needs a confirmed schedule (C09)
+     */
+    crossesDateLine?: boolean;
     days?: Array<DayDto>;
     destination?: string;
     /**
@@ -632,6 +645,10 @@ export type TripListItem = {
     blockers: number;
     claimId: number | null;
     claimLabel?: string;
+    /**
+     * every day then needs a confirmed schedule (C09)
+     */
+    crossesDateLine?: boolean;
     days?: Array<DayDto>;
     destination?: string;
     employerId: number;

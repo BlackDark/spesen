@@ -3,10 +3,12 @@ import { ChevronDownIcon, InfoIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { listLocationsOptions } from "@/api/gen/@tanstack/react-query.gen";
 import type { DayDto, JourneyDto, NightDto, StopDto, TripInput } from "@/api/gen/types.gen";
+import { ScheduleCard } from "@/components/schedule-card";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox, Field, Input, Label, Select } from "@/components/ui/input";
 import { datesBetween, formatWeekday, minorToInput, parseAmount } from "@/lib/format";
+import { specialDays, withoutSchedule } from "@/lib/schedule";
 import { m } from "@/paraglide/messages";
 
 const defaultTZ = "Europe/Berlin";
@@ -36,6 +38,7 @@ type FormState = {
   endTime: string;
   tz: string;
   foreign: boolean;
+  crossesDateLine: boolean;
   stops: StopDto[];
   days: Record<string, DayDto>;
   nights: Record<string, string>;
@@ -58,6 +61,7 @@ function toState(t?: TripInput): FormState {
     endTime: t?.end.slice(11, 16) ?? "18:00",
     tz: t?.startTz ?? defaultTZ,
     foreign: (t?.stops?.length ?? 0) > 0,
+    crossesDateLine: t?.crossesDateLine ?? false,
     stops: t?.stops ?? [],
     days,
     nights,
@@ -71,8 +75,10 @@ function toState(t?: TripInput): FormState {
 /** Builds the API input; only days with entries are sent. */
 function toInput(s: FormState, version?: number): TripInput {
   const range = s.startDate && s.endDate ? datesBetween(s.startDate, s.endDate) : [];
+  const special = specialDays(range, s);
   const days = range
     .map((d) => s.days[d])
+    .map((d) => (d && !special.has(d.date) ? withoutSchedule(d) : d))
     .filter(
       (d): d is DayDto =>
         !!d &&
@@ -92,6 +98,7 @@ function toInput(s: FormState, version?: number): TripInput {
     end: `${s.endDate}T${s.endTime}`,
     endTz: s.tz,
     stops: s.foreign ? s.stops : [],
+    crossesDateLine: s.crossesDateLine,
     days,
     nights,
     journeys: s.journeys
@@ -126,10 +133,14 @@ export function TripForm({
     [s.startDate, s.endDate],
   );
   const nightDates = range.slice(0, -1);
+  const special = useMemo(() => specialDays(range, s), [range, s]);
+  const scheduleDates = range.filter(
+    (d) => special.has(d) || (!!s.days[d]?.overrideCountry && !s.days[d].dayType),
+  );
   const year = Number((s.startDate || new Date().toISOString()).slice(0, 4));
   const { data: locations = [] } = useQuery({
     ...listLocationsOptions({ query: { year } }),
-    enabled: s.foreign,
+    enabled: s.foreign || scheduleDates.length > 0,
   });
   const countries = useMemo(() => {
     const map = new Map<string, string>();
@@ -229,6 +240,13 @@ export function TripForm({
           <label className="flex items-center gap-2 text-sm sm:col-span-2">
             <Checkbox checked={s.foreign} onChange={(e) => set("foreign", e.target.checked)} />
             {m.trip_foreign()}
+          </label>
+          <label className="flex items-center gap-2 text-sm sm:col-span-2">
+            <Checkbox
+              checked={s.crossesDateLine}
+              onChange={(e) => set("crossesDateLine", e.target.checked)}
+            />
+            {m.trip_crosses_date_line()}
           </label>
         </CardContent>
       </Card>
@@ -387,6 +405,16 @@ export function TripForm({
             ))}
           </CardContent>
         </Card>
+      ) : null}
+
+      {scheduleDates.length > 0 && !tooLong ? (
+        <ScheduleCard
+          days={scheduleDates.map(day)}
+          special={special}
+          countries={countries}
+          locations={locations}
+          onChange={setDay}
+        />
       ) : null}
 
       {range.length > 0 && !tooLong ? (

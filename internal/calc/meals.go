@@ -1,6 +1,8 @@
 package calc
 
 import (
+	"maps"
+	"slices"
 	"sort"
 	"time"
 
@@ -62,8 +64,8 @@ func (c *computer) meals() {
 	}
 
 	entitlements := make(map[Date]*dateEntitlement)
-	for d, cands := range byDate {
-		entitlements[d] = c.entitle(d, cands, touching[d])
+	for _, d := range slices.SortedFunc(maps.Keys(touching), Date.Compare) {
+		entitlements[d] = c.entitle(d, byDate[d], touching[d])
 	}
 
 	for i := range c.in.Trips {
@@ -79,15 +81,25 @@ func (c *computer) meals() {
 	}
 }
 
+// dates lists the local calendar dates of a trip. It is empty when the trip
+// does not end after it starts, also when only the local dates run backwards,
+// as on a one-way trip east across the date line.
+func (t *Trip) dates() []Date {
+	if !t.End.After(t.Start) {
+		return nil
+	}
+	return datesBetween(DateOf(t.Start), DateOf(t.End))
+}
+
 // deriveDays computes dates, day types and locations for one trip.
 func (c *computer) deriveDays(t *Trip) *tripDays {
-	if !t.End.After(t.Start) {
+	dates := t.dates()
+	if dates == nil {
 		c.issue(Issue{Severity: Blocker, RuleID: RuleChronology, Code: "trip.end_before_start", TripID: t.ID})
 		return nil
 	}
-	first, last := DateOf(t.Start), DateOf(t.End)
 	td := &tripDays{
-		dates:      datesBetween(first, last),
+		dates:      dates,
 		candidates: make(map[Date]candidate),
 		locations:  make(map[Date]Location),
 		absence:    make(map[Date]time.Duration),
@@ -105,6 +117,7 @@ func (c *computer) deriveDays(t *Trip) *tripDays {
 			}
 			td.candidates[d] = candidate{trip: t, typ: typ, loc: td.locations[d]}
 		}
+		c.applySchedule(t, td)
 		return td
 	}
 
@@ -129,6 +142,7 @@ func (c *computer) deriveDays(t *Trip) *tripDays {
 			td.notes[d] = append(td.notes[d], "midnight_assigned_to:"+best.String())
 		}
 	}
+	c.applySchedule(t, td)
 	return td
 }
 
@@ -340,6 +354,11 @@ func (c *computer) mealRate(d Date, loc Location, tripID int64) (MealRate, bool)
 // dayResult renders one trip's view of a date.
 func (c *computer) dayResult(t *Trip, td *tripDays, d Date, e *dateEntitlement) Day {
 	day := Day{Date: d, Type: DayNone, Location: td.locations[d], AbsenceMinutes: int64(td.absence[d] / time.Minute), Notes: td.notes[d], RuleIDs: []string{RuleMealBase}, Deductions: []Deduction{}}
+	overridden := t.Days[d].LocationOverride != nil
+	if overridden {
+		day.OverrideReason = t.Days[d].OverrideReason
+		day.RuleIDs = append(day.RuleIDs, RuleOverride)
+	}
 	cand, has := td.candidates[d]
 	if !has || e == nil {
 		if len(td.notes[d]) > 0 {
@@ -354,6 +373,9 @@ func (c *computer) dayResult(t *Trip, td *tripDays, d Date, e *dateEntitlement) 
 		day.AbsenceMinutes = int64(cand.absence / time.Minute)
 	}
 	day.RuleIDs = append([]string(nil), e.rules...)
+	if overridden {
+		day.RuleIDs = append(day.RuleIDs, RuleOverride)
+	}
 	day.Location = e.loc
 	if e.rate != nil {
 		ref := e.rate.Ref

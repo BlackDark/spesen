@@ -74,7 +74,7 @@ func toCalcTrip(t *Trip) (calc.Trip, error) {
 	if err != nil {
 		return calc.Trip{}, err
 	}
-	ct := calc.Trip{ID: t.ID, Start: start, End: end, Origin: calc.Domestic, Days: map[calc.Date]calc.DayInput{}, Nights: map[calc.Date]calc.NightKind{}}
+	ct := calc.Trip{ID: t.ID, Start: start, End: end, Origin: calc.Domestic, CrossesDateLine: t.CrossesDateLine, Days: map[calc.Date]calc.DayInput{}, Nights: map[calc.Date]calc.NightKind{}}
 	for _, s := range t.Stops {
 		at, err := parseLocal(s.Arrival, s.TZ)
 		if err != nil {
@@ -86,7 +86,7 @@ func toCalcTrip(t *Trip) (calc.Trip, error) {
 		in := calc.DayInput{
 			Provided:      calc.Meals{Breakfast: d.Breakfast, Lunch: d.Lunch, Dinner: d.Dinner},
 			Contributions: calc.Contributions{Breakfast: calc.Cents(d.ContribBreakfast), Lunch: calc.Cents(d.ContribLunch), Dinner: calc.Cents(d.ContribDinner)},
-			Excluded:      d.Excluded, ExcludeReason: d.ExcludeReason, OverrideReason: d.OverrideReason,
+			Excluded:      d.Excluded, ExcludeReason: d.ExcludeReason, OverrideReason: d.OverrideReason, DayType: d.DayType,
 		}
 		if d.OverrideCountry != "" {
 			in.LocationOverride = &calc.Location{Country: d.OverrideCountry, City: d.OverrideCity}
