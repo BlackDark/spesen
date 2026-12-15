@@ -21,7 +21,7 @@ func countries(t *testing.T) map[string]string {
 	return c
 }
 
-func TestInheritedDatasetsValidate(t *testing.T) {
+func TestBundledDatasetsValidate(t *testing.T) {
 	c := countries(t)
 	want := map[int]int{2024: 223, 2025: 224, 2026: 214}
 	for year, n := range want {

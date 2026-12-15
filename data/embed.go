@@ -1,4 +1,4 @@
-// Package data embeds the inherited rate datasets described in README.md.
+// Package data embeds the rate datasets described in README.md.
 package data
 
 import "embed"

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "purpose": "Synthetic comparison inputs, not production seed data. All monetary amounts below are integer EUR cents; VAT can be recorded as explicitly unknown for this small workflow fixture.",
+  "purpose": "Synthetic inputs and expected results for fixtures F01–F03, not production seed data. All monetary amounts below are integer EUR cents; VAT can be recorded as explicitly unknown for this small workflow fixture.",
   "defaults": {
     "owner": "User A",
     "employer": "Example Company",
