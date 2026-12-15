@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.5.0](https://github.com/BlackDark/spesen/compare/v0.4.0...v0.5.0) (2026-12-15)
+
+
+### Features
+
+* **calc:** warn about meals above EUR 60 ([#143](https://github.com/BlackDark/spesen/issues/143)) ([83161ac](https://github.com/BlackDark/spesen/commit/83161ac82e67f2483f6afbd6f64f781ebcd7591d)), closes [#42](https://github.com/BlackDark/spesen/issues/42)
+* **web:** show app version link in sidebar footer ([#145](https://github.com/BlackDark/spesen/issues/145)) ([29586b7](https://github.com/BlackDark/spesen/commit/29586b7f14b2ab653db2e72a1ec3a710f1cb4a42))
+
+
+### Bug Fixes
+
+* **calc:** keep other trips' allowance on an excluded day ([#142](https://github.com/BlackDark/spesen/issues/142)) ([9af4e0a](https://github.com/BlackDark/spesen/commit/9af4e0a8ad3b8af62e0406b0c4c65698e96fd8ce)), closes [#135](https://github.com/BlackDark/spesen/issues/135)
+
 ## [0.4.0](https://github.com/BlackDark/spesen/compare/v0.3.0...v0.4.0) (2026-12-15)
 
 
