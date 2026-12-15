@@ -74,7 +74,8 @@ func toCalcTrip(t *Trip) (calc.Trip, error) {
 	if err != nil {
 		return calc.Trip{}, err
 	}
-	ct := calc.Trip{ID: t.ID, Start: start, End: end, Origin: calc.Domestic, CrossesDateLine: t.CrossesDateLine, Days: map[calc.Date]calc.DayInput{}, Nights: map[calc.Date]calc.NightKind{}}
+	ct := calc.Trip{ID: t.ID, Start: start, End: end, Origin: calc.Domestic, CrossesDateLine: t.CrossesDateLine,
+		WorkLocation: t.WorkLocation, ThreeMonthAssessment: t.ThreeMonthAssessment, Days: map[calc.Date]calc.DayInput{}, Nights: map[calc.Date]calc.NightKind{}}
 	for _, s := range t.Stops {
 		at, err := parseLocal(s.Arrival, s.TZ)
 		if err != nil {

@@ -214,6 +214,11 @@ type Trip struct {
 	Journeys []Journey
 	// CrossesDateLine is declared by the user; it makes every day special (C09).
 	CrossesDateLine bool
+	// WorkLocation names the place of work; equal names are the same place
+	// for the three-month limit (C11).
+	WorkLocation string
+	// ThreeMonthAssessment is the user's reason why the limit does not apply.
+	ThreeMonthAssessment string
 	// Locked trips belong to a submitted claim; FrozenMeals holds the meal
 	// allowance per date frozen in that claim's snapshot (C07).
 	Locked      bool

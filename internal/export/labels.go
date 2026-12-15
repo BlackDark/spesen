@@ -17,7 +17,7 @@ var labels = map[string]map[string]any{
 		"departure": "Abfahrt", "return": "Rückkehr", "destination": "Ziel", "project": "Projekt", "notes": "Notizen",
 		"itinerary": "Reiseverlauf", "arrival": "Ankunft", "location": "Ort", "business": "Dienstlich", "yes": "ja", "no": "nein",
 		"mealAllowance": "Verpflegungsmehraufwand", "dayType": "Tagesart", "rateLocation": "Satzort", "allowance": "Pauschale",
-		"deductions": "Kürzungen", "contribution": "Zuzahlung", "excluded": "ausgeschlossen (Dreimonatsfrist)", "override": "Ort bestätigt:",
+		"deductions": "Kürzungen", "contribution": "Zuzahlung", "excluded": "ausgeschlossen (Dreimonatsfrist)", "override": "Ort bestätigt:", "workLocation": "Tätigkeitsstätte", "threeMonthAssessment": "Dreimonatsfrist",
 		"allocatedElsewhere": "einer anderen Reise am selben Tag zugeordnet", "frozenElsewhere": "bereits abgerechnet:",
 		"night": "Nacht", "arrangement": "Unterbringung", "vehicle": "Fahrzeug", "distance": "Strecke", "ratePerKm": "Satz",
 		"costType": "Kostenart", "paidBy": "Bezahlt von", "companyPaidNote": "Vom Arbeitgeber bezahlt (nur informativ, keine Erstattung):",
@@ -55,7 +55,7 @@ var labels = map[string]map[string]any{
 		"departure": "Departure", "return": "Return", "destination": "Destination", "project": "Project", "notes": "Notes",
 		"itinerary": "Itinerary", "arrival": "Arrival", "location": "Location", "business": "Business", "yes": "yes", "no": "no",
 		"mealAllowance": "Meal allowance", "dayType": "Day type", "rateLocation": "Rate location", "allowance": "Allowance",
-		"deductions": "Deductions", "contribution": "contribution", "excluded": "excluded (three-month limit)", "override": "location confirmed:",
+		"deductions": "Deductions", "contribution": "contribution", "excluded": "excluded (three-month limit)", "override": "location confirmed:", "workLocation": "Work location", "threeMonthAssessment": "Three-month limit",
 		"allocatedElsewhere": "allocated to another trip on the same day", "frozenElsewhere": "already claimed:",
 		"night": "Night", "arrangement": "Arrangement", "vehicle": "Vehicle", "distance": "Distance", "ratePerKm": "Rate",
 		"costType": "Cost type", "paidBy": "Paid by", "companyPaidNote": "Paid by the employer (informational, not reimbursed):",
@@ -89,6 +89,8 @@ var issueCodesDE = map[string]string{
 	"mileage.fuel_and_mileage":        "Tankbeleg und Kilometerpauschale auf derselben Reise – mögliche Doppelerstattung.",
 	"lodging.actual_without_expense":  "Übernachtung mit tatsächlichen Kosten ohne Hotelrechnung.",
 	"itinerary.day_type_ignored":      "Bestätigte Tagesart an einem gewöhnlichen Reisetag; sie wurde nicht angewendet.",
+	"meal.three_month_limit":          "Mehr als drei Monate an derselben Tätigkeitsstätte ohne vierwöchige Unterbrechung – mögliche Dreimonatsfrist.",
+	"meal.three_month_assessed":       "Dreimonatsfrist geprüft; nach Beurteilung der Person nicht anwendbar (Begründung bei der Reise).",
 	"meal.provided_without_allowance": "Gestellte Mahlzeit an einem Tag ohne Verpflegungspauschale (lohnsteuerliche Prüfung durch Arbeitgeber).",
 }
 
@@ -101,6 +103,8 @@ var issueCodesEN = map[string]string{
 	"mileage.fuel_and_mileage":        "Fuel receipt and mileage allowance on the same trip – possible double reimbursement.",
 	"lodging.actual_without_expense":  "Actual-cost night without a hotel invoice.",
 	"itinerary.day_type_ignored":      "Confirmed day type on an ordinary travel day; it was not applied.",
+	"meal.three_month_limit":          "More than three months at the same work location without a four-week interruption – the three-month limit may apply.",
+	"meal.three_month_assessed":       "Three-month limit reviewed; not applicable in the employee's assessment (reason shown with the trip).",
 	"meal.provided_without_allowance": "Provided meal on a day without meal allowance (payroll review by employer).",
 }
 

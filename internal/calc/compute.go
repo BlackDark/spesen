@@ -22,6 +22,7 @@ func Compute(in Input, rates Rates) *Result {
 		c.trip(t.ID)
 	}
 	c.meals()
+	c.threeMonthLimit()
 	for i := range c.in.Trips {
 		t := &c.in.Trips[i]
 		c.lodging(t)
