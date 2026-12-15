@@ -70,6 +70,10 @@ export async function noHorizontalScroll(page: Page) {
 /** Logs in and makes sure an employer exists, so a spec passes when run alone. */
 export async function loginWithEmployer(page: Page) {
   await login(page);
+  await ensureEmployer(page);
+}
+
+async function ensureEmployer(page: Page) {
   const current = await page.request.get("/api/employer");
   expect(current.ok()).toBeTruthy();
   if ((await current.json()).employer) return;
@@ -77,4 +81,17 @@ export async function loginWithEmployer(page: Page) {
     data: { name: "Example Company", address: "Musterstraße 1\n10115 Berlin" },
   });
   expect(saved.ok()).toBeTruthy();
+}
+
+/** Logs in as a new user with an employer, so a flow neither sees nor leaves data for other specs. */
+export async function loginAsNewUser(page: Page, username: string) {
+  await login(page);
+  const password = "correct horse battery";
+  const created = await page.request.post("/api/admin/users", {
+    data: { username, name: username, password, admin: false },
+  });
+  expect(created.ok()).toBeTruthy();
+  const res = await page.request.post("/api/login", { data: { username, password } });
+  expect(res.ok()).toBeTruthy();
+  await ensureEmployer(page);
 }

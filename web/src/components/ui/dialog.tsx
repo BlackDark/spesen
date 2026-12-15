@@ -1,6 +1,7 @@
 import { Dialog as Base } from "@base-ui/react/dialog";
 import { XIcon } from "lucide-react";
 import type * as React from "react";
+import { useRef } from "react";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
@@ -8,7 +9,11 @@ export const Dialog = Base.Root;
 export const DialogTrigger = Base.Trigger;
 export const DialogClose = Base.Close;
 
-/** Bottom sheet on phones, centred dialog from sm upwards. */
+/**
+ * Bottom sheet on phones, centred dialog from sm upwards. Mark the field to
+ * focus first with data-initial-focus; autoFocus would run before the dialog
+ * records which element gets focus back on close.
+ */
 export function DialogContent({
   title,
   description,
@@ -22,10 +27,13 @@ export function DialogContent({
   children: React.ReactNode;
   wide?: boolean;
 }) {
+  const popup = useRef<HTMLDivElement>(null);
   return (
     <Base.Portal>
       <Base.Backdrop className="fixed inset-0 z-50 bg-black/40 transition-opacity data-[ending-style]:opacity-0 data-[starting-style]:opacity-0" />
       <Base.Popup
+        ref={popup}
+        initialFocus={() => popup.current?.querySelector<HTMLElement>("[data-initial-focus]") ?? true}
         className={cn(
           "fixed z-50 flex max-h-[92dvh] flex-col overflow-hidden border bg-popover text-popover-foreground shadow-xl outline-none transition-all",
           "inset-x-0 bottom-0 rounded-t-2xl data-[ending-style]:translate-y-8 data-[starting-style]:translate-y-8 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0",
