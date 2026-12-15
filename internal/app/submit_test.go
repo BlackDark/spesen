@@ -71,7 +71,7 @@ func TestA23StartupRemovesUnpublishedExports(t *testing.T) {
 	if err := os.WriteFile(orphan, []byte("%PDF-1.7 unpublished"), 0o640); err != nil {
 		t.Fatal(err)
 	}
-	must(a.Files.PutFile("exports", ".pdf", orphan, ""))
+	must(a.Files.PutFile(ctx, "exports", ".pdf", orphan, ""))
 	must(a.Files.Staging("claim-99-v1"))
 	if err := os.WriteFile(filepath.Join(a.Cfg.DataDir, "staging", "claim-99-v1", "data.json"), []byte("{}"), 0o640); err != nil {
 		t.Fatal(err)

@@ -527,17 +527,17 @@ func (a *App) SubmitClaim(ctx context.Context, u *User, id int64, in SubmitInput
 		if err != nil {
 			return err
 		}
-		art, err := export.Build(ctx, a.Typst, snap, countries, a.Files.Read, dir)
+		art, err := export.Build(ctx, a.Typst, snap, countries, func(key string) ([]byte, error) { return a.Files.Read(ctx, key) }, dir)
 		if err != nil {
 			a.Log.Error("export failed", "claim", id, "err", err)
 			return &Error{Status: 500, Code: "export.failed", Message: "the export could not be generated; the claim is still a draft"}
 		}
-		pdfKey, err := a.Files.PutFile("exports", ".pdf", art.PDFPath, art.PDFSHA)
+		pdfKey, err := a.Files.PutFile(ctx, "exports", ".pdf", art.PDFPath, art.PDFSHA)
 		if err != nil {
 			return err
 		}
 		stored = append(stored, pdfKey)
-		zipKey, err := a.Files.PutFile("exports", ".zip", art.ZipPath, art.ZipSHA)
+		zipKey, err := a.Files.PutFile(ctx, "exports", ".zip", art.ZipPath, art.ZipSHA)
 		if err != nil {
 			return err
 		}
@@ -575,7 +575,7 @@ func (a *App) SubmitClaim(ctx context.Context, u *User, id int64, in SubmitInput
 	})
 	if err != nil {
 		for _, k := range stored {
-			a.Files.Remove(k)
+			a.Files.Remove(ctx, k)
 		}
 		return nil, err
 	}
@@ -807,7 +807,7 @@ func (a *App) VersionFile(ctx context.Context, u *User, id int64, version int, k
 	if kind == "zip" {
 		key, name = zipKey, fmt.Sprintf("%s-v%d.zip", number, version)
 	}
-	b, err := a.Files.Read(key)
+	b, err := a.Files.Read(ctx, key)
 	return b, name, err
 }
 

@@ -20,6 +20,7 @@ import (
 
 	"github.com/blackdark/spesen/internal/db"
 	"github.com/blackdark/spesen/internal/export"
+	"github.com/blackdark/spesen/internal/storage"
 )
 
 // typstBin finds Typst for integration tests (SPESEN_TYPST or PATH).
@@ -37,11 +38,11 @@ func typstBin(t *testing.T) string {
 
 func newTestApp(t *testing.T) *App {
 	t.Helper()
-	return openTestApp(t, t.TempDir())
+	return openTestApp(t, t.TempDir(), nil)
 }
 
 // openTestApp starts the app on dir/test.db, migrating an existing database.
-func openTestApp(t *testing.T, dir string) *App {
+func openTestApp(t *testing.T, dir string, store storage.Store) *App {
 	t.Helper()
 	ctx := context.Background()
 	conn, err := db.Open(ctx, filepath.Join(dir, "test.db"))
@@ -53,7 +54,7 @@ func openTestApp(t *testing.T, dir string) *App {
 	if err := export.ExtractFonts(fontDir); err != nil {
 		t.Fatal(err)
 	}
-	a, err := New(ctx, conn, Config{DataDir: filepath.Join(dir, "data"), Typst: typstBin(t), FontDir: fontDir, MaxUploadBytes: 25 << 20, MaxPixels: 40_000_000, MaxPDFPages: 50}, slog.New(slog.NewTextHandler(testLogWriter(), nil)))
+	a, err := New(ctx, conn, Config{DataDir: filepath.Join(dir, "data"), Store: store, Typst: typstBin(t), FontDir: fontDir, MaxUploadBytes: 25 << 20, MaxPixels: 40_000_000, MaxPDFPages: 50}, slog.New(slog.NewTextHandler(testLogWriter(), nil)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -201,7 +202,7 @@ func TestF01FirstWorkingFlow(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer conn2.Close()
-	rep := must((&App{DB: conn2, Files: must(NewFiles(restored))}).Verify(ctx))
+	rep := must((&App{DB: conn2, Files: must(NewFiles(restored, nil))}).Verify(ctx))
 	if len(rep.Problems) != 0 || rep.Receipts != 3 || rep.Exports != 4 {
 		t.Fatalf("restore verify: %+v", rep)
 	}
@@ -214,7 +215,7 @@ func TestF01FirstWorkingFlow(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(restored, filepath.FromSlash(key)), []byte("tampered"), 0o640); err != nil {
 		t.Fatal(err)
 	}
-	if rep := must((&App{DB: conn2, Files: must(NewFiles(restored))}).Verify(ctx)); len(rep.Problems) != 1 {
+	if rep := must((&App{DB: conn2, Files: must(NewFiles(restored, nil))}).Verify(ctx)); len(rep.Problems) != 1 {
 		t.Fatalf("tampering not detected: %+v", rep)
 	}
 
