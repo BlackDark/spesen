@@ -13,6 +13,9 @@ import { m } from "@/paraglide/messages";
 
 const defaultTZ = "Europe/Berlin";
 
+/** Longer ranges are typing errors, such as a half-entered year, and get no day lists. */
+const maxTripDays = 366;
+
 export const nightKinds = () =>
   [
     { value: "private_actual", label: m.night_private_actual(), hint: m.night_private_actual_hint() },
@@ -160,7 +163,7 @@ export function TripForm({
   const setDay = (d: string, patch: Partial<DayDto>) =>
     set("days", { ...s.days, [d]: { ...day(d), ...patch } });
 
-  const tooLong = range.length > 62;
+  const tooLong = range.length > maxTripDays;
   return (
     <form
       className="grid gap-5"
@@ -393,8 +396,11 @@ export function TripForm({
           <CardContent className="grid gap-3">
             {nightDates.length > 1 ? (
               <div className="flex flex-wrap items-center gap-2 text-sm">
-                <span className="text-muted-foreground">{m.set_all_nights()}</span>
+                <Label htmlFor="all-nights" className="font-normal text-muted-foreground">
+                  {m.set_all_nights()}
+                </Label>
                 <Select
+                  id="all-nights"
                   className="w-auto"
                   value=""
                   onChange={(e) =>

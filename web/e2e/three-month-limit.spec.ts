@@ -33,3 +33,22 @@ test("A15 three-month limit warning and assessment", async ({ page }) => {
   await expect(warning).toHaveCount(0);
   await shot(page, "three-month-detail");
 });
+
+test("A15 days of a trip longer than three months can be excluded", async ({ page }) => {
+  await loginWithEmployer(page);
+  await page.goto("/trips/new");
+  await page.getByLabel("Anlass", { exact: true }).fill("Langer Einsatz");
+  await page.getByLabel("Tätigkeitsstätte (optional)").fill("Werk Bremen");
+  await page.getByLabel("Abfahrt", { exact: true }).fill("2024-01-08");
+  await page.getByLabel("Rückkehr", { exact: true }).fill("2024-04-09");
+  await page.getByLabel("Alle Nächte:").selectOption("employer");
+  await page.getByText("Weitere Angaben", { exact: true }).click();
+  for (const day of ["Mo., 08.04.", "Di., 09.04."]) {
+    const row = page.locator("div", { has: page.getByRole("checkbox", { name: day, exact: true }) }).last();
+    await row.getByRole("checkbox", { name: day, exact: true }).check();
+    await row.getByPlaceholder("Begründung").fill("Dreimonatsfrist");
+  }
+  await page.getByRole("button", { name: "Reise speichern" }).click();
+  await expect(page.getByRole("heading", { name: "Langer Einsatz" })).toBeVisible();
+  await expect(page.getByText("ohne vierwöchige Unterbrechung")).toHaveCount(0);
+});
