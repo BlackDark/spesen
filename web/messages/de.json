@@ -228,6 +228,7 @@
   "issue_lodging_unset": "Für diese Nacht ist keine Übernachtungsart angegeben.",
   "issue_lodging_user_paid_employer_night": "Privat bezahlte Rechnung für eine Nacht, die als „Firma bezahlt“ markiert ist.",
   "issue_meal_overallocated": "Für diesen Tag wurde in {claim} mehr Pauschale abgerechnet als zusteht – dort korrigieren.",
+  "issue_meal_price_unusual": "Mahlzeit über 60 € (brutto, mit Getränken): gilt steuerlich nicht mehr als übliche Mahlzeit und kann als Arbeitslohn zählen, wenn der Arbeitgeber sie stellt. Bitte prüfen.",
   "issue_meal_provided_without_allowance": "Gestellte Mahlzeit an einem Tag ohne Pauschale (lohnsteuerliche Prüfung durch Arbeitgeber).",
   "issue_meal_three_month_assessed": "Dreimonatsfrist für „{location}“ geprüft, nicht angewendet: {assessment}",
   "issue_meal_three_month_limit": "Seit {start} ohne vierwöchige Unterbrechung an „{location}“: Die Verpflegungspauschale kann nach drei Monaten entfallen. Das ist nur ein Hinweis. Schließe die Tage unter „Weitere Angaben“ aus oder trage deine Beurteilung ein.",
