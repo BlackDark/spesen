@@ -227,6 +227,8 @@
   "issue_lodging_user_paid_employer_night": "Privat bezahlte Rechnung für eine Nacht, die als „Firma bezahlt“ markiert ist.",
   "issue_meal_overallocated": "Für diesen Tag wurde in {claim} mehr Pauschale abgerechnet als zusteht – dort korrigieren.",
   "issue_meal_provided_without_allowance": "Gestellte Mahlzeit an einem Tag ohne Pauschale (lohnsteuerliche Prüfung durch Arbeitgeber).",
+  "issue_meal_three_month_assessed": "Dreimonatsfrist für „{location}“ geprüft, nicht angewendet: {assessment}",
+  "issue_meal_three_month_limit": "Seit {start} ohne vierwöchige Unterbrechung an „{location}“: Die Verpflegungspauschale kann nach drei Monaten entfallen. Das ist nur ein Hinweis. Schließe die Tage unter „Weitere Angaben“ aus oder trage deine Beurteilung ein.",
   "issue_mileage_distance_invalid": "Strecke fehlt.",
   "issue_mileage_fuel_and_mileage": "Tankbeleg und Kilometerpauschale auf derselben Reise – mögliche Doppelerstattung.",
   "issue_outlay_invalid_category": "Ungültige Kategorie für eine Auslage.",
@@ -407,6 +409,8 @@
   "theme_dark": "Dunkel",
   "theme_light": "Hell",
   "theme_system": "Wie System",
+  "three_month_assessment": "Beurteilung zur Dreimonatsfrist (optional)",
+  "three_month_assessment_hint": "Warum die Frist nicht greift, obwohl du länger als drei Monate am selben Ort warst. Die Begründung steht in der Abrechnung.",
   "time": "Uhrzeit",
   "time_zone": "Zeitzone",
   "time_zone_hint": "IANA-Zeitzone von Abfahrt und Rückkehr, z. B. Europe/Berlin.",
@@ -463,5 +467,7 @@
   "warnings_title": "Bitte prüfen",
   "welcome_text": "Lege zuerst deinen Arbeitgeber und deine Angaben für die Abrechnung an.",
   "welcome_title": "Willkommen!",
+  "work_location": "Tätigkeitsstätte (optional)",
+  "work_location_hint": "Wo du arbeitest, z. B. „Werk Hamburg“. Gleiche Namen zählen als derselbe Ort für die Dreimonatsfrist.",
   "your_name": "Name"
 }

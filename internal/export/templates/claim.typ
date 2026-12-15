@@ -223,7 +223,7 @@
   block(below: 4pt, text(size: 13pt, weight: "bold", fill: accent, L.trip + " " + str(i + 1) + ": " + tr.purpose))
   grid(columns: (1fr, 1fr), column-gutter: 18pt,
     kv(((L.departure, datetime-local(tr.start) + " (" + tr.startTz + ")"), (L.return, datetime-local(tr.end) + " (" + tr.endTz + ")"))),
-    kv(((L.destination, tr.destination), (L.project, tr.project), (L.notes, tr.notes))),
+    kv(((L.destination, tr.destination), (L.project, tr.project), (L.workLocation, tr.at("workLocation", default: "")), (L.threeMonthAssessment, tr.at("threeMonthAssessment", default: "")), (L.notes, tr.notes))),
   )
   if tr.stops.len() > 0 {
     subsection(L.itinerary)

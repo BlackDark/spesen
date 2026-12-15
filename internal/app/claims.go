@@ -637,6 +637,7 @@ func (a *App) buildSnapshot(ctx context.Context, q querier, p *Preview, ud *user
 	for _, pt := range p.Trips {
 		t := pt.Trip
 		et := export.Trip{ID: t.ID, Purpose: t.Purpose, Destination: t.Destination, Start: t.Start, StartTZ: t.StartTZ, End: t.End, EndTZ: t.EndTZ, Project: t.Project, Notes: t.Notes, CrossesDateLine: t.CrossesDateLine,
+			WorkLocation: t.WorkLocation, ThreeMonthAssessment: t.ThreeMonthAssessment,
 			Stops: []export.Stop{}, Days: []export.DayInput{}, Expenses: []export.Expense{}, Result: *pt.Result}
 		for _, st := range t.Stops {
 			et.Stops = append(et.Stops, export.Stop{Arrival: st.Arrival, TZ: st.TZ, Location: calc.Location{Country: st.Country, City: st.City}, Business: st.Business})

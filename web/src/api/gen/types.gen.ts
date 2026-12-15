@@ -600,9 +600,17 @@ export type Trip = {
     startTz: string;
     stops?: Array<StopDto>;
     /**
+     * why the three-month limit does not apply (C11)
+     */
+    threeMonthAssessment?: string;
+    /**
      * required for updates (optimistic concurrency)
      */
     version?: number;
+    /**
+     * place of work; equal names count as the same place for the three-month limit (C11)
+     */
+    workLocation?: string;
 };
 
 export type TripDetail = {
@@ -636,9 +644,17 @@ export type TripInput = {
     startTz: string;
     stops?: Array<StopDto>;
     /**
+     * why the three-month limit does not apply (C11)
+     */
+    threeMonthAssessment?: string;
+    /**
      * required for updates (optimistic concurrency)
      */
     version?: number;
+    /**
+     * place of work; equal names count as the same place for the three-month limit (C11)
+     */
+    workLocation?: string;
 };
 
 export type TripListItem = {
@@ -672,12 +688,20 @@ export type TripListItem = {
     startDate: string;
     startTz: string;
     stops?: Array<StopDto>;
+    /**
+     * why the three-month limit does not apply (C11)
+     */
+    threeMonthAssessment?: string;
     total: number;
     /**
      * required for updates (optimistic concurrency)
      */
     version?: number;
     warnings: number;
+    /**
+     * place of work; equal names count as the same place for the three-month limit (C11)
+     */
+    workLocation?: string;
 };
 
 export type TripResult = {

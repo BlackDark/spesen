@@ -2096,10 +2096,20 @@
             },
             "type": "array"
           },
+          "threeMonthAssessment": {
+            "description": "why the three-month limit does not apply (C11)",
+            "maxLength": 500,
+            "type": "string"
+          },
           "version": {
             "description": "required for updates (optimistic concurrency)",
             "format": "int64",
             "type": "integer"
+          },
+          "workLocation": {
+            "description": "place of work; equal names count as the same place for the three-month limit (C11)",
+            "maxLength": 200,
+            "type": "string"
           }
         },
         "required": [
@@ -2209,10 +2219,20 @@
             },
             "type": "array"
           },
+          "threeMonthAssessment": {
+            "description": "why the three-month limit does not apply (C11)",
+            "maxLength": 500,
+            "type": "string"
+          },
           "version": {
             "description": "required for updates (optimistic concurrency)",
             "format": "int64",
             "type": "integer"
+          },
+          "workLocation": {
+            "description": "place of work; equal names count as the same place for the three-month limit (C11)",
+            "maxLength": 200,
+            "type": "string"
           }
         },
         "required": [
@@ -2317,6 +2337,11 @@
             },
             "type": "array"
           },
+          "threeMonthAssessment": {
+            "description": "why the three-month limit does not apply (C11)",
+            "maxLength": 500,
+            "type": "string"
+          },
           "total": {
             "format": "int64",
             "type": "integer"
@@ -2329,6 +2354,11 @@
           "warnings": {
             "format": "int64",
             "type": "integer"
+          },
+          "workLocation": {
+            "description": "place of work; equal names count as the same place for the three-month limit (C11)",
+            "maxLength": 200,
+            "type": "string"
           }
         },
         "required": [

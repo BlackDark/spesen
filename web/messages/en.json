@@ -227,6 +227,8 @@
   "issue_lodging_user_paid_employer_night": "Personally paid invoice for a night marked as employer-paid.",
   "issue_meal_overallocated": "More allowance was claimed for this day in {claim} than is due – correct it there.",
   "issue_meal_provided_without_allowance": "Provided meal on a day without allowance (payroll review by employer).",
+  "issue_meal_three_month_assessed": "Three-month limit for “{location}” reviewed, not applied: {assessment}",
+  "issue_meal_three_month_limit": "At “{location}” since {start} without a four-week interruption: the meal allowance may end after three months. This is only a screening warning. Exclude the days under “More options” or enter your assessment.",
   "issue_mileage_distance_invalid": "Distance missing.",
   "issue_mileage_fuel_and_mileage": "Fuel receipt and mileage on the same trip – possible double reimbursement.",
   "issue_outlay_invalid_category": "Invalid outlay category.",
@@ -407,6 +409,8 @@
   "theme_dark": "Dark",
   "theme_light": "Light",
   "theme_system": "System",
+  "three_month_assessment": "Three-month limit assessment (optional)",
+  "three_month_assessment_hint": "Why the limit does not apply although you worked at the same place for more than three months. The reason appears in the claim.",
   "time": "Time",
   "time_zone": "Time zone",
   "time_zone_hint": "IANA time zone of departure and return, e.g. Europe/Berlin.",
@@ -463,5 +467,7 @@
   "warnings_title": "Please check",
   "welcome_text": "First set up your employer and your claim details.",
   "welcome_title": "Welcome!",
+  "work_location": "Work location (optional)",
+  "work_location_hint": "Where you work, e.g. “Hamburg plant”. Equal names count as the same place for the three-month limit.",
   "your_name": "Name"
 }

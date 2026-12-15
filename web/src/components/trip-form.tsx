@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDownIcon, InfoIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { useMemo, useState } from "react";
-import { listLocationsOptions } from "@/api/gen/@tanstack/react-query.gen";
+import { listLocationsOptions, listTripsOptions } from "@/api/gen/@tanstack/react-query.gen";
 import type { DayDto, JourneyDto, NightDto, StopDto, TripInput } from "@/api/gen/types.gen";
 import { ScheduleCard } from "@/components/schedule-card";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,9 @@ import { specialDays, withoutSchedule } from "@/lib/schedule";
 import { m } from "@/paraglide/messages";
 
 const defaultTZ = "Europe/Berlin";
+
+/** Longer ranges are typing errors, such as a half-entered year, and get no day lists. */
+const maxTripDays = 366;
 
 export const nightKinds = () =>
   [
@@ -32,6 +35,8 @@ type FormState = {
   destination: string;
   project: string;
   notes: string;
+  workLocation: string;
+  threeMonthAssessment: string;
   startDate: string;
   startTime: string;
   endDate: string;
@@ -55,6 +60,8 @@ function toState(t?: TripInput): FormState {
     destination: t?.destination ?? "",
     project: t?.project ?? "",
     notes: t?.notes ?? "",
+    workLocation: t?.workLocation ?? "",
+    threeMonthAssessment: t?.threeMonthAssessment ?? "",
     startDate: t?.start.slice(0, 10) ?? "",
     startTime: t?.start.slice(11, 16) ?? "08:00",
     endDate: t?.end.slice(0, 10) ?? "",
@@ -93,6 +100,8 @@ function toInput(s: FormState, version?: number): TripInput {
     destination: s.destination || undefined,
     project: s.project || undefined,
     notes: s.notes || undefined,
+    workLocation: s.workLocation || undefined,
+    threeMonthAssessment: s.threeMonthAssessment || undefined,
     start: `${s.startDate}T${s.startTime}`,
     startTz: s.tz,
     end: `${s.endDate}T${s.endTime}`,
@@ -142,6 +151,8 @@ export function TripForm({
     ...listLocationsOptions({ query: { year } }),
     enabled: s.foreign || scheduleDates.length > 0,
   });
+  const { data: trips = [] } = useQuery(listTripsOptions());
+  const workLocations = [...new Set(trips.map((t) => t.workLocation).filter(Boolean))];
   const countries = useMemo(() => {
     const map = new Map<string, string>();
     for (const l of locations) if (l.country !== "DE") map.set(l.country, l.label);
@@ -152,7 +163,7 @@ export function TripForm({
   const setDay = (d: string, patch: Partial<DayDto>) =>
     set("days", { ...s.days, [d]: { ...day(d), ...patch } });
 
-  const tooLong = range.length > 62;
+  const tooLong = range.length > maxTripDays;
   return (
     <form
       className="grid gap-5"
@@ -186,6 +197,25 @@ export function TripForm({
           <Field label={m.trip_project()} htmlFor="project">
             <Input id="project" value={s.project} onChange={(e) => set("project", e.target.value)} />
           </Field>
+          <Field
+            label={m.work_location()}
+            htmlFor="workLocation"
+            hint={m.work_location_hint()}
+            className="sm:col-span-2"
+          >
+            <Input
+              id="workLocation"
+              list="work-locations"
+              value={s.workLocation}
+              onChange={(e) => set("workLocation", e.target.value)}
+              maxLength={200}
+            />
+          </Field>
+          <datalist id="work-locations">
+            {workLocations.map((name) => (
+              <option key={name} value={name} />
+            ))}
+          </datalist>
           <div className="grid gap-2 sm:col-span-2">
             <div className="grid grid-cols-[1fr_7rem] gap-2 sm:grid-cols-[1fr_8rem_1fr_8rem]">
               <Field label={m.trip_departure()} htmlFor="startDate">
@@ -366,8 +396,11 @@ export function TripForm({
           <CardContent className="grid gap-3">
             {nightDates.length > 1 ? (
               <div className="flex flex-wrap items-center gap-2 text-sm">
-                <span className="text-muted-foreground">{m.set_all_nights()}</span>
+                <Label htmlFor="all-nights" className="font-normal text-muted-foreground">
+                  {m.set_all_nights()}
+                </Label>
                 <Select
+                  id="all-nights"
                   className="w-auto"
                   value=""
                   onChange={(e) =>
@@ -532,6 +565,18 @@ export function TripForm({
           </Field>
           <Field label={m.time_zone()} htmlFor="tz" hint={m.time_zone_hint()}>
             <Input id="tz" value={s.tz} onChange={(e) => set("tz", e.target.value)} required />
+          </Field>
+          <Field
+            label={m.three_month_assessment()}
+            htmlFor="threeMonthAssessment"
+            hint={m.three_month_assessment_hint()}
+          >
+            <Input
+              id="threeMonthAssessment"
+              value={s.threeMonthAssessment}
+              onChange={(e) => set("threeMonthAssessment", e.target.value)}
+              maxLength={500}
+            />
           </Field>
           {range.length > 0 && !tooLong ? (
             <div className="grid gap-2">

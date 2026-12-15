@@ -64,20 +64,22 @@ type Stop struct {
 
 // Trip is a frozen trip with its calculation.
 type Trip struct {
-	ID              int64           `json:"id"`
-	Purpose         string          `json:"purpose"`
-	Destination     string          `json:"destination"`
-	Start           string          `json:"start"`
-	StartTZ         string          `json:"startTz"`
-	End             string          `json:"end"`
-	EndTZ           string          `json:"endTz"`
-	Project         string          `json:"project"`
-	Notes           string          `json:"notes"`
-	Stops           []Stop          `json:"stops"`
-	CrossesDateLine bool            `json:"crossesDateLine,omitempty"`
-	Days            []DayInput      `json:"dayInputs"`
-	Expenses        []Expense       `json:"expenses"`
-	Result          calc.TripResult `json:"result"`
+	ID                   int64           `json:"id"`
+	Purpose              string          `json:"purpose"`
+	Destination          string          `json:"destination"`
+	Start                string          `json:"start"`
+	StartTZ              string          `json:"startTz"`
+	End                  string          `json:"end"`
+	EndTZ                string          `json:"endTz"`
+	Project              string          `json:"project"`
+	Notes                string          `json:"notes"`
+	Stops                []Stop          `json:"stops"`
+	CrossesDateLine      bool            `json:"crossesDateLine,omitempty"`
+	WorkLocation         string          `json:"workLocation,omitempty"`
+	ThreeMonthAssessment string          `json:"threeMonthAssessment,omitempty"`
+	Days                 []DayInput      `json:"dayInputs"`
+	Expenses             []Expense       `json:"expenses"`
+	Result               calc.TripResult `json:"result"`
 }
 
 // DayInput is a frozen per-day input.
