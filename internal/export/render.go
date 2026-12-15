@@ -55,8 +55,8 @@ type Artifacts struct {
 // Evidence loads a receipt's original bytes.
 type Evidence func(storageKey string) ([]byte, error)
 
-// Build renders the claim PDF (summary plus receipt pages) and the ZIP with
-// originals, snapshot JSON, CSVs and a SHA-256 manifest (P16).
+// Build renders the claim PDF (summary plus receipt pages, images without
+// metadata) and the ZIP with unchanged originals, snapshot JSON, CSVs and a SHA-256 manifest (P16).
 func Build(ctx context.Context, t *Typst, snap *Snapshot, countries map[string]string, evidence Evidence, dir string) (*Artifacts, error) {
 	originals := map[string][]byte{}
 	for _, r := range snap.Receipts {
@@ -76,7 +76,7 @@ func Build(ctx context.Context, t *Typst, snap *Snapshot, countries map[string]s
 		if err := os.MkdirAll(filepath.Dir(p), 0o750); err != nil {
 			return nil, err
 		}
-		if err := os.WriteFile(p, b, 0o640); err != nil {
+		if err := os.WriteFile(p, StripMetadata(b), 0o640); err != nil {
 			return nil, err
 		}
 	}

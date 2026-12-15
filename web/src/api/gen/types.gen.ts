@@ -1895,7 +1895,9 @@ export type GetReceiptPreviewData = {
     path: {
         id: number;
     };
-    query?: never;
+    query?: {
+        page?: number;
+    };
     url: '/api/receipts/{id}/preview';
 };
 

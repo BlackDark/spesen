@@ -13,6 +13,8 @@ import (
 	"strings"
 )
 
+const previewWidth = 600
+
 // Receipt is evidence: an uploaded file or a self-issued receipt.
 type Receipt struct {
 	ID          int64        `json:"id"`
@@ -105,7 +107,7 @@ func (a *App) Upload(ctx context.Context, u *User, filename string, data []byte,
 	}
 	// Rendering the preview also validates the whole file: Typst decodes it
 	// exactly as the claim PDF will.
-	png, err := a.Typst.Preview(ctx, data, ext, 600)
+	png, err := a.Typst.Preview(ctx, data, ext, 1, previewWidth)
 	if err != nil {
 		a.Files.Remove(key)
 		a.Log.Info("receipt rejected", "reason", "preview failed")
@@ -364,19 +366,53 @@ func (a *App) loadReceipts(ctx context.Context, userID int64, where string, args
 	return out, nil
 }
 
-// ReceiptFile returns an owned receipt's original or preview bytes.
-func (a *App) ReceiptFile(ctx context.Context, u *User, id int64, preview bool) ([]byte, string, string, error) {
-	var key, previewKey, mime, name string
-	err := a.DB.QueryRowContext(ctx, `SELECT storage_key, preview_key, mime, filename FROM receipts WHERE id = ? AND user_id = ? AND kind = 'file'`, id, u.ID).Scan(&key, &previewKey, &mime, &name)
+// File is the content of a stored or rendered file.
+type File struct {
+	Data []byte
+	Mime string
+	Name string
+}
+
+// ReceiptFile returns an owned receipt's original bytes.
+func (a *App) ReceiptFile(ctx context.Context, u *User, id int64) (*File, error) {
+	var key string
+	f := &File{}
+	err := a.DB.QueryRowContext(ctx, `SELECT storage_key, mime, filename FROM receipts WHERE id = ? AND user_id = ? AND kind = 'file'`, id, u.ID).Scan(&key, &f.Mime, &f.Name)
 	if err != nil {
-		return nil, "", "", notFound(err)
+		return nil, notFound(err)
 	}
-	if preview {
-		if previewKey == "" {
-			return nil, "", "", ErrNotFound
-		}
-		key, mime = previewKey, "image/png"
+	f.Data, err = a.Files.Read(key)
+	return f, err
+}
+
+// ReceiptPreview returns a page of an owned receipt as PNG. The first page is
+// stored at upload; further PDF pages are rendered on request.
+func (a *App) ReceiptPreview(ctx context.Context, u *User, id int64, page int) (*File, error) {
+	var key, previewKey, mime string
+	var pages int
+	f := &File{Mime: "image/png"}
+	err := a.DB.QueryRowContext(ctx, `SELECT storage_key, preview_key, mime, filename, pages FROM receipts WHERE id = ? AND user_id = ? AND kind = 'file'`, id, u.ID).Scan(&key, &previewKey, &mime, &f.Name, &pages)
+	if err != nil {
+		return nil, notFound(err)
 	}
-	b, err := a.Files.Read(key)
-	return b, mime, name, err
+	if previewKey == "" || page < 1 || page > pages {
+		return nil, ErrNotFound
+	}
+	if page == 1 {
+		f.Data, err = a.Files.Read(previewKey)
+		return f, err
+	}
+	original, err := a.Files.Read(key)
+	if err != nil {
+		return nil, err
+	}
+	select {
+	case a.previewSlots <- struct{}{}:
+		defer func() { <-a.previewSlots }()
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+	_, ext, _ := detectByMime(mime)
+	f.Data, err = a.Typst.Preview(ctx, original, ext, page, previewWidth)
+	return f, err
 }

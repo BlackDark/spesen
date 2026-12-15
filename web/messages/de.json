@@ -371,6 +371,7 @@
   "receipt_inbox": "Belegeingang",
   "receipt_missing": "Beleg fehlt",
   "receipt_preview": "Belegvorschau",
+  "receipt_preview_page": "Belegvorschau, Seite {page} von {pages}",
   "receipt_unconfirmed": "unbestätigt",
   "receipt_uploaded": "{count} Beleg(e) hochgeladen.",
   "receipts": "Belege",

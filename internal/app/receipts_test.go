@@ -1,9 +1,12 @@
 package app
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
+	"image/jpeg"
+	"image/png"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -84,5 +87,58 @@ func TestA21UploadLimits(t *testing.T) {
 	})
 	if n != 2 {
 		t.Fatalf("stored files = %d, want 2 (one PDF, one preview)", n)
+	}
+}
+
+func TestA21PreviewOfEveryPage(t *testing.T) {
+	a := newTestApp(t)
+	ctx := context.Background()
+	u := newUser(t, a)
+	r := must(a.Upload(ctx, u, "rechnung.pdf", typstPDF(t, 3), ""))
+	seen := map[string]bool{}
+	for page := 1; page <= 3; page++ {
+		f := must(a.ReceiptPreview(ctx, u, r.ID, page))
+		if f.Mime != "image/png" || !bytes.HasPrefix(f.Data, []byte("\x89PNG")) {
+			t.Fatalf("page %d is not a PNG", page)
+		}
+		seen[string(f.Data)] = true
+	}
+	if len(seen) != 3 {
+		t.Errorf("%d different previews, want 3", len(seen))
+	}
+	for _, page := range []int{0, 4} {
+		if _, err := a.ReceiptPreview(ctx, u, r.ID, page); !errors.Is(err, ErrNotFound) {
+			t.Errorf("page %d: %v, want not found", page, err)
+		}
+	}
+}
+
+// TestA22PDFImagesCarryNoMetadata checks that a photo's EXIF data stays in
+// the evidence ZIP and does not reach the claim PDF.
+func TestA22PDFImagesCarryNoMetadata(t *testing.T) {
+	a := newTestApp(t)
+	ctx := context.Background()
+	u := newUser(t, a)
+	const camera = "SECRET-CAMERA-GPS"
+	img := must(png.Decode(bytes.NewReader(syntheticReceipt(5))))
+	var buf bytes.Buffer
+	if err := jpeg.Encode(&buf, img, nil); err != nil {
+		t.Fatal(err)
+	}
+	comment := append([]byte{0xFF, 0xFE, 0, byte(len(camera) + 2)}, camera...)
+	original := bytes.Join([][]byte{buf.Bytes()[:2], comment, buf.Bytes()[2:]}, nil)
+	r := must(a.Upload(ctx, u, "foto.jpg", original, ""))
+	r = must(a.ConfirmReceipt(ctx, u, r.ID))
+	must(a.CreateExpense(ctx, u, ExpenseInput{Date: "2026-06-10", CostType: "tools_equipment", Payer: "user", Supplier: "Werkzeug", Currency: "EUR", GrossMinor: 2390, VATUnknown: true, ReceiptIDs: []int64{r.ID}}))
+	c := must(a.CreateClaim(ctx, u, ClaimInput{PeriodStart: "2026-06-01", PeriodEnd: "2026-06-30"}))
+	claim, _ := submit(t, a, u, c.ID)
+
+	pdf, _ := must2(a.VersionFile(ctx, u, claim.ID, 1, "pdf"))
+	if bytes.Contains(pdf, []byte(camera)) {
+		t.Error("the claim PDF contains the photo's metadata")
+	}
+	archive, _ := must2(a.VersionFile(ctx, u, claim.ID, 1, "zip"))
+	if !bytes.Equal(unzip(t, archive)["evidence/"+r.Number+".jpg"], original) {
+		t.Error("the ZIP must hold the unchanged original")
 	}
 }

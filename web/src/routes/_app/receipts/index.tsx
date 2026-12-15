@@ -237,7 +237,17 @@ function ReceiptDialog({ receipt, onClose }: { receipt?: Receipt; onClose: () =>
               <p className="text-muted-foreground">{r.selfIssued.reason}</p>
             </div>
           ) : isPDF ? (
-            <img src={`/api/receipts/${r.id}/preview`} alt={m.receipt_preview()} className="w-full" />
+            <div className="grid w-full gap-2">
+              {Array.from({ length: r.pages }, (_, i) => i + 1).map((page) => (
+                <img
+                  key={page}
+                  src={`/api/receipts/${r.id}/preview?page=${page}`}
+                  alt={m.receipt_preview_page({ page: String(page), pages: String(r.pages) })}
+                  loading="lazy"
+                  className="min-h-60 w-full bg-card"
+                />
+              ))}
+            </div>
           ) : (
             <img
               src={`/api/receipts/${r.id}/file`}

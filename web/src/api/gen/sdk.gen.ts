@@ -591,7 +591,7 @@ export const getReceiptFile = <ThrowOnError extends boolean = false>(options: Op
 });
 
 /**
- * PNG preview of the first page
+ * PNG preview of a page
  */
 export const getReceiptPreview = <ThrowOnError extends boolean = false>(options: Options<GetReceiptPreviewData, ThrowOnError>): RequestResult<GetReceiptPreviewResponses, GetReceiptPreviewErrors, ThrowOnError> => (options.client ?? client).get<GetReceiptPreviewResponses, GetReceiptPreviewErrors, ThrowOnError>({
     responseValidator: async (data) => await zGetReceiptPreviewResponse.parseAsync(data),

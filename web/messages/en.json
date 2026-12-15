@@ -371,6 +371,7 @@
   "receipt_inbox": "Receipt inbox",
   "receipt_missing": "No receipt",
   "receipt_preview": "Receipt preview",
+  "receipt_preview_page": "Receipt preview, page {page} of {pages}",
   "receipt_unconfirmed": "unconfirmed",
   "receipt_uploaded": "{count} receipt(s) uploaded.",
   "receipts": "Receipts",

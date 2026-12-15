@@ -66,6 +66,9 @@ type App struct {
 	Files *Files
 	Typst *export.Typst
 
+	// previewSlots limits the preview renderers a browser can start at once.
+	previewSlots chan struct{}
+
 	ratesMu sync.RWMutex
 	rates   *rates.Table
 	now     func() time.Time
@@ -80,7 +83,7 @@ func New(ctx context.Context, db *sql.DB, cfg Config, log *slog.Logger) (*App, e
 	if err != nil {
 		return nil, err
 	}
-	a := &App{DB: db, Cfg: cfg, Log: log, Files: files, now: time.Now, Typst: &export.Typst{Bin: cfg.Typst, FontDir: cfg.FontDir}}
+	a := &App{DB: db, Cfg: cfg, Log: log, Files: files, now: time.Now, previewSlots: make(chan struct{}, 2), Typst: &export.Typst{Bin: cfg.Typst, FontDir: cfg.FontDir}}
 	if err := a.ReloadRates(ctx); err != nil {
 		return nil, err
 	}
