@@ -196,6 +196,13 @@ func (c *computer) location(t *Trip, d Date, last bool) Location {
 // entitle computes the single meal allowance for a date across all trips.
 func (c *computer) entitle(d Date, cands []candidate, touching []*Trip) *dateEntitlement {
 	e := &dateEntitlement{typ: DayNone, rules: []string{RuleMealBase}}
+	// An excluded trip neither earns an allowance nor adds absence (C11). When
+	// every trip is excluded, the day keeps its calculation and pays nothing.
+	if active := notExcluded(cands, d); len(active) > 0 {
+		cands = active
+	} else {
+		e.excluded = len(cands) > 0
+	}
 
 	// Aggregate one-day absences (C06).
 	var oneDay time.Duration
@@ -270,9 +277,6 @@ func (c *computer) entitle(d Date, cands []candidate, touching []*Trip) *dateEnt
 		contrib.Breakfast = max(contrib.Breakfast, in.Contributions.Breakfast)
 		contrib.Lunch = max(contrib.Lunch, in.Contributions.Lunch)
 		contrib.Dinner = max(contrib.Dinner, in.Contributions.Dinner)
-		if in.Excluded {
-			e.excluded = true
-		}
 	}
 	e.after = e.base
 	if e.rate != nil && e.base > 0 {
@@ -342,6 +346,16 @@ func (c *computer) entitle(d Date, cands []candidate, touching []*Trip) *dateEnt
 	return e
 }
 
+func notExcluded(cands []candidate, d Date) []candidate {
+	var out []candidate
+	for _, cd := range cands {
+		if !cd.trip.Days[d].Excluded {
+			out = append(out, cd)
+		}
+	}
+	return out
+}
+
 func (c *computer) mealRate(d Date, loc Location, tripID int64) (MealRate, bool) {
 	rate, err := c.rates.Meal(d.Y, loc)
 	if err != nil {
@@ -371,6 +385,14 @@ func (c *computer) dayResult(t *Trip, td *tripDays, d Date, e *dateEntitlement) 
 	}
 	if cand.typ == DayOneDay {
 		day.AbsenceMinutes = int64(cand.absence / time.Minute)
+	}
+	if t.Days[d].Excluded && !e.excluded {
+		day.Excluded = true
+		day.RuleIDs = append(day.RuleIDs, RuleExclusion)
+		if t.Locked {
+			day.Payable = t.FrozenMeals[d]
+		}
+		return day
 	}
 	day.RuleIDs = append([]string(nil), e.rules...)
 	if overridden {
