@@ -37,7 +37,12 @@ func typstBin(t *testing.T) string {
 
 func newTestApp(t *testing.T) *App {
 	t.Helper()
-	dir := t.TempDir()
+	return openTestApp(t, t.TempDir())
+}
+
+// openTestApp starts the app on dir/test.db, migrating an existing database.
+func openTestApp(t *testing.T, dir string) *App {
+	t.Helper()
 	ctx := context.Background()
 	conn, err := db.Open(ctx, filepath.Join(dir, "test.db"))
 	if err != nil {
