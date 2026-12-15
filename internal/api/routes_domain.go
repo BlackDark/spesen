@@ -92,6 +92,11 @@ type uploadIn struct {
 	RawBody  []byte `contentType:"application/octet-stream"`
 }
 
+type pageIn struct {
+	ID   int64 `path:"id"`
+	Page int   `query:"page" minimum:"1" default:"1"`
+}
+
 type fileOut struct {
 	ContentType        string `header:"Content-Type"`
 	ContentDisposition string `header:"Content-Disposition"`
@@ -135,17 +140,20 @@ func (s *Server) registerReceipts(api huma.API) {
 		func(ctx context.Context, u *app.User, in *idIn) (*empty, error) {
 			return &empty{}, s.app.DeleteInboxReceipt(ctx, u, in.ID)
 		})
-	file := func(preview bool) func(ctx context.Context, u *app.User, in *idIn) (*fileOut, error) {
-		return func(ctx context.Context, u *app.User, in *idIn) (*fileOut, error) {
-			b, mime, name, err := s.app.ReceiptFile(ctx, u, in.ID, preview)
-			if err != nil {
-				return nil, err
-			}
-			return &fileOut{ContentType: mime, ContentDisposition: contentDisposition("inline", name), CacheControl: "private, max-age=3600", Body: b}, nil
+	inline := func(f *app.File, err error) (*fileOut, error) {
+		if err != nil {
+			return nil, err
 		}
+		return &fileOut{ContentType: f.Mime, ContentDisposition: contentDisposition("inline", f.Name), CacheControl: "private, max-age=3600", Body: f.Data}, nil
 	}
-	authed(s, api, huma.Operation{OperationID: "getReceiptFile", Method: http.MethodGet, Path: "/api/receipts/{id}/file", Tags: tags, Summary: "Original bytes"}, file(false))
-	authed(s, api, huma.Operation{OperationID: "getReceiptPreview", Method: http.MethodGet, Path: "/api/receipts/{id}/preview", Tags: tags, Summary: "PNG preview of the first page"}, file(true))
+	authed(s, api, huma.Operation{OperationID: "getReceiptFile", Method: http.MethodGet, Path: "/api/receipts/{id}/file", Tags: tags, Summary: "Original bytes"},
+		func(ctx context.Context, u *app.User, in *idIn) (*fileOut, error) {
+			return inline(s.app.ReceiptFile(ctx, u, in.ID))
+		})
+	authed(s, api, huma.Operation{OperationID: "getReceiptPreview", Method: http.MethodGet, Path: "/api/receipts/{id}/preview", Tags: tags, Summary: "PNG preview of a page"},
+		func(ctx context.Context, u *app.User, in *pageIn) (*fileOut, error) {
+			return inline(s.app.ReceiptPreview(ctx, u, in.ID, in.Page))
+		})
 }
 
 type claimItemBody struct {

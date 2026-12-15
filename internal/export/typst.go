@@ -86,9 +86,9 @@ func (t *Typst) PDFInfo(ctx context.Context, pdf []byte) (int, error) {
 	return 100000, nil
 }
 
-// Preview renders the first page of an image or PDF as a PNG of the given
-// width in points. Rendering strips metadata such as EXIF/GPS.
-func (t *Typst) Preview(ctx context.Context, file []byte, ext string, widthPt int) ([]byte, error) {
+// Preview renders one page of an image or PDF as a PNG of the given width in
+// points. Rendering strips metadata such as EXIF/GPS.
+func (t *Typst) Preview(ctx context.Context, file []byte, ext string, page, widthPt int) ([]byte, error) {
 	dir, err := os.MkdirTemp("", "preview-*")
 	if err != nil {
 		return nil, err
@@ -98,11 +98,11 @@ func (t *Typst) Preview(ctx context.Context, file []byte, ext string, widthPt in
 	if err := os.WriteFile(filepath.Join(dir, name), file, 0o600); err != nil {
 		return nil, err
 	}
-	page := ""
+	pageArg := ""
 	if ext == ".pdf" {
-		page = ", page: 1"
+		pageArg = fmt.Sprintf(", page: %d", page)
 	}
-	src := fmt.Sprintf("#set page(width: auto, height: auto, margin: 0pt)\n#image(%q, width: %dpt%s)\n", name, widthPt, page)
+	src := fmt.Sprintf("#set page(width: auto, height: auto, margin: 0pt)\n#image(%q, width: %dpt%s)\n", name, widthPt, pageArg)
 	if err := os.WriteFile(filepath.Join(dir, "main.typ"), []byte(src), 0o600); err != nil {
 		return nil, err
 	}
