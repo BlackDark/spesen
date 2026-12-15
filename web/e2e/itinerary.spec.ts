@@ -32,4 +32,12 @@ test("A16 confirmed schedule for a day in transit", async ({ page }) => {
   await expect(page.getByText("Für diesen Sondertag fehlt der bestätigte Tagesplan")).toHaveCount(0);
   await expect(page.getByText("Ort bestätigt: Flug über zwei Nächte")).toBeVisible();
   await shot(page, "itinerary-detail");
+
+  // The confirmed location must not outlive the special day.
+  await page.getByRole("link", { name: "Bearbeiten" }).click();
+  await nights.nth(1).selectOption("employer");
+  await expect(page.getByText("Tagesplan bestätigen")).toHaveCount(0);
+  await page.getByRole("button", { name: "Änderungen speichern" }).click();
+  await expect(page.getByRole("heading", { name: "Langstreckenflug" })).toBeVisible();
+  await expect(page.getByText("Ort bestätigt")).toHaveCount(0);
 });

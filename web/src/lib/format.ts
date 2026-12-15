@@ -86,13 +86,6 @@ export function todayISO(): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-/** The ISO date n days after (or before, for negative n) an ISO date. */
-export function addDays(iso: string, n: number): string {
-  const d = new Date(`${iso}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
-}
-
 /** Inclusive list of ISO dates between a and b. */
 export function datesBetween(a: string, b: string): string[] {
   const out: string[] = [];

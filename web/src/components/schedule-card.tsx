@@ -1,19 +1,8 @@
 import type { DayDto, LocationOption } from "@/api/gen/types.gen";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, Input, Select } from "@/components/ui/input";
-import { addDays, formatWeekday } from "@/lib/format";
+import { formatWeekday } from "@/lib/format";
 import { m } from "@/paraglide/messages";
-
-/** Shows which days the server will require a schedule for (C09). */
-export function needsSchedule(
-  date: string,
-  trip: { crossesDateLine: boolean; nights: Record<string, string> },
-): boolean {
-  return (
-    trip.crossesDateLine ||
-    (trip.nights[addDays(date, -1)] === "in_transit" && trip.nights[date] === "in_transit")
-  );
-}
 
 export function ScheduleCard({
   days,
@@ -23,7 +12,7 @@ export function ScheduleCard({
   onChange,
 }: {
   days: DayDto[];
-  special: (date: string) => boolean;
+  special: Set<string>;
   countries: [string, string][];
   locations: LocationOption[];
   onChange: (date: string, patch: Partial<DayDto>) => void;
@@ -78,7 +67,7 @@ export function ScheduleCard({
               </Field>
               {day.overrideCountry ? (
                 <>
-                  {special(day.date) ? (
+                  {special.has(day.date) ? (
                     <Field label={m.schedule_day_type()} htmlFor={`type-${day.date}`}>
                       <Select
                         id={`type-${day.date}`}
