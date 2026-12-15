@@ -66,11 +66,11 @@ func (c *computer) issue(is Issue) { c.res.Issues = append(c.res.Issues, is) }
 
 // lodging evaluates each night after a travel day (C12).
 func (c *computer) lodging(t *Trip) {
-	if !t.End.After(t.Start) {
+	dates := t.dates()
+	if dates == nil {
 		return
 	}
 	res := c.trip(t.ID)
-	dates := datesBetween(DateOf(t.Start), DateOf(t.End))
 	for i, d := range dates[:len(dates)-1] {
 		kind := t.Nights[d]
 		n := Night{Date: d, Kind: kind, Location: c.location(t, d, i == len(dates)-1), RuleID: RuleLodging}

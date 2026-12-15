@@ -69,18 +69,20 @@ type Deduction struct {
 
 // Day is the meal-allowance result for one trip and date.
 type Day struct {
-	Date            Date        `json:"date"`
-	Type            DayType     `json:"type"`
-	Location        Location    `json:"location"`
-	AbsenceMinutes  int64       `json:"absenceMinutes"`
-	Rate            *RateRef    `json:"rate,omitempty"`
-	FullRate        Cents       `json:"fullRate"`
-	Base            Cents       `json:"base"`
-	Deductions      []Deduction `json:"deductions"`
-	AfterDeduction  Cents       `json:"afterDeduction"`
-	Excluded        bool        `json:"excluded"`
-	FrozenElsewhere Cents       `json:"frozenElsewhere"`
-	Payable         Cents       `json:"payable"`
+	Date           Date        `json:"date"`
+	Type           DayType     `json:"type"`
+	Location       Location    `json:"location"`
+	AbsenceMinutes int64       `json:"absenceMinutes"`
+	Rate           *RateRef    `json:"rate,omitempty"`
+	FullRate       Cents       `json:"fullRate"`
+	Base           Cents       `json:"base"`
+	Deductions     []Deduction `json:"deductions"`
+	AfterDeduction Cents       `json:"afterDeduction"`
+	Excluded       bool        `json:"excluded"`
+	// OverrideReason explains a user-confirmed location or day type (C09).
+	OverrideReason  string `json:"overrideReason,omitempty"`
+	FrozenElsewhere Cents  `json:"frozenElsewhere"`
+	Payable         Cents  `json:"payable"`
 	// AllocatedTo names the trip receiving the day's allowance when it is
 	// not this trip (C06).
 	AllocatedTo int64    `json:"allocatedTo,omitempty"`

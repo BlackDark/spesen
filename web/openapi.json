@@ -497,6 +497,9 @@
             },
             "type": "array"
           },
+          "overrideReason": {
+            "type": "string"
+          },
           "payable": {
             "format": "int64",
             "type": "integer"
@@ -557,6 +560,15 @@
           },
           "date": {
             "format": "date",
+            "type": "string"
+          },
+          "dayType": {
+            "description": "confirmed day type of a special itinerary day (C09)",
+            "enum": [
+              "full",
+              "partial",
+              "none"
+            ],
             "type": "string"
           },
           "dinner": {
@@ -2008,6 +2020,10 @@
           "claimLabel": {
             "type": "string"
           },
+          "crossesDateLine": {
+            "description": "every day then needs a confirmed schedule (C09)",
+            "type": "boolean"
+          },
           "days": {
             "items": {
               "$ref": "#/components/schemas/DayDTO"
@@ -2134,6 +2150,10 @@
       "TripInput": {
         "additionalProperties": false,
         "properties": {
+          "crossesDateLine": {
+            "description": "every day then needs a confirmed schedule (C09)",
+            "type": "boolean"
+          },
           "days": {
             "items": {
               "$ref": "#/components/schemas/DayDTO"
@@ -2220,6 +2240,10 @@
           },
           "claimLabel": {
             "type": "string"
+          },
+          "crossesDateLine": {
+            "description": "every day then needs a confirmed schedule (C09)",
+            "type": "boolean"
           },
           "days": {
             "items": {

@@ -240,6 +240,7 @@
       let ded = day.deductions.map(x => lab(L.mealsNames, x.meal) + " −" + money(x.amount) + if x.contribution > 0 { " (" + L.contribution + " " + money(x.contribution) + ")" } else { "" }).join(", ")
       let notes = ()
       if day.excluded { notes.push(L.excluded) }
+      if day.at("overrideReason", default: "") != "" { notes.push(L.override + " " + day.overrideReason) }
       if day.at("allocatedTo", default: 0) != 0 { notes.push(L.allocatedElsewhere) }
       if day.frozenElsewhere > 0 { notes.push(L.frozenElsewhere + " " + money(day.frozenElsewhere)) }
       let typ = lab(L.dayTypes, day.type)

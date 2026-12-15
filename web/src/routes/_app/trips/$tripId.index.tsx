@@ -254,6 +254,11 @@ function MealsCard({ days, total }: { days: Day[]; total: number }) {
               </div>
               <Money cents={d.payable} strong />
             </div>
+            {d.overrideReason ? (
+              <span className="wrap-anywhere text-xs text-muted-foreground">
+                {m.location_confirmed({ reason: d.overrideReason })}
+              </span>
+            ) : null}
             {d.base > 0 || d.deductions.length ? (
               <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
                 <span>

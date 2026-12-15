@@ -124,6 +124,11 @@ export const zDayDto = z.object({
     contribDinner: z.coerce.bigint().gte(BigInt(0)).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }).optional(),
     contribLunch: z.coerce.bigint().gte(BigInt(0)).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }).optional(),
     date: z.iso.date(),
+    dayType: z.enum([
+        'full',
+        'partial',
+        'none'
+    ]).optional(),
     dinner: z.boolean().optional(),
     excludeReason: z.string().optional(),
     excluded: z.boolean().optional(),
@@ -279,6 +284,7 @@ export const zDay = z.object({
     fullRate: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
     location: zLocation,
     notes: z.array(z.string()).optional(),
+    overrideReason: z.string().optional(),
     payable: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
     rate: zRateRef.optional(),
     ruleIds: z.array(z.string()),
@@ -374,6 +380,7 @@ export const zSubmitInput = z.object({
 export const zTrip = z.object({
     claimId: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }).nullable(),
     claimLabel: z.string().optional(),
+    crossesDateLine: z.boolean().optional(),
     days: z.array(zDayDto).optional(),
     destination: z.string().max(300).optional(),
     employerId: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
@@ -395,6 +402,7 @@ export const zTrip = z.object({
 });
 
 export const zTripInput = z.object({
+    crossesDateLine: z.boolean().optional(),
     days: z.array(zDayDto).optional(),
     destination: z.string().max(300).optional(),
     end: z.string(),
@@ -414,6 +422,7 @@ export const zTripListItem = z.object({
     blockers: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
     claimId: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }).nullable(),
     claimLabel: z.string().optional(),
+    crossesDateLine: z.boolean().optional(),
     days: z.array(zDayDto).optional(),
     destination: z.string().max(300).optional(),
     employerId: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),

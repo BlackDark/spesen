@@ -23,19 +23,20 @@ type StopDTO struct {
 
 // DayDTO holds per-day meal inputs.
 type DayDTO struct {
-	Date             string `json:"date" format:"date"`
-	Breakfast        bool   `json:"breakfast" required:"false"`
-	Lunch            bool   `json:"lunch" required:"false"`
-	Dinner           bool   `json:"dinner" required:"false"`
-	ContribBreakfast int64  `json:"contribBreakfast" minimum:"0" required:"false"`
-	ContribLunch     int64  `json:"contribLunch" minimum:"0" required:"false"`
-	ContribDinner    int64  `json:"contribDinner" minimum:"0" required:"false"`
-	BreakfastOrigin  string `json:"breakfastOrigin,omitempty" doc:"set when the flag was suggested from a hotel invoice"`
-	OverrideCountry  string `json:"overrideCountry,omitempty"`
-	OverrideCity     string `json:"overrideCity,omitempty"`
-	OverrideReason   string `json:"overrideReason,omitempty"`
-	Excluded         bool   `json:"excluded" required:"false"`
-	ExcludeReason    string `json:"excludeReason,omitempty"`
+	Date             string       `json:"date" format:"date"`
+	Breakfast        bool         `json:"breakfast" required:"false"`
+	Lunch            bool         `json:"lunch" required:"false"`
+	Dinner           bool         `json:"dinner" required:"false"`
+	ContribBreakfast int64        `json:"contribBreakfast" minimum:"0" required:"false"`
+	ContribLunch     int64        `json:"contribLunch" minimum:"0" required:"false"`
+	ContribDinner    int64        `json:"contribDinner" minimum:"0" required:"false"`
+	BreakfastOrigin  string       `json:"breakfastOrigin,omitempty" doc:"set when the flag was suggested from a hotel invoice"`
+	OverrideCountry  string       `json:"overrideCountry,omitempty"`
+	OverrideCity     string       `json:"overrideCity,omitempty"`
+	OverrideReason   string       `json:"overrideReason,omitempty"`
+	DayType          calc.DayType `json:"dayType,omitempty" enum:"full,partial,none" doc:"confirmed day type of a special itinerary day (C09)"`
+	Excluded         bool         `json:"excluded" required:"false"`
+	ExcludeReason    string       `json:"excludeReason,omitempty"`
 }
 
 // NightDTO is the lodging arrangement for one night.
@@ -55,19 +56,20 @@ type JourneyDTO struct {
 // TripInput creates or replaces a trip and its day, night, stop and
 // journey records.
 type TripInput struct {
-	Purpose     string       `json:"purpose" minLength:"1" maxLength:"300"`
-	Destination string       `json:"destination,omitempty" maxLength:"300"`
-	Start       string       `json:"start" doc:"local time YYYY-MM-DDTHH:MM"`
-	StartTZ     string       `json:"startTz"`
-	End         string       `json:"end" doc:"local time YYYY-MM-DDTHH:MM"`
-	EndTZ       string       `json:"endTz"`
-	Project     string       `json:"project,omitempty" maxLength:"200"`
-	Notes       string       `json:"notes,omitempty" maxLength:"2000"`
-	Stops       []StopDTO    `json:"stops,omitempty"`
-	Days        []DayDTO     `json:"days,omitempty"`
-	Nights      []NightDTO   `json:"nights,omitempty"`
-	Journeys    []JourneyDTO `json:"journeys,omitempty"`
-	Version     int          `json:"version,omitempty" doc:"required for updates (optimistic concurrency)"`
+	Purpose         string       `json:"purpose" minLength:"1" maxLength:"300"`
+	Destination     string       `json:"destination,omitempty" maxLength:"300"`
+	Start           string       `json:"start" doc:"local time YYYY-MM-DDTHH:MM"`
+	StartTZ         string       `json:"startTz"`
+	End             string       `json:"end" doc:"local time YYYY-MM-DDTHH:MM"`
+	EndTZ           string       `json:"endTz"`
+	Project         string       `json:"project,omitempty" maxLength:"200"`
+	Notes           string       `json:"notes,omitempty" maxLength:"2000"`
+	CrossesDateLine bool         `json:"crossesDateLine" required:"false" doc:"every day then needs a confirmed schedule (C09)"`
+	Stops           []StopDTO    `json:"stops,omitempty"`
+	Days            []DayDTO     `json:"days,omitempty"`
+	Nights          []NightDTO   `json:"nights,omitempty"`
+	Journeys        []JourneyDTO `json:"journeys,omitempty"`
+	Version         int          `json:"version,omitempty" doc:"required for updates (optimistic concurrency)"`
 }
 
 // Trip is a stored trip.
@@ -115,10 +117,10 @@ func (in *TripInput) normalize() (time.Time, time.Time, error) {
 	if err != nil {
 		return start, end, err
 	}
-	if !end.After(start) {
+	first, last := calc.DateOf(start), calc.DateOf(end)
+	if !end.After(start) || last.Before(first) {
 		return start, end, Invalid("trip.end_before_start", "end must be after start")
 	}
-	first, last := calc.DateOf(start), calc.DateOf(end)
 	inRange := func(s string) bool {
 		d, err := calc.ParseDate(s)
 		return err == nil && !d.Before(first) && !last.Before(d)
@@ -129,6 +131,9 @@ func (in *TripInput) normalize() (time.Time, time.Time, error) {
 		}
 		if d.OverrideCountry != "" && strings.TrimSpace(d.OverrideReason) == "" {
 			return start, end, Invalid("trip.override_reason", "a location override needs a reason", "date", d.Date)
+		}
+		if d.DayType != "" && d.OverrideCountry == "" {
+			return start, end, Invalid("trip.day_type_location", "a confirmed day type needs a location", "date", d.Date)
 		}
 		if d.Excluded && strings.TrimSpace(d.ExcludeReason) == "" {
 			return start, end, Invalid("trip.exclude_reason", "an exclusion needs a reason", "date", d.Date)
@@ -191,8 +196,8 @@ func (a *App) CreateTrip(ctx context.Context, u *User, in TripInput) (*Trip, err
 			return err
 		}
 		now := a.stamp()
-		res, err := tx.ExecContext(ctx, `INSERT INTO trips(user_id, employer_id, purpose, destination, start_at, start_tz, end_at, end_tz, project, notes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			u.ID, emp.ID, in.Purpose, in.Destination, start.UTC().Format(time.RFC3339), in.StartTZ, end.UTC().Format(time.RFC3339), in.EndTZ, in.Project, in.Notes, now, now)
+		res, err := tx.ExecContext(ctx, `INSERT INTO trips(user_id, employer_id, purpose, destination, start_at, start_tz, end_at, end_tz, project, notes, crosses_date_line, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			u.ID, emp.ID, in.Purpose, in.Destination, start.UTC().Format(time.RFC3339), in.StartTZ, end.UTC().Format(time.RFC3339), in.EndTZ, in.Project, in.Notes, boolInt(in.CrossesDateLine), now, now)
 		if err != nil {
 			return err
 		}
@@ -221,8 +226,8 @@ func (a *App) UpdateTrip(ctx context.Context, u *User, id int64, in TripInput) (
 		if err := checkOverlap(ctx, tx, u.ID, id, start, end); err != nil {
 			return err
 		}
-		if _, err := tx.ExecContext(ctx, `UPDATE trips SET purpose = ?, destination = ?, start_at = ?, start_tz = ?, end_at = ?, end_tz = ?, project = ?, notes = ?, version = version + 1, updated_at = ? WHERE id = ?`,
-			in.Purpose, in.Destination, start.UTC().Format(time.RFC3339), in.StartTZ, end.UTC().Format(time.RFC3339), in.EndTZ, in.Project, in.Notes, a.stamp(), id); err != nil {
+		if _, err := tx.ExecContext(ctx, `UPDATE trips SET purpose = ?, destination = ?, start_at = ?, start_tz = ?, end_at = ?, end_tz = ?, project = ?, notes = ?, crosses_date_line = ?, version = version + 1, updated_at = ? WHERE id = ?`,
+			in.Purpose, in.Destination, start.UTC().Format(time.RFC3339), in.StartTZ, end.UTC().Format(time.RFC3339), in.EndTZ, in.Project, in.Notes, boolInt(in.CrossesDateLine), a.stamp(), id); err != nil {
 			return err
 		}
 		for _, t := range []string{"trip_stops", "trip_days", "trip_nights", "journeys"} {
@@ -322,8 +327,8 @@ func writeTripChildren(ctx context.Context, tx *sql.Tx, id int64, in TripInput) 
 		if d.OverrideCountry != "" {
 			oc, ocity = strings.ToUpper(d.OverrideCountry), d.OverrideCity
 		}
-		if _, err := tx.ExecContext(ctx, `INSERT INTO trip_days(trip_id, date, breakfast, lunch, dinner, contrib_breakfast, contrib_lunch, contrib_dinner, breakfast_origin, override_country, override_city, override_reason, excluded, exclude_reason) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			id, d.Date, boolInt(d.Breakfast), boolInt(d.Lunch), boolInt(d.Dinner), d.ContribBreakfast, d.ContribLunch, d.ContribDinner, d.BreakfastOrigin, oc, ocity, d.OverrideReason, boolInt(d.Excluded), d.ExcludeReason); err != nil {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO trip_days(trip_id, date, breakfast, lunch, dinner, contrib_breakfast, contrib_lunch, contrib_dinner, breakfast_origin, override_country, override_city, override_reason, day_type, excluded, exclude_reason) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			id, d.Date, boolInt(d.Breakfast), boolInt(d.Lunch), boolInt(d.Dinner), d.ContribBreakfast, d.ContribLunch, d.ContribDinner, d.BreakfastOrigin, oc, ocity, d.OverrideReason, d.DayType, boolInt(d.Excluded), d.ExcludeReason); err != nil {
 			return err
 		}
 	}
@@ -358,7 +363,7 @@ func (a *App) ListTrips(ctx context.Context, u *User) ([]*Trip, error) {
 }
 
 func (a *App) loadTrips(ctx context.Context, q querier, userID int64, where string, args ...any) ([]*Trip, error) {
-	rows, err := q.QueryContext(ctx, `SELECT t.id, t.employer_id, t.claim_id, coalesce(c.number, c.title, ''), coalesce(c.status, ''), t.purpose, t.destination, t.start_at, t.start_tz, t.end_at, t.end_tz, t.project, t.notes, t.version
+	rows, err := q.QueryContext(ctx, `SELECT t.id, t.employer_id, t.claim_id, coalesce(c.number, c.title, ''), coalesce(c.status, ''), t.purpose, t.destination, t.start_at, t.start_tz, t.end_at, t.end_tz, t.project, t.notes, t.crosses_date_line, t.version
 		FROM trips t LEFT JOIN claims c ON c.id = t.claim_id WHERE t.user_id = ? AND `+where+` ORDER BY t.start_at DESC`, append([]any{userID}, args...)...)
 	if err != nil {
 		return nil, err
@@ -367,7 +372,7 @@ func (a *App) loadTrips(ctx context.Context, q querier, userID int64, where stri
 	for rows.Next() {
 		t := &Trip{}
 		var startAt, endAt, status string
-		if err := rows.Scan(&t.ID, &t.EmployerID, &t.ClaimID, &t.ClaimLabel, &status, &t.Purpose, &t.Destination, &startAt, &t.StartTZ, &endAt, &t.EndTZ, &t.Project, &t.Notes, &t.Version); err != nil {
+		if err := rows.Scan(&t.ID, &t.EmployerID, &t.ClaimID, &t.ClaimLabel, &status, &t.Purpose, &t.Destination, &startAt, &t.StartTZ, &endAt, &t.EndTZ, &t.Project, &t.Notes, &t.CrossesDateLine, &t.Version); err != nil {
 			rows.Close()
 			return nil, err
 		}
@@ -411,13 +416,13 @@ func loadTripChildren(ctx context.Context, q querier, t *Trip) error {
 		t.Stops = append(t.Stops, s)
 	}
 	rows.Close()
-	rows, err = q.QueryContext(ctx, `SELECT date, breakfast, lunch, dinner, contrib_breakfast, contrib_lunch, contrib_dinner, breakfast_origin, coalesce(override_country, ''), coalesce(override_city, ''), override_reason, excluded, exclude_reason FROM trip_days WHERE trip_id = ? ORDER BY date`, t.ID)
+	rows, err = q.QueryContext(ctx, `SELECT date, breakfast, lunch, dinner, contrib_breakfast, contrib_lunch, contrib_dinner, breakfast_origin, coalesce(override_country, ''), coalesce(override_city, ''), override_reason, day_type, excluded, exclude_reason FROM trip_days WHERE trip_id = ? ORDER BY date`, t.ID)
 	if err != nil {
 		return err
 	}
 	for rows.Next() {
 		var d DayDTO
-		if err := rows.Scan(&d.Date, &d.Breakfast, &d.Lunch, &d.Dinner, &d.ContribBreakfast, &d.ContribLunch, &d.ContribDinner, &d.BreakfastOrigin, &d.OverrideCountry, &d.OverrideCity, &d.OverrideReason, &d.Excluded, &d.ExcludeReason); err != nil {
+		if err := rows.Scan(&d.Date, &d.Breakfast, &d.Lunch, &d.Dinner, &d.ContribBreakfast, &d.ContribLunch, &d.ContribDinner, &d.BreakfastOrigin, &d.OverrideCountry, &d.OverrideCity, &d.OverrideReason, &d.DayType, &d.Excluded, &d.ExcludeReason); err != nil {
 			rows.Close()
 			return err
 		}

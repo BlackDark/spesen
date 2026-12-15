@@ -36,6 +36,10 @@ A recorded arrival during a trip, with local time, country, rate location and wh
 _German_: Ortswechsel
 _Avoid_: Leg, waypoint
 
+**Special day**:
+A travel day the ordinary location rules cannot decide: a whole day in transit, or any day of a trip across the international date line. The user confirms its location and day type with a reason.
+_German_: Sondertag
+
 **Work location**:
 A place where business activity occurs; repeated attendance can affect meal allowance eligibility.
 _German_: Tätigkeitsstätte
