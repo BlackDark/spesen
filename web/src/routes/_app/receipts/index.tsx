@@ -20,6 +20,7 @@ import {
 } from "@/api/gen/@tanstack/react-query.gen";
 import type { Receipt } from "@/api/gen/types.gen";
 import { PageHeader } from "@/components/common";
+import { Hint } from "@/components/hint";
 import { ReceiptCapture, ReceiptFilePicker, useUploadReceipts } from "@/components/receipt-capture";
 import { ReceiptFolders } from "@/components/receipt-folders";
 import { ReceiptReading } from "@/components/receipt-reading";
@@ -175,14 +176,22 @@ function Grid({ receipts, onOpen }: { receipts: Receipt[]; onOpen: (r: Receipt) 
             </span>
             <span className="flex flex-wrap gap-1">
               {r.duplicate ? (
-                <Badge variant="warning">
-                  <CopyIcon className="size-3" />
-                  {m.duplicate()}
-                </Badge>
+                <Hint text={m.duplicate_text()}>
+                  <Badge variant="warning">
+                    <CopyIcon className="size-3" />
+                    {m.duplicate()}
+                  </Badge>
+                </Hint>
               ) : null}
-              {r.status === "inbox" ? <Badge variant="warning">{m.to_confirm()}</Badge> : null}
+              {r.status === "inbox" ? (
+                <Hint text={m.to_confirm_text()}>
+                  <Badge variant="warning">{m.to_confirm()}</Badge>
+                </Hint>
+              ) : null}
               {r.status !== "void" && r.expenses.length === 0 ? (
-                <Badge variant="outline">{m.unassigned()}</Badge>
+                <Hint text={m.receipt_assign_hint()}>
+                  <Badge variant="outline">{m.unassigned()}</Badge>
+                </Hint>
               ) : null}
             </span>
           </div>

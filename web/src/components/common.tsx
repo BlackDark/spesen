@@ -1,10 +1,8 @@
 import { createLink } from "@tanstack/react-router";
-import { AlertTriangleIcon, ArrowLeftIcon, InfoIcon, OctagonXIcon } from "lucide-react";
+import { ArrowLeftIcon } from "lucide-react";
 import type * as React from "react";
-import type { Issue } from "@/api/gen/types.gen";
 import { Badge } from "@/components/ui/badge";
-import { issueText } from "@/lib/api";
-import { formatCents, formatDate } from "@/lib/format";
+import { formatCents } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
@@ -69,55 +67,6 @@ export function ClaimStatusBadge({ status }: { status: string }) {
     default:
       return <Badge variant="outline">{m.status_draft()}</Badge>;
   }
-}
-
-const issueIcon = { blocker: OctagonXIcon, warning: AlertTriangleIcon, notice: InfoIcon } as const;
-const issueColor = {
-  blocker: "text-destructive",
-  warning: "text-warning",
-  notice: "text-muted-foreground",
-} as const;
-
-/** Lists blockers, warnings and notices with translated texts. */
-export function IssueList({ issues, className }: { issues: Issue[]; className?: string }) {
-  if (!issues.length) return null;
-  return (
-    <ul className={cn("grid gap-2", className)}>
-      {issues.map((is, i) => {
-        const sev = (is.severity as keyof typeof issueIcon) ?? "notice";
-        const Icon = issueIcon[sev] ?? InfoIcon;
-        return (
-          <li key={`${is.code}-${i}`} className="flex gap-2 text-sm">
-            <Icon className={cn("mt-0.5 size-4 shrink-0", issueColor[sev])} />
-            <span>
-              {issueText(is.code, is.params)}
-              {is.date ? <span className="text-muted-foreground"> · {formatDate(is.date)}</span> : null}
-              <span className="ml-1 text-xs text-muted-foreground">[{is.ruleId}]</span>
-            </span>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
-export function IssueCounts({ blockers, warnings }: { blockers: number; warnings: number }) {
-  return (
-    <>
-      {blockers > 0 ? (
-        <Badge variant="destructive">
-          <OctagonXIcon className="size-3" />
-          {m.n_blockers({ count: String(blockers) })}
-        </Badge>
-      ) : null}
-      {warnings > 0 ? (
-        <Badge variant="warning">
-          <AlertTriangleIcon className="size-3 text-warning" />
-          {m.n_warnings({ count: String(warnings) })}
-        </Badge>
-      ) : null}
-    </>
-  );
 }
 
 /** Key/value rows for summaries. */

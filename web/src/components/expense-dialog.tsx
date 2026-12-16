@@ -6,8 +6,9 @@ import {
   deleteExpenseMutation,
   updateExpenseMutation,
 } from "@/api/gen/@tanstack/react-query.gen";
-import type { Expense } from "@/api/gen/types.gen";
+import type { Expense, Issue } from "@/api/gen/types.gen";
 import { ExpenseForm } from "@/components/expense-form";
+import { IssueAlerts } from "@/components/issues";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { invalidate } from "@/lib/api";
@@ -16,12 +17,14 @@ import { m } from "@/paraglide/messages";
 /** Creates, changes or deletes an expense of a trip or a standalone outlay. */
 export function ExpenseDialog({
   editing,
+  issues = [],
   onClose,
   titles,
   description,
   trip,
 }: {
   editing: Expense | "new" | null;
+  issues?: Issue[];
   onClose: () => void;
   titles: { create: string; edit: string };
   description?: string;
@@ -42,6 +45,9 @@ export function ExpenseDialog({
     <Dialog open={editing !== null} onOpenChange={(open) => !open && onClose()}>
       {editing !== null ? (
         <DialogContent title={editing === "new" ? titles.create : titles.edit} description={description} wide>
+          <div className="mb-4 grid gap-3 empty:hidden">
+            <IssueAlerts issues={issues} />
+          </div>
           <ExpenseForm
             {...trip}
             expense={editing === "new" ? undefined : editing}

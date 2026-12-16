@@ -1,16 +1,17 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { CheckCircle2Icon, Trash2Icon } from "lucide-react";
 import {
   deleteClaimMutation,
   getClaimOptions,
   setClaimItemMutation,
 } from "@/api/gen/@tanstack/react-query.gen";
-import type { Preview } from "@/api/gen/types.gen";
+import type { Issue, Preview } from "@/api/gen/types.gen";
 import { ClaimActionsCard } from "@/components/claim-actions-card";
 import { ClaimItems } from "@/components/claim-items";
 import { ClaimVersionsCard } from "@/components/claim-versions-card";
-import { BackLink, ClaimStatusBadge, IssueList, Money, PageHeader, Row } from "@/components/common";
+import { BackLink, ClaimStatusBadge, costTypeLabel, Money, PageHeader, Row } from "@/components/common";
+import { IssueAlerts, IssueList } from "@/components/issues";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import { Alert, Skeleton } from "@/components/ui/misc";
@@ -128,26 +129,41 @@ function IssuesCard({ p }: { p: Preview }) {
       </Alert>
     );
   }
+  const subject = (is: Issue) => <IssueSubject p={p} issue={is} />;
   return (
     <div className="grid gap-3">
-      {p.blockers.length ? (
-        <Alert variant="error" title={m.blockers_title()}>
-          <IssueList issues={p.blockers} className="mt-1" />
-        </Alert>
-      ) : null}
-      {p.warnings.length ? (
-        <Alert variant="warning" title={m.warnings_title()}>
-          <IssueList issues={p.warnings} className="mt-1" />
-        </Alert>
-      ) : null}
+      <IssueAlerts issues={[...p.blockers, ...p.warnings]} subject={subject} />
       {p.notices.length ? (
         <details className="rounded-lg border px-3 py-2 text-sm">
           <summary className="cursor-pointer text-muted-foreground">
             {m.notices_title({ count: String(p.notices.length) })}
           </summary>
-          <IssueList issues={p.notices} className="mt-2" />
+          <IssueList issues={p.notices} subject={subject} className="mt-2" />
         </details>
       ) : null}
     </div>
   );
+}
+
+/** Links to the trip or outlay an issue is about and names the affected expense of a trip. */
+function IssueSubject({ p, issue }: { p: Preview; issue: Issue }) {
+  const className = "underline underline-offset-2 hover:text-primary";
+  const trip = p.trips.find((t) => t.trip.id === issue.tripId);
+  if (trip) {
+    const expense = trip.expenses.find((e) => e.id === issue.expenseId);
+    return (
+      <>
+        <Link to="/trips/$tripId" params={{ tripId: String(trip.trip.id) }} className={className}>
+          {trip.trip.purpose}
+        </Link>
+        {expense ? ` · ${expense.supplier || costTypeLabel(expense.costType)}` : null}
+      </>
+    );
+  }
+  const outlay = p.outlays.find((o) => o.expense.id === issue.expenseId)?.expense;
+  return outlay ? (
+    <Link to="/outlays" className={className}>
+      {outlay.description || outlay.supplier}
+    </Link>
+  ) : null;
 }
