@@ -43,6 +43,11 @@ export default defineConfig({
       reuseExistingServer: false,
     },
     {
+      command: `node e2e/dav.mjs ${port + 2}`,
+      port: port + 2,
+      reuseExistingServer: false,
+    },
+    {
       command: `sh e2e/serve.sh ${port}`,
       url: `http://127.0.0.1:${port}/healthz`,
       reuseExistingServer: false,

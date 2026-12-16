@@ -74,6 +74,10 @@ func detect(b []byte) (string, string, bool) {
 
 // Upload stores an original receipt file in the user's inbox (P10).
 func (a *App) Upload(ctx context.Context, u *User, filename string, data []byte, note string) (*Receipt, error) {
+	return a.addReceipt(ctx, u, "upload", filename, data, note)
+}
+
+func (a *App) addReceipt(ctx context.Context, u *User, source, filename string, data []byte, note string) (*Receipt, error) {
 	if int64(len(data)) > a.Cfg.MaxUploadBytes {
 		return nil, Invalid("upload.too_large", "file exceeds the size limit", "limitMb", fmt.Sprint(a.Cfg.MaxUploadBytes>>20))
 	}
@@ -133,7 +137,7 @@ func (a *App) Upload(ctx context.Context, u *User, filename string, data []byte,
 			return err
 		}
 		id, _ = res.LastInsertId()
-		return a.audit(ctx, tx, u.ID, u.ID, "receipt", id, "upload", "", map[string]any{"sha256": sum, "size": size, "filename": name})
+		return a.audit(ctx, tx, u.ID, u.ID, "receipt", id, "upload", "", map[string]any{"sha256": sum, "size": size, "filename": name, "source": source})
 	})
 	if err != nil {
 		a.Files.Remove(ctx, key)

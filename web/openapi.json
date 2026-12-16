@@ -745,6 +745,28 @@
         },
         "type": "object"
       },
+      "Error": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "params": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "type": "object"
+      },
       "ErrorDetail": {
         "additionalProperties": false,
         "properties": {
@@ -1952,6 +1974,27 @@
         ],
         "type": "object"
       },
+      "RejectedFile": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "filename": {
+            "type": "string"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/Error"
+          }
+        },
+        "required": [
+          "filename",
+          "at",
+          "reason"
+        ],
+        "type": "object"
+      },
       "SelfIssued": {
         "additionalProperties": false,
         "properties": {
@@ -2778,6 +2821,35 @@
           "gross",
           "net",
           "vat"
+        ],
+        "type": "object"
+      },
+      "WatchedFolder": {
+        "additionalProperties": false,
+        "properties": {
+          "error": {
+            "description": "why the last run was incomplete",
+            "type": "string"
+          },
+          "lastRun": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "rejected": {
+            "description": "recent files that could not be imported, newest first",
+            "items": {
+              "$ref": "#/components/schemas/RejectedFile"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "lastRun",
+          "rejected"
         ],
         "type": "object"
       }
@@ -4430,6 +4502,45 @@
         "summary": "Standalone outlays",
         "tags": [
           "expenses"
+        ]
+      }
+    },
+    "/api/receipt-folders": {
+      "get": {
+        "operationId": "listReceiptFolders",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WatchedFolder"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Folders whose files are imported into the user's inbox",
+        "tags": [
+          "receipts"
         ]
       }
     },

@@ -58,6 +58,7 @@ Also test conservation of VAT/FX totals including rounding residuals, strict own
 | A29 | Foreign lodging: company-paid, privately paid actual cost, privately paid eligible allowance (F02) | Actual costs remain visible; company-paid cost adds zero to payout. The privately paid allowance night excludes its actual cost from payout. Company-paid breakfast affects meals. Payout is EUR 510.00. |
 | A30 | Tools/software in a combined quarterly claim (F01), and outlays without travel (F03) | Separate travel/outlay subtotals, common payout and evidence export. F03 pays EUR 80.00 without a dummy trip. A second claim cannot reuse an outlay; correction retains the prior version. |
 | A31 | Receipt reading with a stub provider: photo and PDF, failed reading, restart during a reading | Values fill only empty fields of a new expense and nothing is saved without the user. Implausible values are dropped and named as uncertain. A failed reading can be repeated; an interrupted one resumes after a restart. Without a provider nothing is sent. |
+| A32 | Folder import from a WebDAV server: valid, broken, oversized and unfinished files; failed move; restart | Valid files reach only the configured account's inbox, once, even when moving fails or the server restarts. Rejected files move to the failed folder and are named to the user. A receipt the user deleted does not come back while its file cannot be moved. Nothing is imported or moved for a deactivated account. |
 
 ## Test approach
 

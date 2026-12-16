@@ -86,3 +86,36 @@ func TestExtractConfig(t *testing.T) {
 		})
 	}
 }
+
+func TestFolderConfig(t *testing.T) {
+	const folder = "https://cloud.example.com/remote.php/dav/files/max/Belege"
+	for _, c := range []struct {
+		name    string
+		env     map[string]string
+		on      bool
+		problem string
+	}{
+		{name: "unset"},
+		{name: "complete", env: map[string]string{"URL": folder, "USERNAME": "max", "PASSWORD": "secret", "ACCOUNT": "max"}, on: true},
+		{name: "without an account", env: map[string]string{"URL": folder}, problem: "SPESEN_WEBDAV_ACCOUNT"},
+		{name: "without a URL", env: map[string]string{"ACCOUNT": "max"}, problem: "SPESEN_WEBDAV_URL"},
+		{name: "credentials in the URL", env: map[string]string{"URL": "https://max:secret@cloud.example.com/Belege", "ACCOUNT": "max"}, problem: "must not contain credentials"},
+		{name: "interval too short", env: map[string]string{"URL": folder, "ACCOUNT": "max", "INTERVAL": "1s"}, problem: "SPESEN_WEBDAV_INTERVAL"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			for k, v := range c.env {
+				t.Setenv("SPESEN_WEBDAV_"+k, v)
+			}
+			cfg, err := LoadConfig()
+			if c.problem != "" {
+				if err == nil || !strings.Contains(err.Error(), c.problem) || strings.Contains(err.Error(), "secret@") {
+					t.Errorf("error = %v, want %s", err, c.problem)
+				}
+				return
+			}
+			if err != nil || (cfg.Folder != nil) != c.on {
+				t.Errorf("config %v, %v", cfg.Folder != nil, err)
+			}
+		})
+	}
+}

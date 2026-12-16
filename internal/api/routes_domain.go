@@ -144,6 +144,10 @@ func (s *Server) registerReceipts(api huma.API) {
 		func(ctx context.Context, u *app.User, in *idIn) (*empty, error) {
 			return &empty{}, s.app.DeleteInboxReceipt(ctx, u, in.ID)
 		})
+	authed(s, api, huma.Operation{OperationID: "listReceiptFolders", Method: http.MethodGet, Path: "/api/receipt-folders", Tags: tags, Summary: "Folders whose files are imported into the user's inbox"},
+		func(_ context.Context, u *app.User, _ *struct{}) (*body[[]app.WatchedFolder], error) {
+			return wrap(s.app.WatchedFolders(u), nil)
+		})
 	inline := func(f *app.File, err error) (*fileOut, error) {
 		if err != nil {
 			return nil, err

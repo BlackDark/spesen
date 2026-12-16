@@ -30,6 +30,10 @@ the variable name. Invalid combinations stop the server at startup with a list o
 | `SPESEN_EXTRACT_API_KEY` | – | API key. Required for `claude` and `gemini`. |
 | `SPESEN_EXTRACT_MODEL` | `claude-opus-5-5` / `gemini-flash-latest` | Model name. Required for `openai`. |
 | `SPESEN_EXTRACT_BASE_URL` | the provider's API | Other endpoint, e.g. `https://openrouter.ai/api/v1` or `http://ollama:11434/v1`. |
+| `SPESEN_WEBDAV_URL` | – | Turns on the [folder import](#folder-import-webdav): WebDAV URL of the watched folder, without credentials. Setting any other `SPESEN_WEBDAV_*` variable requires it. |
+| `SPESEN_WEBDAV_USERNAME` / `_PASSWORD` | – | WebDAV credentials; use an app password. |
+| `SPESEN_WEBDAV_ACCOUNT` | – | Spesen account that receives the receipts: its username or, for an account without one, its OIDC subject (`sub` claim). Required. |
+| `SPESEN_WEBDAV_INTERVAL` | `5m` | Time between two checks (at least `10s`). |
 | `SPESEN_TYPST` | `typst` | Typst binary (the image sets `/usr/local/bin/typst`). |
 | `SPESEN_MAX_UPLOAD_MB` | `25` | Upload limit per file (1–25). |
 | `SPESEN_MAX_MEGAPIXELS` | `40` | Image size limit (1–40). |
@@ -100,6 +104,17 @@ With a provider configured, every newly uploaded receipt of every user is sent t
 | Ollama | `SPESEN_EXTRACT_PROVIDER=openai`, `SPESEN_EXTRACT_BASE_URL=http://<host>:11434/v1`, `SPESEN_EXTRACT_MODEL` (a vision model) |
 
 The model must read images, and PDFs for PDF receipts. Rate limits and temporary errors are retried. If Claude declines a receipt, the API may answer with a fallback model. The log has one line per reading with the receipt ID, model, duration and error. Receipts uploaded before reading was turned on can be read one by one from the receipt dialog.
+
+## Folder import (WebDAV)
+
+Spesen can watch a folder in Nextcloud, ownCloud or on a NAS, for example the target folder of a scanner app. JPEG, PNG and PDF files in it go to the receipt inbox of one account and are then moved to the subfolder `Verarbeitet`, with a time stamp in front of the name. Files that are no valid receipt or exceed the upload limit go to `Fehlgeschlagen`; drop a corrected file into the watched folder again. Other files and subfolders stay untouched.
+
+A file younger than a minute is left for the next check, so an upload in progress is not read. If the server reports no date, the file waits until a later check finds it unchanged. A file the account already has is moved without a second receipt.
+
+The account's user sees the folder, the last check, errors and rejected files on the receipts page. Problems that concern no user, such as an unknown `SPESEN_WEBDAV_ACCOUNT`, are only in the log.
+
+- Nextcloud: `SPESEN_WEBDAV_URL=https://<host>/remote.php/dav/files/<user>/<folder>`, with an app password.
+- Bitrix24: `SPESEN_WEBDAV_URL=https://<portal>.bitrix24.de/company/personal/user/<id>/disk/path/<folder>`, with an application password if two-factor login is on.
 
 ## Backup and restore
 

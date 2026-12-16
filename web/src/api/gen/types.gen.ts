@@ -207,6 +207,14 @@ export type EmployerOut = {
     employer?: Employer;
 };
 
+export type Error = {
+    code: string;
+    message: string;
+    params?: {
+        [key: string]: string;
+    };
+};
+
 export type ErrorDetail = {
     /**
      * Where the error occurred, e.g. 'body.items[3].tags' or 'path.thing-id'
@@ -546,6 +554,12 @@ export type ReceiptRef = {
     status: string;
 };
 
+export type RejectedFile = {
+    at: string;
+    filename: string;
+    reason: Error;
+};
+
 export type SelfIssued = {
     amountMinor: number;
     currency: string;
@@ -810,6 +824,19 @@ export type VatResult = {
     net: number;
     rateBp: number;
     vat: number;
+};
+
+export type WatchedFolder = {
+    /**
+     * why the last run was incomplete
+     */
+    error?: string;
+    lastRun: string;
+    name: string;
+    /**
+     * recent files that could not be imported, newest first
+     */
+    rejected: Array<RejectedFile>;
 };
 
 export type ListRatesData = {
@@ -1726,6 +1753,31 @@ export type ListOutlaysResponses = {
 };
 
 export type ListOutlaysResponse = ListOutlaysResponses[keyof ListOutlaysResponses];
+
+export type ListReceiptFoldersData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/receipt-folders';
+};
+
+export type ListReceiptFoldersErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ListReceiptFoldersError = ListReceiptFoldersErrors[keyof ListReceiptFoldersErrors];
+
+export type ListReceiptFoldersResponses = {
+    /**
+     * OK
+     */
+    200: Array<WatchedFolder>;
+};
+
+export type ListReceiptFoldersResponse = ListReceiptFoldersResponses[keyof ListReceiptFoldersResponses];
 
 export type ListReceiptsData = {
     body?: never;
