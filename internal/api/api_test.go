@@ -63,11 +63,7 @@ func newServer(t *testing.T, options ...func(*Config)) *testServer {
 	for _, o := range options {
 		o(&cfg)
 	}
-	h, err := New(a, cfg, log, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	ts.Config.Handler = h
+	ts.Config.Handler = New(a, cfg, log, nil)
 	ts.Start()
 	t.Cleanup(ts.Close)
 	return &testServer{Server: ts, app: a}

@@ -9,6 +9,7 @@ package main
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -82,7 +83,7 @@ func serve() error {
 	if err := os.MkdirAll(cfg.DataDir, 0o750); err != nil {
 		return err
 	}
-	conn, err := db.Open(ctx, filepath.Join(cfg.DataDir, "spesen.db"))
+	conn, err := openDB(ctx, cfg)
 	if err != nil {
 		return err
 	}
@@ -110,10 +111,7 @@ func serve() error {
 	if err := ensureSetupToken(ctx, a, cfg, log); err != nil {
 		return err
 	}
-	handler, err := api.New(a, api.Config{BaseURL: cfg.BaseURL, SecureCookies: cfg.SecureCookies, SetupToken: cfg.SetupToken, PasswordEnabled: cfg.PasswordLogin, OIDC: cfg.OIDC, Version: version}, log, web.Handler())
-	if err != nil {
-		return err
-	}
+	handler := api.New(a, api.Config{BaseURL: cfg.BaseURL, SecureCookies: cfg.SecureCookies, SetupToken: cfg.SetupToken, PasswordEnabled: cfg.PasswordLogin, OIDC: cfg.OIDC, Version: version}, log, web.Handler())
 	var workers sync.WaitGroup
 	workers.Go(func() { a.RunReading(ctx) })
 	if cfg.Folder != nil {
@@ -140,6 +138,10 @@ func serve() error {
 		return err
 	}
 	return nil
+}
+
+func openDB(ctx context.Context, cfg *Config) (*sql.DB, error) {
+	return db.Open(ctx, filepath.Join(cfg.DataDir, "spesen.db"))
 }
 
 // openStore connects to the configured bucket; nil selects the data directory.
@@ -211,7 +213,7 @@ func importRates(args []string) error {
 		return err
 	}
 	ctx := context.Background()
-	conn, err := db.Open(ctx, filepath.Join(cfg.DataDir, "spesen.db"))
+	conn, err := openDB(ctx, cfg)
 	if err != nil {
 		return err
 	}
@@ -243,14 +245,8 @@ func backup(args []string) error {
 		return err
 	}
 	dest := args[0]
-	if _, err := os.Stat(filepath.Join(dest, "spesen.db")); err == nil {
-		return fmt.Errorf("%s already contains a backup", dest)
-	}
-	if err := os.MkdirAll(dest, 0o750); err != nil {
-		return err
-	}
 	ctx := context.Background()
-	conn, err := db.Open(ctx, filepath.Join(cfg.DataDir, "spesen.db"))
+	conn, err := openDB(ctx, cfg)
 	if err != nil {
 		return err
 	}
@@ -273,7 +269,7 @@ func verify() error {
 		return err
 	}
 	ctx := context.Background()
-	conn, err := db.Open(ctx, filepath.Join(cfg.DataDir, "spesen.db"))
+	conn, err := openDB(ctx, cfg)
 	if err != nil {
 		return err
 	}
