@@ -362,7 +362,22 @@ func (c *computer) mealRate(d Date, loc Location, tripID int64) (MealRate, bool)
 		c.issue(Issue{Severity: Blocker, RuleID: RuleRates, Code: "rate.missing", TripID: tripID, Date: d.String(), Params: map[string]string{"country": loc.Country, "city": loc.City, "year": itoa(d.Y)}})
 		return MealRate{}, false
 	}
+	if rate.Ref.Location.Country != loc.Country {
+		c.standInNotice(d, loc.Country, rate.Ref, tripID)
+	}
 	return rate, true
+}
+
+// standInNotice reports once per trip and year that another country's rate
+// applies because the annual table does not list the country (C08).
+func (c *computer) standInNotice(d Date, country string, ref RateRef, tripID int64) {
+	params := map[string]string{"country": country, "rateCountry": ref.Location.Country, "year": itoa(d.Y)}
+	if slices.ContainsFunc(c.res.Issues, func(is Issue) bool {
+		return is.Code == "rate.stand_in" && is.TripID == tripID && maps.Equal(is.Params, params)
+	}) {
+		return
+	}
+	c.issue(Issue{Severity: Notice, RuleID: RuleLocation, Code: "rate.stand_in", TripID: tripID, Date: d.String(), Params: params})
 }
 
 // dayResult renders one trip's view of a date.

@@ -25,6 +25,11 @@ export function exponentOf(currency: string) {
   return exponents[currency] ?? 2;
 }
 
+/** Country name of an ISO code in the UI language. */
+export function formatCountry(iso: string): string {
+  return new Intl.DisplayNames(intlLocale(), { type: "region" }).of(iso) ?? iso;
+}
+
 /** Formats an amount in minor units of any currency. */
 export function formatMinor(minor: number, currency: string, exponent = 2): string {
   return new Intl.NumberFormat(intlLocale(), {

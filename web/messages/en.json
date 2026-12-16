@@ -245,6 +245,7 @@
   "issue_outlay_invalid_category": "Invalid outlay category.",
   "issue_rate_mileage_missing": "No mileage rate for the vehicle.",
   "issue_rate_missing": "No {year} rate for {country} {city}.",
+  "issue_rate_stand_in": "The {year} BMF table does not list {country}. The rate for {rateCountry} applies.",
   "issue_receipt_duplicate": "The same receipt was uploaded more than once.",
   "issue_receipt_missing": "No receipt linked (consider a self-issued receipt).",
   "issue_receipt_unconfirmed": "Linked receipt is not confirmed yet.",

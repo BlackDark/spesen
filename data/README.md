@@ -38,11 +38,13 @@ Comparison tables can show countries that no longer have a rate. The [2026 compa
 
 ### Unlisted countries and territories
 
-The BMF letter and § 3 ARV say: a country without a row uses Luxembourg's rate, an unlisted overseas territory the rate of its mother country. The letter also extends the rates for the Philippines to Micronesia, and those for Trinidad and Tobago to Antigua and Barbuda, Dominica, Grenada, Guyana, St. Kitts and Nevis, St. Lucia, St. Vincent and the Grenadines, and Suriname. Spesen does not apply these rules yet ([#154](https://github.com/BlackDark/spesen/issues/154)).
+The BMF letter and § 3 ARV say: a country without a row uses Luxembourg's rate, an unlisted overseas territory the rate of its mother country. The letter also names countries that share a rate, such as Micronesia with the Philippines. `unlisted-countries.csv` lists the countries and territories that no bundled table contains and the country whose rate applies (`satz_wie_iso`). A country that only some years list, such as Libya, needs no row there: it uses Luxembourg's rate in the other years. Rule C08 in [CALCULATION_RULES.md](../docs/CALCULATION_RULES.md) describes the behavior.
+
+When a new letter lists one of these countries for the first time, move it from `unlisted-countries.csv` to `country-codes.csv`. When its introduction changes which countries share a rate, update `satz_wie_iso`.
 
 ## Validation
 
-Seeding and `import-rates` check the header, the year, that every country has an ISO code, that each country/city key is unique and that amounts are nonnegative whole EUR. An error names the row. Every stored rate keeps its source and revision; a missing year or location blocks the calculation.
+Seeding and `import-rates` check the header, the year, that every country has an ISO code, that each country/city key is unique and that amounts are nonnegative whole EUR. An error names the row. Every stored rate keeps its source and revision; a missing year blocks the calculation.
 
 Domestic and mileage rates are not in these files. They are seeded in `internal/rates` and described in [CALCULATION_RULES.md](../docs/CALCULATION_RULES.md).
 

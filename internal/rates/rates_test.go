@@ -2,12 +2,10 @@ package rates
 
 import (
 	"context"
-	"io/fs"
 	"path/filepath"
 	"strings"
 	"testing"
 
-	"github.com/blackdark/spesen/data"
 	"github.com/blackdark/spesen/internal/calc"
 	"github.com/blackdark/spesen/internal/db"
 	"github.com/blackdark/spesen/internal/money"
@@ -15,11 +13,7 @@ import (
 
 func countries(t *testing.T) map[string]string {
 	t.Helper()
-	b, err := fs.ReadFile(data.Files, "country-codes.csv")
-	if err != nil {
-		t.Fatal(err)
-	}
-	c, err := ParseCountries(strings.NewReader(string(b)))
+	c, err := readCountries()
 	if err != nil {
 		t.Fatal(err)
 	}
