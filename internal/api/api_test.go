@@ -260,6 +260,12 @@ func TestA20Ownership(t *testing.T) {
 	s.app.Cfg.Reader = stubReader{}
 	bob.do("PUT", "/api/employer", map[string]any{"name": "Bobs Firma"}, nil)
 
+	carolUser, err := s.app.ReceiptAccount(context.Background(), "carol")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.app.SetWatchedFolder(carolUser, app.WatchedFolder{Name: "Belege"})
+
 	for _, who := range []*client{bob, admin} {
 		for _, p := range []string{
 			fmt.Sprintf("/api/trips/%d", trip), fmt.Sprintf("/api/expenses/%d", expense), fmt.Sprintf("/api/receipts/%d", receipt),
@@ -270,12 +276,13 @@ func TestA20Ownership(t *testing.T) {
 				t.Errorf("GET %s: %d, want 404", p, st)
 			}
 		}
-		var trips, receipts, claims []any
+		var trips, receipts, folders, claims []any
 		who.do("GET", "/api/trips", nil, &trips)
 		who.do("GET", "/api/receipts", nil, &receipts)
+		who.do("GET", "/api/receipt-folders", nil, &folders)
 		who.do("GET", "/api/claims", nil, &claims)
-		if len(trips)+len(receipts)+len(claims) != 0 {
-			t.Errorf("lists leak: %d %d %d", len(trips), len(receipts), len(claims))
+		if len(trips)+len(receipts)+len(folders)+len(claims) != 0 {
+			t.Errorf("lists leak: %d %d %d %d", len(trips), len(receipts), len(folders), len(claims))
 		}
 		if st := who.do("DELETE", fmt.Sprintf("/api/trips/%d", trip), nil, nil); st != 404 {
 			t.Errorf("delete foreign trip: %d", st)

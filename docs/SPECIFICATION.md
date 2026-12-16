@@ -64,6 +64,10 @@ Warn about duplicate evidence, potentially ineligible invoice recipient, repeate
 
 An operator can connect an LLM provider that reads uploaded receipts ([ADR 0008](adr/0008-llm-suggests-receipt-values.md)). It is off by default and no Core function depends on it. Each new upload is read once; the user can start the reading of an older receipt and repeat a failed one. Found values fill the fields of a new expense that the user has not entered, with a request to check them and a list of uncertain fields. Reading never saves an expense, confirms a receipt or changes an original. Users see which provider and model receive their receipts. Logs name the receipt ID, provider and outcome, never receipt content.
 
+## Folder import
+
+An operator can name one WebDAV folder whose receipt files are imported into the inbox of one account. It is off by default. Imported files pass the same checks as uploads and wait for the user's confirmation. Each file is moved to a subfolder for processed or failed files, never deleted. Only that account's user sees the folder's state and the rejected files. The folder and its credentials are part of the server configuration, so the database holds no passwords of other services. Folders for several users are an extension ([#149](https://github.com/BlackDark/spesen/issues/149)).
+
 ## Extensions and out of scope
 
 Extensions are tracked as GitHub issues: mail import, built only on request ([#93](https://github.com/BlackDark/spesen/issues/93)), deferred owner decisions ([#94](https://github.com/BlackDark/spesen/issues/94), [#95](https://github.com/BlackDark/spesen/issues/95)) and the remaining backlog ([#96](https://github.com/BlackDark/spesen/issues/96)). They are not part of Core acceptance; each must preserve ownership, immutable evidence and snapshot behavior.

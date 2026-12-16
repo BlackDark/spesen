@@ -18,6 +18,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"strconv"
+	"sync"
 	"syscall"
 	"time"
 
@@ -26,6 +27,7 @@ import (
 	"github.com/blackdark/spesen/internal/db"
 	"github.com/blackdark/spesen/internal/export"
 	"github.com/blackdark/spesen/internal/extract"
+	"github.com/blackdark/spesen/internal/folderimport"
 	"github.com/blackdark/spesen/internal/rates"
 	"github.com/blackdark/spesen/internal/storage"
 	"github.com/blackdark/spesen/web"
@@ -112,14 +114,19 @@ func serve() error {
 	if err != nil {
 		return err
 	}
-	reading := make(chan struct{})
-	go func() {
-		defer close(reading)
-		a.RunReading(ctx)
-	}()
+	var workers sync.WaitGroup
+	workers.Go(func() { a.RunReading(ctx) })
+	if cfg.Folder != nil {
+		cfg.Folder.MaxBytes = cfg.MaxUploadBytes
+		watcher, err := folderimport.New(*cfg.Folder, a, log)
+		if err != nil {
+			return err
+		}
+		workers.Go(func() { watcher.Run(ctx) })
+	}
 	defer func() {
 		stop()
-		<-reading
+		workers.Wait()
 	}()
 	srv := &http.Server{Addr: cfg.Listen, Handler: handler, ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 2 * time.Minute, WriteTimeout: 5 * time.Minute, IdleTimeout: 2 * time.Minute}
 	go func() {
@@ -128,7 +135,7 @@ func serve() error {
 		defer cancel()
 		_ = srv.Shutdown(shutdown)
 	}()
-	log.Info("listening", "addr", cfg.Listen, "version", version, "password", cfg.PasswordLogin, "oidc", cfg.OIDC != nil, "s3", cfg.S3 != nil, "reader", readerLabel(reader))
+	log.Info("listening", "addr", cfg.Listen, "version", version, "password", cfg.PasswordLogin, "oidc", cfg.OIDC != nil, "s3", cfg.S3 != nil, "reader", readerLabel(reader), "folder", cfg.Folder != nil)
 	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}

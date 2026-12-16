@@ -177,6 +177,12 @@ export const zEmployerOut = z.object({
     employer: zEmployer.optional()
 });
 
+export const zError = z.object({
+    code: z.string(),
+    message: z.string(),
+    params: z.record(z.string(), z.string()).optional()
+});
+
 export const zErrorDetail = z.object({
     location: z.string().optional(),
     message: z.string().optional(),
@@ -347,6 +353,12 @@ export const zReceiptRef = z.object({
     name: z.string(),
     number: z.string(),
     status: z.string()
+});
+
+export const zRejectedFile = z.object({
+    at: z.iso.datetime(),
+    filename: z.string(),
+    reason: zError
 });
 
 export const zSelfIssued = z.object({
@@ -724,6 +736,13 @@ export const zTripDetail = z.object({
     trip: zTrip
 });
 
+export const zWatchedFolder = z.object({
+    error: z.string().optional(),
+    lastRun: z.iso.datetime(),
+    name: z.string(),
+    rejected: z.array(zRejectedFile)
+});
+
 export const zListRatesQuery = z.object({
     year: z.coerce.bigint().gte(BigInt(2000)).lte(BigInt(2100)).optional()
 });
@@ -1010,6 +1029,11 @@ export const zChangePasswordResponse = z.void();
  * OK
  */
 export const zListOutlaysResponse = z.array(zOutlayListItem);
+
+/**
+ * OK
+ */
+export const zListReceiptFoldersResponse = z.array(zWatchedFolder);
 
 export const zListReceiptsQuery = z.object({
     status: z.enum([

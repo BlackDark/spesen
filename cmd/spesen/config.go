@@ -10,9 +10,11 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/blackdark/spesen/internal/api"
 	"github.com/blackdark/spesen/internal/extract"
+	"github.com/blackdark/spesen/internal/folderimport"
 	"github.com/blackdark/spesen/internal/storage"
 )
 
@@ -27,7 +29,8 @@ type Config struct {
 	PasswordLogin  bool
 	OIDC           *api.OIDCConfig
 	S3             *storage.S3Config
-	Extract        *extract.Config // nil turns receipt reading off
+	Extract        *extract.Config      // nil turns receipt reading off
+	Folder         *folderimport.Config // nil turns the folder import off
 	Typst          string
 	MaxUploadBytes int64
 	MaxPixels      int64
@@ -104,6 +107,9 @@ func LoadConfig() (*Config, error) {
 		errs = append(errs, err)
 	}
 	if c.Extract, err = extractConfig(); err != nil {
+		errs = append(errs, err)
+	}
+	if c.Folder, err = folderConfig(); err != nil {
 		errs = append(errs, err)
 	}
 	if !c.PasswordLogin && c.OIDC == nil {
@@ -187,6 +193,33 @@ func extractConfig() (*extract.Config, error) {
 		if u, err := url.Parse(c.BaseURL); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
 			errs = append(errs, errors.New("SPESEN_EXTRACT_BASE_URL must be an absolute http(s) URL"))
 		}
+	}
+	return &c, errors.Join(errs...)
+}
+
+// folderConfig returns nil when no folder is watched.
+func folderConfig() (*folderimport.Config, error) {
+	password, err := secret("SPESEN_WEBDAV_PASSWORD")
+	if err != nil {
+		return nil, err
+	}
+	c := folderimport.Config{URL: env("SPESEN_WEBDAV_URL", ""), Username: env("SPESEN_WEBDAV_USERNAME", ""), Password: password, Account: env("SPESEN_WEBDAV_ACCOUNT", "")}
+	if c == (folderimport.Config{}) {
+		return nil, nil
+	}
+	var errs []error
+	u, err := url.Parse(c.URL)
+	switch {
+	case err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "":
+		errs = append(errs, errors.New("SPESEN_WEBDAV_URL must be an absolute http(s) URL"))
+	case u.User != nil:
+		errs = append(errs, errors.New("SPESEN_WEBDAV_URL must not contain credentials; use SPESEN_WEBDAV_USERNAME and SPESEN_WEBDAV_PASSWORD"))
+	}
+	if c.Account == "" {
+		errs = append(errs, errors.New("SPESEN_WEBDAV_ACCOUNT is required: the username or OIDC subject that receives the receipts"))
+	}
+	if c.Interval, err = time.ParseDuration(env("SPESEN_WEBDAV_INTERVAL", "5m")); err != nil || c.Interval < 10*time.Second {
+		errs = append(errs, errors.New("SPESEN_WEBDAV_INTERVAL must be a duration of at least 10s, e.g. 5m"))
 	}
 	return &c, errors.Join(errs...)
 }

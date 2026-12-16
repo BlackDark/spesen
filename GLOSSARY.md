@@ -154,6 +154,10 @@ _Avoid_: Invoice, voucher
 Receipts captured but not yet assigned to expenses.
 _German_: Belegeingang
 
+**Watched folder**:
+A WebDAV folder whose files are imported into one account's receipt inbox.
+_German_: Überwachter Ordner
+
 **Receipt number**:
 The permanent human-readable reference given to a receipt when it is confirmed.
 _German_: Belegnummer

@@ -58,6 +58,13 @@ export function formatLocalDateTime(local: string): string {
   return `${formatDate(local)}, ${local.slice(11, 16)}`;
 }
 
+/** UTC timestamp → date and time in the user's time zone. */
+export function formatTimestamp(iso: string): string {
+  return new Intl.DateTimeFormat(intlLocale(), { dateStyle: "medium", timeStyle: "short" }).format(
+    new Date(iso),
+  );
+}
+
 export function formatRange(a: string, b: string): string {
   return a.slice(0, 10) === b.slice(0, 10) ? formatDate(a) : `${formatDate(a)} – ${formatDate(b)}`;
 }

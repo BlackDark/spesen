@@ -21,6 +21,7 @@ import {
 import type { Receipt } from "@/api/gen/types.gen";
 import { PageHeader } from "@/components/common";
 import { ReceiptCapture, ReceiptFilePicker, useUploadReceipts } from "@/components/receipt-capture";
+import { ReceiptFolders } from "@/components/receipt-folders";
 import { ReceiptReading } from "@/components/receipt-reading";
 import { SelfIssuedDialog } from "@/components/self-issued";
 import { Badge } from "@/components/ui/badge";
@@ -96,6 +97,7 @@ function Receipts() {
           {m.reading_notice({ reader: session.receiptReader })}
         </p>
       ) : null}
+      <ReceiptFolders />
       {isLoading ? (
         <Skeleton className="h-60" />
       ) : (

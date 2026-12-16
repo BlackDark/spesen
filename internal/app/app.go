@@ -73,6 +73,9 @@ type App struct {
 	previewSlots chan struct{}
 	readingWake  chan struct{}
 
+	foldersMu sync.RWMutex
+	folders   map[int64]WatchedFolder // by user ID
+
 	ratesMu sync.RWMutex
 	rates   *rates.Table
 	now     func() time.Time
@@ -87,7 +90,7 @@ func New(ctx context.Context, db *sql.DB, cfg Config, log *slog.Logger) (*App, e
 	if err != nil {
 		return nil, err
 	}
-	a := &App{DB: db, Cfg: cfg, Log: log, Files: files, now: time.Now, previewSlots: make(chan struct{}, 2), readingWake: make(chan struct{}, 1), Typst: &export.Typst{Bin: cfg.Typst, FontDir: cfg.FontDir}}
+	a := &App{DB: db, Cfg: cfg, Log: log, Files: files, now: time.Now, previewSlots: make(chan struct{}, 2), readingWake: make(chan struct{}, 1), folders: map[int64]WatchedFolder{}, Typst: &export.Typst{Bin: cfg.Typst, FontDir: cfg.FontDir}}
 	if err := a.ReloadRates(ctx); err != nil {
 		return nil, err
 	}
