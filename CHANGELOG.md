@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.8.1](https://github.com/BlackDark/spesen/compare/v0.8.0...v0.8.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* **web:** show the whole claims label in the phone navigation ([#168](https://github.com/BlackDark/spesen/issues/168)) ([c37b581](https://github.com/BlackDark/spesen/commit/c37b5811defae22a93fc4adb9a33ee584bb8b3c6))
+
+
+### Refactoring
+
+* **web:** move the remaining elements to shadcn ([#166](https://github.com/BlackDark/spesen/issues/166)) ([b9a343f](https://github.com/BlackDark/spesen/commit/b9a343ff10b9f3bf9bcb49adedd64750d7c4c7d3))
+
 ## [0.8.0](https://github.com/BlackDark/spesen/compare/v0.7.1...v0.8.0) (2026-12-16)
 
 
