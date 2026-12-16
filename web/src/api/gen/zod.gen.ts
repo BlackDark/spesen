@@ -301,6 +301,7 @@ export const zRateOverride = z.object({
 
 export const zRateRef = z.object({
     location: zLocation,
+    provisional: z.boolean().optional(),
     revision: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
     source: z.string(),
     table: z.string(),

@@ -15,7 +15,7 @@ One small container, SQLite, no cloud, login with password or Pocket ID.
 
 Spreadsheets and paper forms get the per-diem rules wrong (8-hour threshold, arrival days, provided breakfast, foreign rates) and lose receipts.
 
-- **Correct allowances**: German meal allowances incl. meal deductions, foreign rates 2024–2026, lodging actual cost vs. allowance, mileage; every line shows its rule ID and rate source.
+- **Correct allowances**: German meal allowances incl. meal deductions, foreign rates 2024–2027 (2027 provisional), lodging actual cost vs. allowance, mileage; every line shows its rule ID and rate source.
 - **Receipts that stay original**: photo or PDF upload, visual check, permanent receipt numbers, SHA-256 checksums, duplicate detection.
 - **One readable PDF**: summary, per-day calculation and all receipt pages in one document, plus a ZIP with originals, CSV and JSON for the employer.
 - **Corrections without losing history**: submitted claims are frozen; unlocking with a reason creates a new version, the old PDF stays byte-identical.

@@ -22,7 +22,7 @@ func countries(t *testing.T) map[string]string {
 
 func TestBundledDatasetsValidate(t *testing.T) {
 	c := countries(t)
-	want := map[int]int{2024: 223, 2025: 224, 2026: 214}
+	want := map[int]int{2024: 223, 2025: 224, 2026: 214, 2027: 209}
 	for year, n := range want {
 		rows, err := readForeign(year, c)
 		if err != nil {
@@ -82,7 +82,7 @@ func TestA28SeedAddsMissingYearsAndKeepsImports(t *testing.T) {
 		year    int
 		country string
 		full    money.Cents
-	}{{2027, "DE", 2800}, {2026, "DE", 2800}, {2026, "FR", 9900}} {
+	}{{2027, "DE", 2800}, {2026, "DE", 2800}, {2026, "FR", 9900}, {2027, "FR", 6600}} {
 		got, err := table.Meal(want.year, calc.Location{Country: want.country})
 		if err != nil {
 			t.Fatal(err)
@@ -91,7 +91,45 @@ func TestA28SeedAddsMissingYearsAndKeepsImports(t *testing.T) {
 			t.Errorf("%s %d: full day %d, want %d", want.country, want.year, got.Full, want.full)
 		}
 	}
-	if _, err := table.Meal(2027, calc.Location{Country: "FR"}); err == nil {
-		t.Error("FR 2027: foreign rates without an official letter must stay missing")
+}
+
+func TestA36ProvisionalRates(t *testing.T) {
+	ctx := context.Background()
+	conn, err := db.Open(ctx, filepath.Join(t.TempDir(), "spesen.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	if err := Seed(ctx, conn); err != nil {
+		t.Fatal(err)
+	}
+	provisional := func(year int, country string) bool {
+		t.Helper()
+		table, err := Load(ctx, conn)
+		if err != nil {
+			t.Fatal(err)
+		}
+		m, err := table.Meal(year, calc.Location{Country: country})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return m.Ref.Provisional
+	}
+	for _, c := range []struct {
+		year    int
+		country string
+		want    bool
+	}{{2027, "FR", true}, {2027, "IQ", true}, {2027, "DE", false}, {2026, "FR", false}} {
+		if got := provisional(c.year, c.country); got != c.want {
+			t.Errorf("%s %d: provisional %v, want %v", c.country, c.year, got, c.want)
+		}
+	}
+
+	official := strings.Join(foreignHeader, ",") + "\n2027,Frankreich,,66,44,214\n"
+	if _, err := Import(ctx, conn, 2027, strings.NewReader(official), "BMF-Schreiben Reisekosten 2027"); err != nil {
+		t.Fatal(err)
+	}
+	if provisional(2027, "FR") {
+		t.Error("imported official rates must not stay provisional")
 	}
 }

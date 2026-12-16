@@ -518,6 +518,7 @@ export type RateOverride = {
 
 export type RateRef = {
     location: Location;
+    provisional?: boolean;
     revision: number;
     source: string;
     table: string;

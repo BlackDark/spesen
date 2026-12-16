@@ -64,7 +64,7 @@ func TestA35StandInRates(t *testing.T) {
 	for _, missing := range []struct {
 		year    int
 		country string
-	}{{2027, "IQ"}, {2023, "DE"}, {2026, "ZZ"}} {
+	}{{2028, "IQ"}, {2023, "DE"}, {2026, "ZZ"}} {
 		if _, err := table.Meal(missing.year, calc.Location{Country: missing.country}); err == nil {
 			t.Errorf("%s %d: must stay missing", missing.country, missing.year)
 		}
@@ -79,8 +79,8 @@ func TestA35LocationsOfferUnlistedCountries(t *testing.T) {
 			t.Errorf("2026 lacks %+v", want)
 		}
 	}
-	if got := table.Locations(2027); len(got) != 1 || got[0].Country != "DE" {
-		t.Errorf("2027 without foreign rates offers %v", got)
+	if got := table.Locations(2028); len(got) != 0 {
+		t.Errorf("2028 without rates offers %v", got)
 	}
 }
 

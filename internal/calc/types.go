@@ -29,6 +29,8 @@ type RateRef struct {
 	Location Location `json:"location"`
 	Source   string   `json:"source"`
 	Revision int      `json:"revision"`
+	// Provisional marks a rate that the official letter can still change.
+	Provisional bool `json:"provisional,omitempty"`
 }
 
 // MealRate holds the annual meal and lodging allowances for a location.

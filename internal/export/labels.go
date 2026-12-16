@@ -94,6 +94,7 @@ var issueCodesDE = map[string]string{
 	"itinerary.day_type_ignored":      "Bestätigte Tagesart an einem gewöhnlichen Reisetag; sie wurde nicht angewendet.",
 	"meal.three_month_limit":          "Mehr als drei Monate an derselben Tätigkeitsstätte ohne vierwöchige Unterbrechung – mögliche Dreimonatsfrist.",
 	"meal.three_month_assessed":       "Dreimonatsfrist geprüft; nach Beurteilung der Person nicht anwendbar (Begründung bei der Reise).",
+	"rate.provisional":                "Die Auslandssätze dieses Jahres sind vorläufig berechnet; das BMF-Schreiben lag noch nicht vor.",
 	"rate.stand_in":                   "Das Land steht nicht in der BMF-Tabelle; es gilt der Satz eines anderen Landes (siehe Quellen).",
 	"meal.provided_without_allowance": "Gestellte Mahlzeit an einem Tag ohne Verpflegungspauschale (lohnsteuerliche Prüfung durch Arbeitgeber).",
 }
@@ -112,6 +113,7 @@ var issueCodesEN = map[string]string{
 	"itinerary.day_type_ignored":      "Confirmed day type on an ordinary travel day; it was not applied.",
 	"meal.three_month_limit":          "More than three months at the same work location without a four-week interruption – the three-month limit may apply.",
 	"meal.three_month_assessed":       "Three-month limit reviewed; not applicable in the employee's assessment (reason shown with the trip).",
+	"rate.provisional":                "The foreign rates for this year are provisional; the official BMF letter was not available yet.",
 	"rate.stand_in":                   "The BMF table does not list this country; another country's rate applies (see sources).",
 	"meal.provided_without_allowance": "Provided meal on a day without meal allowance (payroll review by employer).",
 }

@@ -245,6 +245,7 @@
   "issue_outlay_invalid_category": "Invalid outlay category.",
   "issue_rate_mileage_missing": "No mileage rate for the vehicle.",
   "issue_rate_missing": "No {year} rate for {country} {city}.",
+  "issue_rate_provisional": "The foreign rates for {year} are provisional because the official BMF letter is not out yet. If you can, submit this trip afterwards: submitted claims keep the provisional rates.",
   "issue_rate_stand_in": "The {year} BMF table does not list {country}. The rate for {rateCountry} applies.",
   "issue_receipt_duplicate": "The same receipt was uploaded more than once.",
   "issue_receipt_missing": "No receipt linked (consider a self-issued receipt).",
