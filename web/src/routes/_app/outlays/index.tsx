@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { LockIcon, PlusIcon, ReceiptIcon, Trash2Icon, WalletIcon } from "lucide-react";
 import { useState } from "react";
@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { EmptyState, Skeleton } from "@/components/ui/misc";
+import { invalidate } from "@/lib/api";
 import { formatDate, formatMinor } from "@/lib/format";
 import { m } from "@/paraglide/messages";
 
@@ -30,7 +31,6 @@ export const Route = createFileRoute("/_app/outlays/")({
 function Outlays() {
   const search = Route.useSearch();
   const navigate = useNavigate();
-  const qc = useQueryClient();
   const { data, isLoading } = useQuery(listOutlaysOptions());
   const [editing, setEditing] = useState<OutlayListItem | "new" | null>(search.new ? "new" : null);
   const close = () => {
@@ -38,9 +38,7 @@ function Outlays() {
     if (search.new) navigate({ to: "/outlays", search: {}, replace: true });
   };
   const refresh = () => {
-    qc.invalidateQueries({ queryKey: [{ _id: "listOutlays" }] });
-    qc.invalidateQueries({ queryKey: [{ _id: "listReceipts" }] });
-    qc.invalidateQueries({ queryKey: [{ _id: "getDashboard" }] });
+    invalidate("listOutlays", "listReceipts", "getDashboard");
   };
   const done = () => {
     refresh();

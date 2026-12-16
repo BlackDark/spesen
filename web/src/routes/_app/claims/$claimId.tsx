@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
   ArrowLeftIcon,
@@ -34,7 +34,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Checkbox, Field, Input, Textarea } from "@/components/ui/input";
 import { Alert, Skeleton } from "@/components/ui/misc";
-import { errorText } from "@/lib/api";
+import { errorText, invalidate } from "@/lib/api";
 import { formatDate, formatRange, todayISO } from "@/lib/format";
 import { m } from "@/paraglide/messages";
 
@@ -43,17 +43,11 @@ export const Route = createFileRoute("/_app/claims/$claimId")({ component: Claim
 function ClaimPage() {
   const { claimId } = Route.useParams();
   const id = Number(claimId);
-  const qc = useQueryClient();
   const navigate = useNavigate();
   const query = getClaimOptions({ path: { id } });
   const { data: p, isLoading, error } = useQuery(query);
   const refresh = () => {
-    qc.invalidateQueries({ queryKey: query.queryKey });
-    qc.invalidateQueries({ queryKey: [{ _id: "listClaims" }] });
-    qc.invalidateQueries({ queryKey: [{ _id: "listTrips" }] });
-    qc.invalidateQueries({ queryKey: [{ _id: "listOutlays" }] });
-    qc.invalidateQueries({ queryKey: [{ _id: "listAdvances" }] });
-    qc.invalidateQueries({ queryKey: [{ _id: "getDashboard" }] });
+    invalidate("getClaim", "listClaims", "listTrips", "listOutlays", "listAdvances", "getDashboard");
   };
   const item = useMutation({ ...setClaimItemMutation(), onSuccess: refresh });
   const del = useMutation({

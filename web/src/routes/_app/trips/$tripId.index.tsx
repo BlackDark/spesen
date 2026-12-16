@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
   ArrowLeftIcon,
@@ -29,6 +29,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
 import { Alert, Skeleton } from "@/components/ui/misc";
+import { invalidate } from "@/lib/api";
 import { datesBetween, formatCents, formatLocalDateTime, formatMinor, formatWeekday } from "@/lib/format";
 import { m } from "@/paraglide/messages";
 
@@ -46,14 +47,13 @@ const dayTypeLabel = (t: string) =>
 function TripPage() {
   const { tripId } = Route.useParams();
   const id = Number(tripId);
-  const qc = useQueryClient();
   const navigate = useNavigate();
   const query = getTripOptions({ path: { id } });
   const { data, isLoading, error } = useQuery(query);
   const del = useMutation({
     ...deleteTripMutation(),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: [{ _id: "listTrips" }] });
+      invalidate("listTrips");
       toast.success(m.trip_deleted());
       navigate({ to: "/trips" });
     },
@@ -296,13 +296,10 @@ function MealsCard({ days, total }: { days: Day[]; total: number }) {
 
 function ExpensesCard({ data }: { data: TripDetail }) {
   const { trip, result } = data;
-  const qc = useQueryClient();
   const [editing, setEditing] = useState<Expense | "new" | null>(null);
   const nights = datesBetween(trip.startDate, trip.endDate).slice(0, -1);
   const refresh = () => {
-    qc.invalidateQueries({ queryKey: getTripOptions({ path: { id: trip.id } }).queryKey });
-    qc.invalidateQueries({ queryKey: [{ _id: "listTrips" }] });
-    qc.invalidateQueries({ queryKey: [{ _id: "listReceipts" }] });
+    invalidate("getTrip", "listTrips", "listReceipts");
   };
   const create = useMutation({
     ...createExpenseMutation(),

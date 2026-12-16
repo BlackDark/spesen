@@ -1,10 +1,11 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { Loader2Icon, SparklesIcon } from "lucide-react";
 import { readReceiptMutation } from "@/api/gen/@tanstack/react-query.gen";
 import type { Receipt, Suggestion } from "@/api/gen/types.gen";
 import { costTypeLabel } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { Alert } from "@/components/ui/misc";
+import { invalidate } from "@/lib/api";
 import { exponentOf, formatDate, formatMinor } from "@/lib/format";
 import { useSession } from "@/lib/session";
 import { m } from "@/paraglide/messages";
@@ -51,10 +52,9 @@ export function FilledFromReceipt({ suggestion }: { suggestion: Suggestion }) {
 /** State and result of the automatic reading, with a way to start it. */
 export function ReceiptReading({ receipt }: { receipt: Receipt }) {
   const { data: session } = useSession();
-  const qc = useQueryClient();
   const read = useMutation({
     ...readReceiptMutation(),
-    onSettled: () => qc.invalidateQueries({ queryKey: [{ _id: "listReceipts" }] }),
+    onSettled: () => invalidate("listReceipts"),
   });
   const { reading, suggestion: s } = receipt;
   if (reading === "pending") return <ReadingPending />;

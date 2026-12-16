@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ChevronRightIcon, FileTextIcon, PiggyBankIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
@@ -18,6 +18,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Field, Input } from "@/components/ui/input";
 import { EmptyState, Skeleton } from "@/components/ui/misc";
+import { invalidate } from "@/lib/api";
 import { formatDate, parseAmount, quarterOf, todayISO } from "@/lib/format";
 import { m } from "@/paraglide/messages";
 
@@ -81,7 +82,6 @@ function Claims() {
 }
 
 function NewClaimDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
-  const qc = useQueryClient();
   const navigate = useNavigate();
   const today = todayISO();
   const [period, setPeriod] = useState(() => quarterOf(today));
@@ -89,7 +89,7 @@ function NewClaimDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
   const create = useMutation({
     ...createClaimMutation(),
     onSuccess: (c) => {
-      qc.invalidateQueries({ queryKey: [{ _id: "listClaims" }] });
+      invalidate("listClaims");
       onOpenChange(false);
       navigate({ to: "/claims/$claimId", params: { claimId: String(c.id) } });
     },
@@ -143,11 +143,10 @@ function NewClaimDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
 }
 
 function Advances() {
-  const qc = useQueryClient();
   const { data = [] } = useQuery(listAdvancesOptions());
   const [open, setOpen] = useState(false);
   const [f, setF] = useState({ date: todayISO(), amount: "", note: "" });
-  const refresh = () => qc.invalidateQueries({ queryKey: [{ _id: "listAdvances" }] });
+  const refresh = () => invalidate("listAdvances");
   const create = useMutation({
     ...createAdvanceMutation(),
     onSuccess: () => {

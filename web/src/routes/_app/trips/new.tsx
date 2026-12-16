@@ -1,21 +1,21 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeftIcon } from "lucide-react";
 import { toast } from "sonner";
 import { createTripMutation } from "@/api/gen/@tanstack/react-query.gen";
 import { PageHeader } from "@/components/common";
 import { TripForm } from "@/components/trip-form";
+import { invalidate } from "@/lib/api";
 import { m } from "@/paraglide/messages";
 
 export const Route = createFileRoute("/_app/trips/new")({ component: NewTrip });
 
 function NewTrip() {
-  const qc = useQueryClient();
   const navigate = useNavigate();
   const create = useMutation({
     ...createTripMutation(),
     onSuccess: (d) => {
-      qc.invalidateQueries({ queryKey: [{ _id: "listTrips" }] });
+      invalidate("listTrips");
       toast.success(m.trip_saved());
       navigate({ to: "/trips/$tripId", params: { tripId: String(d.trip.id) } });
     },

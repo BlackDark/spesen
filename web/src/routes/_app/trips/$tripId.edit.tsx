@@ -6,6 +6,7 @@ import { getTripOptions, updateTripMutation } from "@/api/gen/@tanstack/react-qu
 import { PageHeader } from "@/components/common";
 import { TripForm } from "@/components/trip-form";
 import { Skeleton } from "@/components/ui/misc";
+import { invalidate } from "@/lib/api";
 import { m } from "@/paraglide/messages";
 
 export const Route = createFileRoute("/_app/trips/$tripId/edit")({ component: EditTrip });
@@ -20,7 +21,7 @@ function EditTrip() {
     ...updateTripMutation(),
     onSuccess: (d) => {
       qc.setQueryData(getTripOptions({ path: { id } }).queryKey, d);
-      qc.invalidateQueries({ queryKey: [{ _id: "listTrips" }] });
+      invalidate("listTrips");
       toast.success(m.trip_saved());
       navigate({ to: "/trips/$tripId", params: { tripId } });
     },

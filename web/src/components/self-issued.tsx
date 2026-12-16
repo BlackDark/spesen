@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { FilePenIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -6,6 +6,7 @@ import { createSelfIssuedMutation } from "@/api/gen/@tanstack/react-query.gen";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Field, Input, Textarea } from "@/components/ui/input";
+import { invalidate } from "@/lib/api";
 import { parseAmount, todayISO } from "@/lib/format";
 import { useUser } from "@/lib/session";
 import { m } from "@/paraglide/messages";
@@ -13,13 +14,12 @@ import { m } from "@/paraglide/messages";
 /** Eigenbeleg: a self-issued receipt when the original is missing (P11). */
 export function SelfIssuedDialog({ onCreated }: { onCreated?: (id: number) => void }) {
   const user = useUser();
-  const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [f, setF] = useState({ date: todayISO(), amount: "", payee: "", purpose: "", reason: "" });
   const create = useMutation({
     ...createSelfIssuedMutation(),
     onSuccess: (r) => {
-      qc.invalidateQueries({ queryKey: [{ _id: "listReceipts" }] });
+      invalidate("listReceipts");
       toast.success(m.self_issued_created({ number: r.number }));
       setOpen(false);
       onCreated?.(r.id);

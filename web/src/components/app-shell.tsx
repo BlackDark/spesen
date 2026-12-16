@@ -2,7 +2,6 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, Outlet, useNavigate } from "@tanstack/react-router";
 import {
   ArrowUpRightIcon,
-  CameraIcon,
   FileTextIcon,
   HomeIcon,
   LogOutIcon,
@@ -213,5 +212,3 @@ export function Logo() {
     </span>
   );
 }
-
-export { CameraIcon };
