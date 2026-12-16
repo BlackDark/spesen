@@ -60,6 +60,8 @@ Block submission for invalid trip chronology, invalid ownership, inconsistent mo
 
 Warn about duplicate evidence, potentially ineligible invoice recipient, repeated attendance at a work location, provided meals without an allowance, unusually expensive meals, fuel plus private mileage and expenses outside the travel period. Acknowledgements are tied to the current input revision and stored in the submitted snapshot. Warnings do not certify tax eligibility.
 
+Badges that flag an item explain the reason on hover. The opened trip, expense, outlay or claim lists its blockers and warnings as text, so the reason is also available by keyboard and touch. Lists that cover several items name the affected one.
+
 ## Settings
 
 Settings are divided into profile (with the employer), security (with the audit trail), integrations and imports. Each section has its own address. Integrations shows every user whether receipt reading and the import of a folder into their account are set up, with the provider and model or the folder's state. Both are configured on the server, not in the interface.

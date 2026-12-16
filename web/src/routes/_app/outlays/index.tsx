@@ -4,11 +4,14 @@ import { LockIcon, PlusIcon, ReceiptIcon, WalletIcon } from "lucide-react";
 import { useState } from "react";
 import { listOutlaysOptions } from "@/api/gen/@tanstack/react-query.gen";
 import type { OutlayListItem } from "@/api/gen/types.gen";
-import { costTypeLabel, IssueCounts, Money, PageHeader } from "@/components/common";
+import { costTypeLabel, Money, PageHeader } from "@/components/common";
 import { ExpenseDialog } from "@/components/expense-dialog";
+import { Hint } from "@/components/hint";
+import { IssueCounts } from "@/components/issues";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Item } from "@/components/ui/item";
 import { EmptyState, Skeleton } from "@/components/ui/misc";
 import { formatDate, formatMinor } from "@/lib/format";
 import { m } from "@/paraglide/messages";
@@ -45,12 +48,10 @@ function Outlays() {
       ) : (
         <Card className="divide-y overflow-hidden">
           {data.map((o) => (
-            <button
+            <Item
               key={o.id}
-              type="button"
-              onClick={() => setEditing(o)}
-              disabled={o.locked}
-              className="flex w-full items-center gap-3 px-4 py-3.5 text-left hover:bg-accent/60 disabled:hover:bg-transparent sm:px-5"
+              render={o.locked ? undefined : <button type="button" onClick={() => setEditing(o)} />}
+              className="flex-nowrap gap-3 rounded-none px-4 py-3.5 text-left sm:px-5 [button]:hover:bg-accent/60"
             >
               <div className="grid min-w-0 flex-1 gap-1">
                 <span className="truncate font-medium">{o.description || o.supplier}</span>
@@ -58,10 +59,12 @@ function Outlays() {
                   {formatDate(o.date)} · {costTypeLabel(o.costType)}
                   {o.supplier && o.description ? ` · ${o.supplier}` : ""}
                   {o.locked ? (
-                    <Badge variant="outline">
-                      <LockIcon className="size-3" />
-                      {m.locked()}
-                    </Badge>
+                    <Hint text={m.trip_locked_text()}>
+                      <Badge variant="outline">
+                        <LockIcon className="size-3" />
+                        {m.locked()}
+                      </Badge>
+                    </Hint>
                   ) : o.claimId ? (
                     <Badge variant="outline">{m.in_claim()}</Badge>
                   ) : (
@@ -73,10 +76,7 @@ function Outlays() {
                       {o.receipts.map((r) => r.number || m.receipt_unconfirmed()).join(", ")}
                     </Badge>
                   ) : null}
-                  <IssueCounts
-                    blockers={o.issues.filter((i) => i.severity === "blocker").length}
-                    warnings={o.issues.filter((i) => i.severity === "warning").length}
-                  />
+                  <IssueCounts issues={o.issues} />
                 </span>
               </div>
               <div className="grid text-right">
@@ -87,12 +87,13 @@ function Outlays() {
                   </span>
                 ) : null}
               </div>
-            </button>
+            </Item>
           ))}
         </Card>
       )}
       <ExpenseDialog
         editing={editing}
+        issues={editing && editing !== "new" ? data?.find((o) => o.id === editing.id)?.issues : undefined}
         onClose={close}
         titles={{ create: m.new_outlay(), edit: m.edit_outlay() }}
         description={m.outlay_dialog_hint()}

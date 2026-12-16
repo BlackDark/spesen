@@ -38,7 +38,7 @@ async function addHotel(page: Page, n: number, { night, payer, amount, breakfast
   if (Number(amount) > 250) await dialog.getByLabel("Rechnungsempfänger").selectOption("employer");
   if (breakfast) await dialog.getByLabel("Frühstück im Preis enthalten", { exact: true }).check();
   await dialog.getByRole("button", { name: "Speichern" }).click();
-  await expect(page.getByText(`Hotel ${night}`)).toBeVisible();
+  await expect(page.getByRole("button", { name: `Hotel ${night}` })).toBeVisible();
 }
 
 /** A29: company-paid, actual-cost and allowance nights on one foreign trip pay out 510.00. */

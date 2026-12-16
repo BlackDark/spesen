@@ -2,7 +2,9 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronRightIcon, LockIcon, MapIcon, PlusIcon } from "lucide-react";
 import { listTripsOptions } from "@/api/gen/@tanstack/react-query.gen";
-import { IssueCounts, Money, PageHeader } from "@/components/common";
+import { Money, PageHeader } from "@/components/common";
+import { Hint } from "@/components/hint";
+import { IssueCounts } from "@/components/issues";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -45,15 +47,19 @@ function Trips() {
                 </div>
                 <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                   <span>{formatRange(t.start, t.end)}</span>
-                  {t.claimLabel ? (
-                    <Badge variant="outline">
-                      {t.locked ? <LockIcon className="size-3" /> : null}
-                      {t.claimLabel}
-                    </Badge>
+                  {t.locked ? (
+                    <Hint text={m.trip_locked_text()}>
+                      <Badge variant="outline">
+                        <LockIcon className="size-3" />
+                        {t.claimLabel}
+                      </Badge>
+                    </Hint>
+                  ) : t.claimLabel ? (
+                    <Badge variant="outline">{t.claimLabel}</Badge>
                   ) : (
                     <Badge variant="default">{m.not_claimed()}</Badge>
                   )}
-                  <IssueCounts blockers={t.blockers} warnings={t.warnings} />
+                  <IssueCounts issues={t.issues} />
                 </div>
               </div>
               <Money cents={t.total} strong />

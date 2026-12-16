@@ -781,7 +781,6 @@ export type TripInput = {
 };
 
 export type TripListItem = {
-    blockers: number;
     claimId: number | null;
     claimLabel?: string;
     /**
@@ -798,6 +797,7 @@ export type TripListItem = {
     endDate: string;
     endTz: string;
     id: number;
+    issues: Array<Issue>;
     journeys?: Array<JourneyDto>;
     locked: boolean;
     nights?: Array<NightDto>;
@@ -820,7 +820,6 @@ export type TripListItem = {
      * required for updates (optimistic concurrency)
      */
     version?: number;
-    warnings: number;
     /**
      * place of work; equal names count as the same place for the three-month limit (C11)
      */

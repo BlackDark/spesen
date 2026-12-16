@@ -2600,10 +2600,6 @@
       "TripListItem": {
         "additionalProperties": false,
         "properties": {
-          "blockers": {
-            "format": "int64",
-            "type": "integer"
-          },
           "claimId": {
             "format": "int64",
             "type": [
@@ -2645,6 +2641,12 @@
           "id": {
             "format": "int64",
             "type": "integer"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/Issue"
+            },
+            "type": "array"
           },
           "journeys": {
             "items": {
@@ -2704,10 +2706,6 @@
             "format": "int64",
             "type": "integer"
           },
-          "warnings": {
-            "format": "int64",
-            "type": "integer"
-          },
           "workLocation": {
             "description": "place of work; equal names count as the same place for the three-month limit (C11)",
             "maxLength": 200,
@@ -2716,8 +2714,7 @@
         },
         "required": [
           "total",
-          "blockers",
-          "warnings",
+          "issues",
           "id",
           "employerId",
           "claimId",

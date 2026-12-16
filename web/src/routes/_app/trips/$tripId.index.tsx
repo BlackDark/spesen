@@ -3,7 +3,8 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { CarIcon, LockIcon, MoreHorizontalIcon, PencilIcon, Trash2Icon } from "lucide-react";
 import { toast } from "sonner";
 import { deleteTripMutation, getTripOptions } from "@/api/gen/@tanstack/react-query.gen";
-import { BackLink, IssueList, Money, PageHeader, Row } from "@/components/common";
+import { BackLink, costTypeLabel, Money, PageHeader, Row } from "@/components/common";
+import { IssueList } from "@/components/issues";
 import { nightKinds } from "@/components/lodging-card";
 import { TripAllowancesCard } from "@/components/trip-allowances-card";
 import { TripExpensesCard } from "@/components/trip-expenses-card";
@@ -35,6 +36,10 @@ function TripPage() {
   if (error || !data) return <Alert variant="error">{m.not_found()}</Alert>;
   const { trip, result } = data;
   const t = result.totals;
+  const expenseName = (expenseId?: number) => {
+    const e = data.expenses.find((x) => x.id === expenseId);
+    return e && (e.supplier || costTypeLabel(e.costType));
+  };
   const notes = trip.notes?.trim();
   const back = <BackLink to="/trips">{m.nav_trips()}</BackLink>;
   return (
@@ -92,7 +97,7 @@ function TripPage() {
           {data.issues.length ? (
             <Card>
               <CardContent>
-                <IssueList issues={data.issues} />
+                <IssueList issues={data.issues} subject={(is) => expenseName(is.expenseId)} />
               </CardContent>
             </Card>
           ) : null}

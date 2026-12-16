@@ -17,9 +17,8 @@ type TripDetail struct {
 // TripListItem summarizes a trip for lists.
 type TripListItem struct {
 	*Trip
-	Total    calc.Cents `json:"total"`
-	Blockers int        `json:"blockers"`
-	Warnings int        `json:"warnings"`
+	Total  calc.Cents   `json:"total"`
+	Issues []calc.Issue `json:"issues"`
 }
 
 // TripDetail loads one trip with its calculation.
@@ -38,7 +37,7 @@ func (a *App) TripDetail(ctx context.Context, u *User, id int64) (*TripDetail, e
 	return nil, ErrNotFound
 }
 
-// TripList lists trips with totals and issue counts.
+// TripList lists trips with totals and issues.
 func (a *App) TripList(ctx context.Context, u *User) ([]TripListItem, error) {
 	ud, err := a.loadUserData(ctx, a.DB, u.ID)
 	if err != nil {
@@ -47,17 +46,9 @@ func (a *App) TripList(ctx context.Context, u *User) ([]TripListItem, error) {
 	res := calc.Compute(ud.input, a.Rates())
 	out := []TripListItem{}
 	for _, t := range ud.trips {
-		item := TripListItem{Trip: t}
+		item := TripListItem{Trip: t, Issues: nonNil(res.IssuesFor(map[int64]bool{t.ID: true}, nil))}
 		if r := res.Trips[t.ID]; r != nil {
 			item.Total = r.Totals.Total
-		}
-		for _, is := range res.IssuesFor(map[int64]bool{t.ID: true}, nil) {
-			switch is.Severity {
-			case calc.Blocker:
-				item.Blockers++
-			case calc.Warning:
-				item.Warnings++
-			}
 		}
 		out = append(out, item)
 	}
