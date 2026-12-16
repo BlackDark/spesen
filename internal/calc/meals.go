@@ -363,21 +363,22 @@ func (c *computer) mealRate(d Date, loc Location, tripID int64) (MealRate, bool)
 		return MealRate{}, false
 	}
 	if rate.Ref.Location.Country != loc.Country {
-		c.standInNotice(d, loc.Country, rate.Ref, tripID)
+		c.issueOncePerTrip(Issue{Severity: Notice, RuleID: RuleLocation, Code: "rate.stand_in", TripID: tripID, Date: d.String(), Params: map[string]string{"country": loc.Country, "rateCountry": rate.Ref.Location.Country, "year": itoa(d.Y)}})
+	}
+	if rate.Ref.Provisional {
+		c.issueOncePerTrip(Issue{Severity: Warning, RuleID: RuleRates, Code: "rate.provisional", TripID: tripID, Date: d.String(), Params: map[string]string{"year": itoa(d.Y)}})
 	}
 	return rate, true
 }
 
-// standInNotice reports once per trip and year that another country's rate
-// applies because the annual table does not list the country (C08).
-func (c *computer) standInNotice(d Date, country string, ref RateRef, tripID int64) {
-	params := map[string]string{"country": country, "rateCountry": ref.Location.Country, "year": itoa(d.Y)}
-	if slices.ContainsFunc(c.res.Issues, func(is Issue) bool {
-		return is.Code == "rate.stand_in" && is.TripID == tripID && maps.Equal(is.Params, params)
+// issueOncePerTrip reports an issue that would repeat for every day of a trip
+// on the first day only.
+func (c *computer) issueOncePerTrip(is Issue) {
+	if !slices.ContainsFunc(c.res.Issues, func(x Issue) bool {
+		return x.Code == is.Code && x.TripID == is.TripID && maps.Equal(x.Params, is.Params)
 	}) {
-		return
+		c.issue(is)
 	}
-	c.issue(Issue{Severity: Notice, RuleID: RuleLocation, Code: "rate.stand_in", TripID: tripID, Date: d.String(), Params: params})
 }
 
 // dayResult renders one trip's view of a date.

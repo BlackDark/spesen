@@ -1822,6 +1822,9 @@
           "location": {
             "$ref": "#/components/schemas/Location"
           },
+          "provisional": {
+            "type": "boolean"
+          },
           "revision": {
             "format": "int64",
             "type": "integer"

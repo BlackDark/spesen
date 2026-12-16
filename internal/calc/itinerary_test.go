@@ -167,3 +167,22 @@ func TestA35StandInRateIsReportedOncePerTrip(t *testing.T) {
 	eq(t, "rate country", notices[0].Params["rateCountry"], "XF")
 	eq(t, "country kept", r.Trips[1].Days[1].Location.Country, "XU")
 }
+
+func TestA36ProvisionalRateWarnsOncePerTrip(t *testing.T) {
+	rates := newFixtureRates(2026)
+	provisional := rates.meal["2026/XF/"]
+	provisional.Ref.Provisional = true
+	rates.meal["2026/XF/"] = provisional
+	tr := trip(1, "2026-05-04 08:00", "2026-05-06 18:00")
+	tr.Stops = []Stop{{Arrival: at("2026-05-04 12:00"), Location: Location{Country: "XF"}, Business: true}}
+	tr.Nights[MustDate("2026-05-04")] = NightEmployer
+	tr.Nights[MustDate("2026-05-05")] = NightEmployer
+	var warnings []Issue
+	for _, is := range Compute(Input{Trips: []Trip{tr}}, rates).Issues {
+		if is.Code == "rate.provisional" {
+			warnings = append(warnings, is)
+		}
+	}
+	eq(t, "one warning", len(warnings), 1)
+	eq(t, "severity", warnings[0].Severity, Warning)
+}
