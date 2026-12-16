@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"embed"
 	"fmt"
+	"io/fs"
 
 	"github.com/pressly/goose/v3"
 	_ "modernc.org/sqlite" // cgo-free driver
@@ -28,7 +29,11 @@ func Open(ctx context.Context, path string) (*sql.DB, error) {
 	if err := conn.PingContext(ctx); err != nil {
 		return nil, err
 	}
-	provider, err := goose.NewProvider(goose.DialectSQLite3, conn, mustSub(migrations, "migrations"))
+	schema, err := fs.Sub(migrations, "migrations")
+	if err != nil {
+		return nil, err
+	}
+	provider, err := goose.NewProvider(goose.DialectSQLite3, conn, schema)
 	if err != nil {
 		return nil, err
 	}

@@ -4,7 +4,7 @@ Core completion requires all scenarios below, plus the product requirements they
 
 ## Mandatory first working flow
 
-Use F01 in [fixtures/core-cases.json](../fixtures/core-cases.json). 
+Use F01 in [fixtures/core-cases.json](../fixtures/core-cases.json).
 
 1. Sign in and configure the employer in one interface.
 2. Record the domestic trip, personally paid hotel and included breakfasts.

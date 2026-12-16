@@ -140,6 +140,6 @@ func (a *App) Dashboard(ctx context.Context, u *User) (*Dashboard, error) {
 	if len(claims) > 5 {
 		claims = claims[:5]
 	}
-	d.Claims = nonNil(claims)
+	d.Claims = claims
 	return d, nil
 }

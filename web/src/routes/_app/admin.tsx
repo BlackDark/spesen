@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { UserPlusIcon } from "lucide-react";
 import { useState } from "react";
@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox, Field, Input } from "@/components/ui/input";
+import { invalidate } from "@/lib/api";
 import { useUser } from "@/lib/session";
 import { m } from "@/paraglide/messages";
 
@@ -21,9 +22,8 @@ export const Route = createFileRoute("/_app/admin")({ component: Admin });
 
 function Admin() {
   const me = useUser();
-  const qc = useQueryClient();
   const { data = [] } = useQuery({ ...listUsersOptions(), enabled: me.admin });
-  const refresh = () => qc.invalidateQueries({ queryKey: [{ _id: "listUsers" }] });
+  const refresh = () => invalidate("listUsers");
   const [f, setF] = useState({ username: "", name: "", password: "", admin: false });
   const create = useMutation({
     ...createUserMutation(),

@@ -29,8 +29,7 @@ func typstPDF(t *testing.T, pages int) []byte {
 }
 
 func code(err error) string {
-	var e *Error
-	if errors.As(err, &e) {
+	if e, ok := errors.AsType[*Error](err); ok {
 		return e.Code
 	}
 	return ""
@@ -78,14 +77,7 @@ func TestA21UploadLimits(t *testing.T) {
 
 	// A rejected upload leaves no file behind: only the accepted PDF and its
 	// preview are stored.
-	n := 0
-	_ = filepath.WalkDir(filepath.Join(a.Cfg.DataDir, "files"), func(_ string, d os.DirEntry, _ error) error {
-		if d != nil && !d.IsDir() {
-			n++
-		}
-		return nil
-	})
-	if n != 2 {
+	if n := len(storedFiles(t, a, "files")); n != 2 {
 		t.Fatalf("stored files = %d, want 2 (one PDF, one preview)", n)
 	}
 }

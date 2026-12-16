@@ -6,8 +6,6 @@ import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
 export const Dialog = Base.Root;
-export const DialogTrigger = Base.Trigger;
-export const DialogClose = Base.Close;
 
 /**
  * Bottom sheet on phones, centred dialog from sm upwards. Mark the field to

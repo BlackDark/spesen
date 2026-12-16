@@ -1,11 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowLeftIcon } from "lucide-react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { getTripOptions, updateTripMutation } from "@/api/gen/@tanstack/react-query.gen";
-import { PageHeader } from "@/components/common";
+import { BackLink, PageHeader } from "@/components/common";
 import { TripForm } from "@/components/trip-form";
 import { Skeleton } from "@/components/ui/misc";
+import { invalidate } from "@/lib/api";
 import { m } from "@/paraglide/messages";
 
 export const Route = createFileRoute("/_app/trips/$tripId/edit")({ component: EditTrip });
@@ -20,7 +20,7 @@ function EditTrip() {
     ...updateTripMutation(),
     onSuccess: (d) => {
       qc.setQueryData(getTripOptions({ path: { id } }).queryKey, d);
-      qc.invalidateQueries({ queryKey: [{ _id: "listTrips" }] });
+      invalidate("listTrips");
       toast.success(m.trip_saved());
       navigate({ to: "/trips/$tripId", params: { tripId } });
     },
@@ -30,14 +30,9 @@ function EditTrip() {
       <PageHeader
         title={m.edit_trip()}
         back={
-          <Link
-            to="/trips/$tripId"
-            params={{ tripId }}
-            className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-          >
-            <ArrowLeftIcon className="size-4" />
+          <BackLink to="/trips/$tripId" params={{ tripId }}>
             {data?.trip.purpose ?? m.nav_trips()}
-          </Link>
+          </BackLink>
         }
       />
       {data ? (

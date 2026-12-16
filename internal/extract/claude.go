@@ -48,8 +48,7 @@ func (c *claude) Read(ctx context.Context, mime string, data []byte) (*app.Sugge
 		Fallbacks: anthropic.BetaFallbacksParamOfDefault(),
 		Messages:  []anthropic.BetaMessageParam{anthropic.NewBetaUserMessage(file, anthropic.NewBetaTextBlock(prompt))},
 	})
-	var apiErr *anthropic.Error
-	if errors.As(err, &apiErr) {
+	if apiErr, ok := errors.AsType[*anthropic.Error](err); ok {
 		return nil, fmt.Errorf("api: status %d", apiErr.StatusCode)
 	}
 	if err != nil {

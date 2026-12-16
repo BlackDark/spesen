@@ -12,8 +12,7 @@
       "!playwright-report",
       "!test-results",
       "!.tanstack",
-      "!project.inlang",
-      "!test-results"
+      "!project.inlang"
     ]
   },
   "formatter": {
@@ -23,7 +22,7 @@
   },
   "linter": {
     "rules": {
-      "recommended": true,
+      "preset": "recommended",
       "a11y": {
         "noLabelWithoutControl": "off"
       },

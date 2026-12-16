@@ -102,18 +102,13 @@ func userFrom(ctx context.Context) *app.User {
 }
 
 // New builds the HTTP handler.
-func New(a *app.App, cfg Config, log *slog.Logger, spa http.Handler) (http.Handler, error) {
+func New(a *app.App, cfg Config, log *slog.Logger, spa http.Handler) http.Handler {
 	s := &Server{app: a, cfg: cfg, log: log}
 	if cfg.OIDC != nil {
-		p, err := newOIDCProvider(context.Background(), cfg.OIDC, cfg.BaseURL, cfg.SecureCookies, log)
-		if err != nil {
-			return nil, err
-		}
-		s.oidc = p
+		s.oidc = newOIDCProvider(cfg.OIDC, cfg.BaseURL, cfg.SecureCookies, log)
 	}
 	mux := http.NewServeMux()
-	api := s.API(mux)
-	_ = api
+	s.API(mux)
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		if err := a.DB.PingContext(r.Context()); err != nil {
 			http.Error(w, "database unavailable", http.StatusServiceUnavailable)
@@ -128,7 +123,7 @@ func New(a *app.App, cfg Config, log *slog.Logger, spa http.Handler) (http.Handl
 	if spa != nil {
 		mux.Handle("/", spa)
 	}
-	return securityHeaders(http.NewCrossOriginProtection().Handler(mux)), nil
+	return securityHeaders(http.NewCrossOriginProtection().Handler(mux))
 }
 
 // API registers all operations on mux and returns the Huma API (also used

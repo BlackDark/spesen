@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, Input, Select, Textarea } from "@/components/ui/input";
 import { Alert, Skeleton } from "@/components/ui/misc";
-import { errorText } from "@/lib/api";
+import { errorText, invalidate } from "@/lib/api";
 import { sessionQuery, useSession, useUser } from "@/lib/session";
 import { applyTheme, type Theme } from "@/lib/theme";
 import { m } from "@/paraglide/messages";
@@ -59,7 +59,7 @@ function EmployerCard() {
     ...saveEmployerMutation(),
     onSuccess: (e) => {
       qc.setQueryData(getEmployerOptions().queryKey, { employer: e });
-      qc.invalidateQueries({ queryKey: [{ _id: "getDashboard" }] });
+      invalidate("getDashboard");
       toast.success(m.saved());
     },
   });

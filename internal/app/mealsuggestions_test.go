@@ -32,8 +32,7 @@ func providedMeals(t *testing.T, a *App, u *User, tripID int64) string {
 func TestA34MealSuggestions(t *testing.T) {
 	a := newTestApp(t)
 	ctx := context.Background()
-	u := must(a.Setup(ctx, "tok", "tok", "user-a", "User A", "correct horse battery"))
-	must(a.SaveEmployer(ctx, u, EmployerInput{Name: "Example Company"}))
+	u := newUser(t, a)
 	trip := must(a.CreateTrip(ctx, u, TripInput{
 		Purpose: "Kundentermin", Start: "2026-04-13T08:00", StartTZ: "Europe/Berlin", End: "2026-04-15T18:00", EndTZ: "Europe/Berlin",
 		Nights: []NightDTO{{Date: "2026-04-13", Kind: "private_actual"}, {Date: "2026-04-14", Kind: "private_actual"}},
@@ -63,7 +62,7 @@ func TestA34MealSuggestions(t *testing.T) {
 	dinner := must(a.CreateExpense(ctx, u, ExpenseInput{TripID: &trip.ID, Date: "2026-04-14", CostType: "hospitality", Payer: "user", Currency: "EUR", GrossMinor: 12000, VATUnknown: true,
 		Hospitality: &calc.Hospitality{Occasion: "Projekt", Place: "Restaurant", Participants: []string{"A", "B"}, ExternalCount: 1, Confirmed: true, OwnMeal: calc.MealDinner}}))
 	expect("created", "2026-04-14 dinner hospitality")
-	if day := must(a.Calculate(ctx, u)).Trips[trip.ID].Days[1]; day.Payable != 2800-1120 {
+	if day := must(a.TripDetail(ctx, u, trip.ID)).Result.Days[1]; day.Payable != 2800-1120 {
 		t.Errorf("allowance = %v, want 16.80", day.Payable)
 	}
 	update(dinner, ownMeal(calc.MealLunch))
@@ -96,8 +95,7 @@ func TestA34MealSuggestions(t *testing.T) {
 func TestDeletedExpenseKeepsMealsTheUserEntered(t *testing.T) {
 	a := newTestApp(t)
 	ctx := context.Background()
-	u := must(a.Setup(ctx, "tok", "tok", "user-a", "User A", "correct horse battery"))
-	must(a.SaveEmployer(ctx, u, EmployerInput{Name: "Example Company"}))
+	u := newUser(t, a)
 	trip := must(a.CreateTrip(ctx, u, TripInput{Purpose: "Messe", Start: "2026-04-13T08:00", StartTZ: "Europe/Berlin", End: "2026-04-13T20:00", EndTZ: "Europe/Berlin",
 		Days: []DayDTO{{Date: "2026-04-13", Lunch: true}}}))
 	e := must(a.CreateExpense(ctx, u, ExpenseInput{TripID: &trip.ID, Date: "2026-04-13", CostType: "hospitality", Payer: "employer", Currency: "EUR", GrossMinor: 5000, VATUnknown: true,

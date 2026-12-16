@@ -66,14 +66,7 @@ func (a *App) DeleteAdvance(ctx context.Context, u *User, id int64) error {
 }
 
 func (a *App) getAdvance(ctx context.Context, q querier, userID, id int64) (*Advance, error) {
-	list, err := a.loadAdvances(ctx, q, userID, "a.id = ?", id)
-	if err != nil {
-		return nil, err
-	}
-	if len(list) == 0 {
-		return nil, ErrNotFound
-	}
-	return list[0], nil
+	return first(a.loadAdvances(ctx, q, userID, "a.id = ?", id))
 }
 
 // ListAdvances lists the user's advances.
@@ -82,20 +75,11 @@ func (a *App) ListAdvances(ctx context.Context, u *User) ([]*Advance, error) {
 }
 
 func (a *App) loadAdvances(ctx context.Context, q querier, userID int64, where string, args ...any) ([]*Advance, error) {
-	rows, err := q.QueryContext(ctx, `SELECT a.id, a.claim_id, coalesce(c.status, ''), a.date, a.amount, a.note FROM advances a LEFT JOIN claims c ON c.id = a.claim_id WHERE a.user_id = ? AND `+where+` ORDER BY a.date DESC`, append([]any{userID}, args...)...)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	out := []*Advance{}
-	for rows.Next() {
+	return queryAll(ctx, q, func(rows *sql.Rows) (*Advance, error) {
 		v := &Advance{}
 		var status string
-		if err := rows.Scan(&v.ID, &v.ClaimID, &status, &v.Date, &v.Amount, &v.Note); err != nil {
-			return nil, err
-		}
+		err := rows.Scan(&v.ID, &v.ClaimID, &status, &v.Date, &v.Amount, &v.Note)
 		v.Locked = status == "submitted" || status == "paid"
-		out = append(out, v)
-	}
-	return out, rows.Err()
+		return v, err
+	}, `SELECT a.id, a.claim_id, coalesce(c.status, ''), a.date, a.amount, a.note FROM advances a LEFT JOIN claims c ON c.id = a.claim_id WHERE a.user_id = ? AND `+where+` ORDER BY a.date DESC`, append([]any{userID}, args...)...)
 }

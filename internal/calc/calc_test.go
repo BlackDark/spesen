@@ -97,14 +97,18 @@ func blockers(r *Result) []string {
 	return out
 }
 
-func hasIssue(r *Result, code string) bool {
+// issuesFor lists the trips an issue was reported for.
+func issuesFor(r *Result, code string) []int64 {
+	var out []int64
 	for _, i := range r.Issues {
 		if i.Code == code {
-			return true
+			out = append(out, i.TripID)
 		}
 	}
-	return false
+	return out
 }
+
+func hasIssue(r *Result, code string) bool { return len(issuesFor(r, code)) > 0 }
 
 func withMeal(t *Trip, date string, m Meals) {
 	in := t.Days[MustDate(date)]

@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { CheckIcon, ExternalLinkIcon, FileIcon, PlusIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -10,6 +10,7 @@ import { SelfIssuedDialog } from "@/components/self-issued";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/input";
 import { Alert } from "@/components/ui/misc";
+import { invalidate } from "@/lib/api";
 import { formatDate } from "@/lib/format";
 import { useReceipts } from "@/lib/receipts";
 import { cn } from "@/lib/utils";
@@ -73,19 +74,15 @@ export function ReceiptPicker({
 
 /** Large preview with the confirm action, so a receipt can be checked while the expense is entered. */
 function PendingReceipt({ receipt, onConfirmed }: { receipt: Receipt; onConfirmed: () => void }) {
-  const qc = useQueryClient();
   const confirmR = useMutation({
     ...confirmReceiptMutation(),
     onSuccess: (r) => {
-      qc.invalidateQueries({ queryKey: [{ _id: "getDashboard" }] });
-      qc.invalidateQueries({ queryKey: [{ _id: "listOutlays" }] });
-      qc.invalidateQueries({ queryKey: [{ _id: "getTrip" }] });
-      qc.invalidateQueries({ queryKey: [{ _id: "listTrips" }] });
+      invalidate("getDashboard", "listOutlays", "getTrip", "listTrips");
       toast.success(m.receipt_confirmed({ number: r.number }));
       onConfirmed();
     },
     // Also after an error (e.g. confirmed elsewhere) so the block reflects the real state.
-    onSettled: () => qc.invalidateQueries({ queryKey: [{ _id: "listReceipts" }] }),
+    onSettled: () => invalidate("listReceipts"),
   });
   const name = receipt.filename || formatDate(receipt.createdAt);
   return (

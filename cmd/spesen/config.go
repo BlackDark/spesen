@@ -58,12 +58,23 @@ func secret(name string) (string, error) {
 
 func list(name string) []string {
 	var out []string
-	for _, s := range strings.Split(env(name, ""), ",") {
+	for s := range strings.SplitSeq(env(name, ""), ",") {
 		if s = strings.TrimSpace(s); s != "" {
 			out = append(out, s)
 		}
 	}
 	return out
+}
+
+func httpURL(s string) (*url.URL, error) {
+	u, err := url.Parse(s)
+	if err != nil {
+		return nil, err
+	}
+	if (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+		return nil, errors.New("not an absolute http(s) URL")
+	}
+	return u, nil
 }
 
 // LoadConfig reads and validates the configuration; invalid combinations
@@ -76,8 +87,8 @@ func LoadConfig() (*Config, error) {
 		Typst:   env("SPESEN_TYPST", "typst"),
 	}
 	var errs []error
-	u, err := url.Parse(c.BaseURL)
-	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+	u, err := httpURL(c.BaseURL)
+	if err != nil {
 		errs = append(errs, errors.New("SPESEN_BASE_URL must be an absolute http(s) URL"))
 	} else {
 		c.SecureCookies = u.Scheme == "https"
@@ -150,8 +161,8 @@ func s3Config() (*storage.S3Config, error) {
 		return nil, nil
 	}
 	var errs []error
-	u, err := url.Parse(c.Endpoint)
-	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || strings.Trim(u.Path, "/") != "" {
+	u, err := httpURL(c.Endpoint)
+	if err != nil || strings.Trim(u.Path, "/") != "" {
 		errs = append(errs, errors.New("SPESEN_S3_ENDPOINT must be an http(s) URL without a path"))
 	}
 	for _, required := range []struct{ name, value string }{
@@ -190,7 +201,7 @@ func extractConfig() (*extract.Config, error) {
 		errs = append(errs, errors.New("SPESEN_EXTRACT_PROVIDER must be claude, gemini or openai"))
 	}
 	if c.BaseURL != "" {
-		if u, err := url.Parse(c.BaseURL); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+		if _, err := httpURL(c.BaseURL); err != nil {
 			errs = append(errs, errors.New("SPESEN_EXTRACT_BASE_URL must be an absolute http(s) URL"))
 		}
 	}
@@ -208,9 +219,9 @@ func folderConfig() (*folderimport.Config, error) {
 		return nil, nil
 	}
 	var errs []error
-	u, err := url.Parse(c.URL)
+	u, err := httpURL(c.URL)
 	switch {
-	case err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "":
+	case err != nil:
 		errs = append(errs, errors.New("SPESEN_WEBDAV_URL must be an absolute http(s) URL"))
 	case u.User != nil:
 		errs = append(errs, errors.New("SPESEN_WEBDAV_URL must not contain credentials; use SPESEN_WEBDAV_USERNAME and SPESEN_WEBDAV_PASSWORD"))

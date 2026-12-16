@@ -1,17 +1,16 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { CameraIcon, Loader2Icon } from "lucide-react";
 import { useRef } from "react";
 import { toast } from "sonner";
 import { uploadReceipt } from "@/api/gen/sdk.gen";
 import { Button } from "@/components/ui/button";
-import { errorText } from "@/lib/api";
+import { errorText, invalidate } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
 /** Uploads files into the receipt inbox; returns the created receipts. */
 export function useUploadReceipts() {
-  const qc = useQueryClient();
   return useMutation({
     mutationFn: async (files: File[]) => {
       const results = [];
@@ -26,8 +25,7 @@ export function useUploadReceipts() {
       return results;
     },
     onSuccess: (r) => {
-      qc.invalidateQueries({ queryKey: [{ _id: "listReceipts" }] });
-      qc.invalidateQueries({ queryKey: [{ _id: "getDashboard" }] });
+      invalidate("listReceipts", "getDashboard");
       toast.success(m.receipt_uploaded({ count: String(r.length) }));
     },
     onError: (err) => toast.error(errorText(err)),

@@ -11,16 +11,6 @@ func atLocation(id int64, day, location string) Trip {
 	return t
 }
 
-func issuesFor(r *Result, code string) []int64 {
-	var out []int64
-	for _, i := range r.Issues {
-		if i.Code == code {
-			out = append(out, i.TripID)
-		}
-	}
-	return out
-}
-
 func TestA15ThreeMonthScreening(t *testing.T) {
 	// Attendance every three weeks, so no interruption reaches four weeks.
 	steady := []string{"2026-01-12", "2026-02-02", "2026-02-23", "2026-03-16"}

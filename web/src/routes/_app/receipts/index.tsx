@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
   BanIcon,
@@ -30,6 +30,7 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Alert, EmptyState, Skeleton } from "@/components/ui/misc";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs";
+import { invalidate } from "@/lib/api";
 import { formatDate, formatWeekday } from "@/lib/format";
 import { useReceipts } from "@/lib/receipts";
 import { useSession } from "@/lib/session";
@@ -190,11 +191,9 @@ function Grid({ receipts, onOpen }: { receipts: Receipt[]; onOpen: (r: Receipt) 
 }
 
 function ReceiptDialog({ receipt, onClose }: { receipt?: Receipt; onClose: () => void }) {
-  const qc = useQueryClient();
   const [reason, setReason] = useState("");
   const refresh = () => {
-    qc.invalidateQueries({ queryKey: [{ _id: "listReceipts" }] });
-    qc.invalidateQueries({ queryKey: [{ _id: "getDashboard" }] });
+    invalidate("listReceipts", "getDashboard");
   };
   const confirmR = useMutation({
     ...confirmReceiptMutation(),

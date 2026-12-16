@@ -1,6 +1,7 @@
 import { QueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { client } from "@/api/gen/client.gen";
+import type * as operations from "@/api/gen/sdk.gen";
 import { formatCountry, formatDate } from "@/lib/format";
 import { m } from "@/paraglide/messages";
 
@@ -53,3 +54,8 @@ export const queryClient = new QueryClient({
     },
   },
 });
+
+/** Marks every cached result of the named API operations as outdated and reloads those on screen. */
+export function invalidate(...ids: (keyof typeof operations)[]) {
+  return Promise.all(ids.map((_id) => queryClient.invalidateQueries({ queryKey: [{ _id }] })));
+}

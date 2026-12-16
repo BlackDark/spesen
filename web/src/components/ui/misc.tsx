@@ -6,10 +6,6 @@ export function Skeleton({ className, ...props }: React.ComponentProps<"div">) {
   return <div className={cn("animate-pulse rounded-md bg-muted", className)} {...props} />;
 }
 
-export function Separator({ className }: { className?: string }) {
-  return <hr className={cn("border-border", className)} />;
-}
-
 const alertStyles = {
   info: { box: "border-border bg-muted/60", icon: InfoIcon, iconClass: "text-primary" },
   warning: { box: "border-warning/40 bg-warning-soft", icon: AlertTriangleIcon, iconClass: "text-warning" },

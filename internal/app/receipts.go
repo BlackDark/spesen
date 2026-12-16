@@ -1,19 +1,12 @@
 package app
 
 import (
-	"bytes"
 	"context"
 	"database/sql"
 	"encoding/json"
 	"fmt"
-	"image"
-	_ "image/jpeg" // decode configs for pixel limits
-	_ "image/png"
-	"path/filepath"
 	"strings"
 )
-
-const previewWidth = 600
 
 // Receipt is evidence: an uploaded file or a self-issued receipt.
 type Receipt struct {
@@ -57,112 +50,6 @@ type SelfIssued struct {
 	Purpose     string `json:"purpose" minLength:"1"`
 	Issuer      string `json:"issuer" minLength:"1"`
 	Reason      string `json:"reason" minLength:"1" doc:"why no third-party receipt exists"`
-}
-
-// detect validates a file by content and returns its MIME type and extension.
-func detect(b []byte) (string, string, bool) {
-	switch {
-	case bytes.HasPrefix(b, []byte{0xFF, 0xD8, 0xFF}):
-		return "image/jpeg", ".jpg", true
-	case bytes.HasPrefix(b, []byte("\x89PNG\r\n\x1a\n")):
-		return "image/png", ".png", true
-	case bytes.HasPrefix(b, []byte("%PDF-")):
-		return "application/pdf", ".pdf", true
-	}
-	return "", "", false
-}
-
-// Upload stores an original receipt file in the user's inbox (P10).
-func (a *App) Upload(ctx context.Context, u *User, filename string, data []byte, note string) (*Receipt, error) {
-	return a.addReceipt(ctx, u, "upload", filename, data, note)
-}
-
-func (a *App) addReceipt(ctx context.Context, u *User, source, filename string, data []byte, note string) (*Receipt, error) {
-	if int64(len(data)) > a.Cfg.MaxUploadBytes {
-		return nil, Invalid("upload.too_large", "file exceeds the size limit", "limitMb", fmt.Sprint(a.Cfg.MaxUploadBytes>>20))
-	}
-	mime, ext, ok := detect(data)
-	if !ok {
-		return nil, Invalid("upload.unsupported", "only JPEG, PNG and PDF files are supported")
-	}
-	pages := 1
-	if mime == "application/pdf" {
-		if bytes.Contains(data, []byte("/Encrypt")) {
-			return nil, Invalid("upload.pdf_encrypted", "encrypted PDFs are not supported; please upload an unprotected copy")
-		}
-		n, err := a.Typst.PDFInfo(ctx, data)
-		if err != nil {
-			return nil, Invalid("upload.pdf_invalid", "the PDF could not be read")
-		}
-		if n > a.Cfg.MaxPDFPages {
-			return nil, Invalid("upload.too_many_pages", "the PDF has too many pages", "limit", fmt.Sprint(a.Cfg.MaxPDFPages))
-		}
-		pages = n
-	} else {
-		cfg, _, err := image.DecodeConfig(bytes.NewReader(data))
-		if err != nil {
-			return nil, Invalid("upload.image_invalid", "the image could not be read")
-		}
-		if int64(cfg.Width)*int64(cfg.Height) > a.Cfg.MaxPixels {
-			return nil, Invalid("upload.too_many_pixels", "the image resolution is too large")
-		}
-	}
-	key, sum, size, err := a.Files.Put(ctx, "files", ext, bytes.NewReader(data), a.Cfg.MaxUploadBytes)
-	if err != nil {
-		return nil, err
-	}
-	// Rendering the preview also validates the whole file: Typst decodes it
-	// exactly as the claim PDF will.
-	png, err := a.Typst.Preview(ctx, data, ext, 1, previewWidth)
-	if err != nil {
-		a.Files.Remove(ctx, key)
-		a.Log.Info("receipt rejected", "reason", "preview failed")
-		return nil, Invalid("upload.unreadable", "the file could not be read; please upload a valid JPEG, PNG or PDF")
-	}
-	previewKey, _, _, err := a.Files.Put(ctx, "files", ".png", bytes.NewReader(png), 1<<26)
-	if err != nil {
-		a.Files.Remove(ctx, key)
-		return nil, err
-	}
-	name := sanitizeName(filename, ext)
-	reading := ""
-	if a.Cfg.Reader != nil {
-		reading = "pending"
-	}
-	var id int64
-	err = a.tx(ctx, func(tx *sql.Tx) error {
-		res, err := tx.ExecContext(ctx, `INSERT INTO receipts(user_id, kind, status, sha256, filename, mime, size, pages, storage_key, preview_key, note, created_at, reading_state) VALUES (?, 'file', 'inbox', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			u.ID, sum, name, mime, size, pages, key, previewKey, note, a.stamp(), reading)
-		if err != nil {
-			return err
-		}
-		id, _ = res.LastInsertId()
-		return a.audit(ctx, tx, u.ID, u.ID, "receipt", id, "upload", "", map[string]any{"sha256": sum, "size": size, "filename": name, "source": source})
-	})
-	if err != nil {
-		a.Files.Remove(ctx, key)
-		a.Files.Remove(ctx, previewKey)
-		return nil, err
-	}
-	a.wakeReading()
-	return a.GetReceipt(ctx, u, id)
-}
-
-func sanitizeName(name, ext string) string {
-	name = filepath.Base(strings.ReplaceAll(name, "\\", "/"))
-	name = strings.Map(func(r rune) rune {
-		if r < 32 || strings.ContainsRune(`/\:*?"<>|`, r) {
-			return '_'
-		}
-		return r
-	}, name)
-	if name == "" || name == "." {
-		name = "beleg" + ext
-	}
-	if len(name) > 120 {
-		name = name[:120]
-	}
-	return name
 }
 
 // allocateReceiptNumber assigns the next number for the user and year.
@@ -248,25 +135,12 @@ func (a *App) VoidReceipt(ctx context.Context, u *User, id int64, reason string)
 		if status == "void" {
 			return nil
 		}
-		rows, err := tx.QueryContext(ctx, `SELECT expense_id FROM receipt_links WHERE receipt_id = ?`, id)
+		exps, err := queryIDs(ctx, tx, `SELECT expense_id FROM receipt_links WHERE receipt_id = ?`, id)
 		if err != nil {
 			return err
 		}
-		var exps []int64
-		for rows.Next() {
-			var e int64
-			if err := rows.Scan(&e); err != nil {
-				rows.Close()
-				return err
-			}
-			exps = append(exps, e)
-		}
-		rows.Close()
 		for _, e := range exps {
-			if locked, err := expenseLocked(ctx, tx, e); err != nil || locked {
-				if err == nil {
-					err = ErrLocked
-				}
+			if err := requireUnlocked(ctx, tx, e); err != nil {
 				return err
 			}
 		}
@@ -316,14 +190,7 @@ func (a *App) DeleteInboxReceipt(ctx context.Context, u *User, id int64) error {
 
 // GetReceipt loads one owned receipt.
 func (a *App) GetReceipt(ctx context.Context, u *User, id int64) (*Receipt, error) {
-	list, err := a.loadReceipts(ctx, u.ID, "r.id = ?", id)
-	if err != nil {
-		return nil, err
-	}
-	if len(list) == 0 {
-		return nil, ErrNotFound
-	}
-	return list[0], nil
+	return first(a.loadReceipts(ctx, u.ID, "r.id = ?", id))
 }
 
 // ListReceipts lists receipts by status ("" for all).
@@ -335,103 +202,48 @@ func (a *App) ListReceipts(ctx context.Context, u *User, status string) ([]*Rece
 }
 
 func (a *App) loadReceipts(ctx context.Context, userID int64, where string, args ...any) ([]*Receipt, error) {
-	rows, err := a.DB.QueryContext(ctx, `SELECT r.id, r.kind, r.status, coalesce(r.number, ''), r.filename, r.mime, r.size, r.pages, r.sha256, r.preview_key <> '', r.self_json, r.note, r.void_reason, r.created_at, coalesce(r.confirmed_at, ''), r.reading_state, r.suggestion_json,
+	out, err := queryAll(ctx, a.DB, scanReceipt, `SELECT r.id, r.kind, r.status, coalesce(r.number, ''), r.filename, r.mime, r.size, r.pages, r.sha256, r.preview_key <> '', r.self_json, r.note, r.void_reason, r.created_at, coalesce(r.confirmed_at, ''), r.reading_state, r.suggestion_json,
 		(SELECT count(*) FROM receipts d WHERE d.user_id = r.user_id AND d.sha256 = r.sha256 AND d.sha256 <> '' AND d.id <> r.id AND d.status <> 'void') > 0
 		FROM receipts r WHERE r.user_id = ? AND `+where+` ORDER BY r.id DESC`, append([]any{userID}, args...)...)
 	if err != nil {
 		return nil, err
 	}
-	var out []*Receipt
-	for rows.Next() {
-		r := &Receipt{}
-		var self, suggestion sql.NullString
-		if err := rows.Scan(&r.ID, &r.Kind, &r.Status, &r.Number, &r.Filename, &r.Mime, &r.Size, &r.Pages, &r.SHA256, &r.HasPreview, &self, &r.Note, &r.VoidReason, &r.CreatedAt, &r.ConfirmedAt, &r.Reading, &suggestion, &r.Duplicate); err != nil {
-			rows.Close()
-			return nil, err
-		}
-		if self.Valid {
-			r.SelfIssued = &SelfIssued{}
-			_ = json.Unmarshal([]byte(self.String), r.SelfIssued)
-		}
-		if suggestion.Valid {
-			r.Suggestion = &Suggestion{}
-			_ = json.Unmarshal([]byte(suggestion.String), r.Suggestion)
-		}
+	for _, r := range out {
 		if r.Reading == "pending" && a.Cfg.Reader == nil {
 			r.Reading = ""
 		}
-		out = append(out, r)
-	}
-	rows.Close()
-	for _, r := range out {
-		r.Expenses = []ExpenseRef{}
-		rows, err := a.DB.QueryContext(ctx, `SELECT e.id, e.trip_id, e.date, e.supplier, e.description FROM receipt_links l JOIN expenses e ON e.id = l.expense_id WHERE l.receipt_id = ? ORDER BY e.date`, r.ID)
-		if err != nil {
+		if r.Expenses, err = a.receiptExpenses(ctx, r.ID); err != nil {
 			return nil, err
-		}
-		for rows.Next() {
-			var e ExpenseRef
-			if err := rows.Scan(&e.ID, &e.TripID, &e.Date, &e.Supplier, &e.Description); err != nil {
-				rows.Close()
-				return nil, err
-			}
-			r.Expenses = append(r.Expenses, e)
-		}
-		rows.Close()
-		for i := range r.Expenses {
-			r.Expenses[i].Locked, _ = expenseLocked(ctx, a.DB, r.Expenses[i].ID)
 		}
 	}
 	return out, nil
 }
 
-// File is the content of a stored or rendered file.
-type File struct {
-	Data []byte
-	Mime string
-	Name string
-}
-
-// ReceiptFile returns an owned receipt's original bytes.
-func (a *App) ReceiptFile(ctx context.Context, u *User, id int64) (*File, error) {
-	var key string
-	f := &File{}
-	err := a.DB.QueryRowContext(ctx, `SELECT storage_key, mime, filename FROM receipts WHERE id = ? AND user_id = ? AND kind = 'file'`, id, u.ID).Scan(&key, &f.Mime, &f.Name)
-	if err != nil {
-		return nil, notFound(err)
-	}
-	f.Data, err = a.Files.Read(ctx, key)
-	return f, err
-}
-
-// ReceiptPreview returns a page of an owned receipt as PNG. The first page is
-// stored at upload; further PDF pages are rendered on request.
-func (a *App) ReceiptPreview(ctx context.Context, u *User, id int64, page int) (*File, error) {
-	var key, previewKey, mime string
-	var pages int
-	f := &File{Mime: "image/png"}
-	err := a.DB.QueryRowContext(ctx, `SELECT storage_key, preview_key, mime, filename, pages FROM receipts WHERE id = ? AND user_id = ? AND kind = 'file'`, id, u.ID).Scan(&key, &previewKey, &mime, &f.Name, &pages)
-	if err != nil {
-		return nil, notFound(err)
-	}
-	if previewKey == "" || page < 1 || page > pages {
-		return nil, ErrNotFound
-	}
-	if page == 1 {
-		f.Data, err = a.Files.Read(ctx, previewKey)
-		return f, err
-	}
-	original, err := a.Files.Read(ctx, key)
-	if err != nil {
+func scanReceipt(rows *sql.Rows) (*Receipt, error) {
+	r := &Receipt{}
+	var self, suggestion sql.NullString
+	if err := rows.Scan(&r.ID, &r.Kind, &r.Status, &r.Number, &r.Filename, &r.Mime, &r.Size, &r.Pages, &r.SHA256, &r.HasPreview, &self, &r.Note, &r.VoidReason, &r.CreatedAt, &r.ConfirmedAt, &r.Reading, &suggestion, &r.Duplicate); err != nil {
 		return nil, err
 	}
-	select {
-	case a.previewSlots <- struct{}{}:
-		defer func() { <-a.previewSlots }()
-	case <-ctx.Done():
-		return nil, ctx.Err()
+	if self.Valid {
+		r.SelfIssued = &SelfIssued{}
+		_ = json.Unmarshal([]byte(self.String), r.SelfIssued)
 	}
-	_, ext, _ := detectByMime(mime)
-	f.Data, err = a.Typst.Preview(ctx, original, ext, page, previewWidth)
-	return f, err
+	if suggestion.Valid {
+		r.Suggestion = &Suggestion{}
+		_ = json.Unmarshal([]byte(suggestion.String), r.Suggestion)
+	}
+	return r, nil
+}
+
+func (a *App) receiptExpenses(ctx context.Context, receiptID int64) ([]ExpenseRef, error) {
+	return queryAll(ctx, a.DB, func(rows *sql.Rows) (e ExpenseRef, err error) {
+		var status string
+		err = rows.Scan(&e.ID, &e.TripID, &e.Date, &e.Supplier, &e.Description, &status)
+		e.Locked = status == "submitted" || status == "paid"
+		return e, err
+	}, `SELECT e.id, e.trip_id, e.date, e.supplier, e.description, coalesce(ct.status, cs.status, '')
+		FROM receipt_links l JOIN expenses e ON e.id = l.expense_id
+		LEFT JOIN trips t ON t.id = e.trip_id LEFT JOIN claims ct ON ct.id = t.claim_id LEFT JOIN claims cs ON cs.id = e.claim_id
+		WHERE l.receipt_id = ? ORDER BY e.date`, receiptID)
 }

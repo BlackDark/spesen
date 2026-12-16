@@ -53,7 +53,7 @@ test("F01 first working flow", async ({ page }) => {
   const chip = dialog.getByRole("button", { name: /B-\d{4}-\d{4}/ });
   await expect(chip).toBeVisible();
   await expect(chip).toBeFocused();
-  const receiptNumber = (await chip.innerText()).match(/B-\d{4}-\d{4}/)![0];
+  const receiptNumber = (await chip.textContent())!.match(/B-\d{4}-\d{4}/)![0];
   await expect(dialog.getByRole("button", { name: /Lesbar – bestätigen/ })).toHaveCount(0);
   await dialog.getByLabel("Kostenart", { exact: true }).selectOption("lodging");
   await dialog.getByLabel("Datum", { exact: true }).fill("2026-04-15");

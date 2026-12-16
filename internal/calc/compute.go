@@ -2,8 +2,8 @@ package calc
 
 import (
 	"math/big"
+	"slices"
 	"sort"
-	"strconv"
 
 	"github.com/blackdark/spesen/internal/money"
 )
@@ -73,9 +73,9 @@ func (c *computer) lodging(t *Trip) {
 		return
 	}
 	res := c.trip(t.ID)
-	for i, d := range dates[:len(dates)-1] {
+	for _, d := range dates[:len(dates)-1] {
 		kind := t.Nights[d]
-		n := Night{Date: d, Kind: kind, Location: c.location(t, d, i == len(dates)-1), RuleID: RuleLodging}
+		n := Night{Date: d, Kind: kind, Location: c.location(t, d, false), RuleID: RuleLodging}
 		switch kind {
 		case NightUnset:
 			c.issue(Issue{Severity: Blocker, RuleID: RuleLodging, Code: "lodging.unset", TripID: t.ID, Date: d.String()})
@@ -96,17 +96,9 @@ func (c *computer) lodging(t *Trip) {
 }
 
 func hasLodgingExpense(t *Trip, d Date, payer Payer) bool {
-	for _, e := range t.Expenses {
-		if e.CostType != CostLodging || e.Payer != payer {
-			continue
-		}
-		for _, n := range e.Nights {
-			if n == d {
-				return true
-			}
-		}
-	}
-	return false
+	return slices.ContainsFunc(t.Expenses, func(e Expense) bool {
+		return e.CostType == CostLodging && e.Payer == payer && slices.Contains(e.Nights, d)
+	})
 }
 
 // mileage computes private-vehicle reimbursement (C14).
@@ -377,5 +369,3 @@ func (c *computer) tripTotals(t *Trip) {
 	tot.Total = tot.Meals + tot.LodgingAllowance + tot.Mileage + tot.Expenses
 	res.Totals = tot
 }
-
-func itoa(n int) string { return strconv.Itoa(n) }

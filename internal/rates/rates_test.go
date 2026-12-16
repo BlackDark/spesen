@@ -2,6 +2,7 @@ package rates
 
 import (
 	"context"
+	"database/sql"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -18,6 +19,20 @@ func countries(t *testing.T) map[string]string {
 		t.Fatal(err)
 	}
 	return c
+}
+
+func seededDB(t *testing.T) *sql.DB {
+	t.Helper()
+	ctx := context.Background()
+	conn, err := db.Open(ctx, filepath.Join(t.TempDir(), "spesen.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { conn.Close() })
+	if err := Seed(ctx, conn); err != nil {
+		t.Fatal(err)
+	}
+	return conn
 }
 
 func TestBundledDatasetsValidate(t *testing.T) {
@@ -54,14 +69,7 @@ func TestImportRejectsMalformed(t *testing.T) {
 
 func TestA28SeedAddsMissingYearsAndKeepsImports(t *testing.T) {
 	ctx := context.Background()
-	conn, err := db.Open(ctx, filepath.Join(t.TempDir(), "spesen.db"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer conn.Close()
-	if err := Seed(ctx, conn); err != nil {
-		t.Fatal(err)
-	}
+	conn := seededDB(t)
 	if _, err := conn.ExecContext(ctx, `DELETE FROM meal_rates WHERE year = 2027`); err != nil {
 		t.Fatal(err)
 	}
@@ -95,14 +103,7 @@ func TestA28SeedAddsMissingYearsAndKeepsImports(t *testing.T) {
 
 func TestA36ProvisionalRates(t *testing.T) {
 	ctx := context.Background()
-	conn, err := db.Open(ctx, filepath.Join(t.TempDir(), "spesen.db"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer conn.Close()
-	if err := Seed(ctx, conn); err != nil {
-		t.Fatal(err)
-	}
+	conn := seededDB(t)
 	provisional := func(year int, country string) bool {
 		t.Helper()
 		table, err := Load(ctx, conn)

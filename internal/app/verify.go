@@ -2,7 +2,9 @@ package app
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
+	"slices"
 )
 
 // VerifyReport summarizes an integrity check of stored evidence and exports.
@@ -17,38 +19,28 @@ type VerifyReport struct {
 func (a *App) Verify(ctx context.Context) (*VerifyReport, error) {
 	r := &VerifyReport{Problems: []string{}}
 	type item struct{ label, key, sum string }
-	var items []item
-	rows, err := a.DB.QueryContext(ctx, `SELECT coalesce(number, 'upload #' || id), storage_key, sha256 FROM receipts WHERE kind = 'file'`)
+	items, err := queryAll(ctx, a.DB, func(rows *sql.Rows) (it item, err error) {
+		err = rows.Scan(&it.label, &it.key, &it.sum)
+		return it, err
+	}, `SELECT coalesce(number, 'upload #' || id), storage_key, sha256 FROM receipts WHERE kind = 'file'`)
 	if err != nil {
 		return nil, err
 	}
-	for rows.Next() {
-		var it item
-		if err := rows.Scan(&it.label, &it.key, &it.sum); err != nil {
-			rows.Close()
-			return nil, err
-		}
-		items = append(items, it)
-		r.Receipts++
-	}
-	rows.Close()
-	rows, err = a.DB.QueryContext(ctx, `SELECT coalesce(c.number, ''), v.version, v.pdf_key, v.pdf_sha256, v.zip_key, v.zip_sha256 FROM claim_versions v JOIN claims c ON c.id = v.claim_id`)
-	if err != nil {
-		return nil, err
-	}
-	for rows.Next() {
+	r.Receipts = len(items)
+	versions, err := queryAll(ctx, a.DB, func(rows *sql.Rows) ([]item, error) {
 		var number string
 		var version int
-		var pk, ps, zk, zs string
-		if err := rows.Scan(&number, &version, &pk, &ps, &zk, &zs); err != nil {
-			rows.Close()
-			return nil, err
-		}
-		label := fmt.Sprintf("%s v%d", number, version)
-		items = append(items, item{label + " PDF", pk, ps}, item{label + " ZIP", zk, zs})
-		r.Exports += 2
+		var pdf, zip item
+		err := rows.Scan(&number, &version, &pdf.key, &pdf.sum, &zip.key, &zip.sum)
+		pdf.label, zip.label = fmt.Sprintf("%s v%d PDF", number, version), fmt.Sprintf("%s v%d ZIP", number, version)
+		return []item{pdf, zip}, err
+	}, `SELECT coalesce(c.number, ''), v.version, v.pdf_key, v.pdf_sha256, v.zip_key, v.zip_sha256 FROM claim_versions v JOIN claims c ON c.id = v.claim_id`)
+	if err != nil {
+		return nil, err
 	}
-	rows.Close()
+	exports := slices.Concat(versions...)
+	r.Exports = len(exports)
+	items = append(items, exports...)
 	for _, it := range items {
 		sum, err := a.Files.SHA256(ctx, it.key)
 		switch {

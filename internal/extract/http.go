@@ -53,8 +53,7 @@ func postOnce(ctx context.Context, endpoint string, header http.Header, body []b
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		// url.Error repeats the endpoint, which may carry credentials.
-		var u *url.Error
-		if errors.As(err, &u) {
+		if u, ok := errors.AsType[*url.Error](err); ok {
 			err = u.Err
 		}
 		return 0, fmt.Errorf("api: %w", err)

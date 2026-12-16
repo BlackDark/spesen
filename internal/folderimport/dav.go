@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/url"
 	"path"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -193,10 +194,8 @@ func (d *dav) do(req *http.Request, ok ...int) (*http.Response, error) {
 	if err != nil {
 		return nil, err
 	}
-	for _, s := range ok {
-		if resp.StatusCode == s {
-			return resp, nil
-		}
+	if slices.Contains(ok, resp.StatusCode) {
+		return resp, nil
 	}
 	resp.Body.Close()
 	return nil, errors.New(req.Method + ": " + resp.Status)
