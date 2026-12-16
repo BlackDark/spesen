@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.8.0](https://github.com/BlackDark/spesen/compare/v0.7.1...v0.8.0) (2026-12-16)
+
+
+### Features
+
+* explain warnings on hover and in the opened item ([#164](https://github.com/BlackDark/spesen/issues/164)) ([26a7f99](https://github.com/BlackDark/spesen/commit/26a7f9928074f8e85fed0be454267fcf7cb052ce))
+* settings sections, connection tests and import log ([#161](https://github.com/BlackDark/spesen/issues/161)) ([4362c54](https://github.com/BlackDark/spesen/commit/4362c5488747c04c1d80d885e8c140bbe0fb969b))
+
+
+### Bug Fixes
+
+* **web:** keep the receipt when saving during an upload ([#163](https://github.com/BlackDark/spesen/issues/163)) ([d62a54d](https://github.com/BlackDark/spesen/commit/d62a54d8941a886509677f85b3a5a80ac81b32e5))
+
+
+### Refactoring
+
+* **web:** move the base components to shadcn ([#165](https://github.com/BlackDark/spesen/issues/165)) ([886f709](https://github.com/BlackDark/spesen/commit/886f7091fa53adb26dcc16a51ab566ddec32389d))
+
 ## [0.7.1](https://github.com/BlackDark/spesen/compare/v0.7.0...v0.7.1) (2026-12-16)
 
 
