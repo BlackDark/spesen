@@ -10,7 +10,7 @@ Read what touches your change before implementing:
 6. [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md): scenarios A01–A34 and fixtures F01–F03 in `fixtures/core-cases.json`.
 
 - Keep the technology choices in `docs/ARCHITECTURE.md`.
-- Rate data comes from the CSV datasets described in `data/README.md`, validated on import. Synthetic fixture rates stay separate from them.
+- Rate data comes from the CSV datasets described in `data/README.md`, validated on import. That file also names the official sources and the steps to add a year; use no others. Synthetic fixture rates stay separate from them.
 - Open work, gaps and open questions live in [GitHub Issues](https://github.com/BlackDark/spesen/issues). Write a decided scope or behavior change into the document that states the requirement; record a hard-to-reverse trade-off as an ADR. Ask about choices that change scope or financial results; proceed with the documented defaults for ordinary implementation decisions.
 
 ## Reference implementations
