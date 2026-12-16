@@ -15,7 +15,12 @@ import {
 import type * as React from "react";
 import { logoutMutation } from "@/api/gen/@tanstack/react-query.gen";
 import { ReceiptCapture } from "@/components/receipt-capture";
-import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { sessionQuery, useSession, useUser } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { versionLinkInfo } from "@/lib/version";
@@ -118,31 +123,31 @@ export function AppShell() {
           <Logo />
           <span className="font-semibold">{m.app_name()}</span>
         </div>
-        <Menu>
-          <MenuTrigger className="rounded-full p-2 hover:bg-accent" aria-label={m.account_menu()}>
+        <DropdownMenu>
+          <DropdownMenuTrigger className="rounded-full p-2 hover:bg-accent" aria-label={m.account_menu()}>
             <UserIcon className="size-5" />
-          </MenuTrigger>
-          <MenuContent>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-auto min-w-44">
             <div className="flex items-center justify-between gap-3 px-2.5 py-1.5 text-xs text-muted-foreground">
               <span className="truncate">{user.name}</span>
               <VersionLink version={session?.version} />
             </div>
-            <MenuItem onClick={() => navigate({ to: "/settings" })}>
+            <DropdownMenuItem onClick={() => navigate({ to: "/settings" })}>
               <SettingsIcon />
               {m.nav_settings()}
-            </MenuItem>
+            </DropdownMenuItem>
             {user.admin ? (
-              <MenuItem onClick={() => navigate({ to: "/admin" })}>
+              <DropdownMenuItem onClick={() => navigate({ to: "/admin" })}>
                 <ShieldIcon />
                 {m.nav_admin()}
-              </MenuItem>
+              </DropdownMenuItem>
             ) : null}
-            <MenuItem onClick={() => logout.mutate({})}>
+            <DropdownMenuItem onClick={() => logout.mutate({})}>
               <LogOutIcon />
               {m.logout()}
-            </MenuItem>
-          </MenuContent>
-        </Menu>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </header>
 
       <main id="main" className="min-w-0 pb-24 md:pb-10">

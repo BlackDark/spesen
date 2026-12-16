@@ -12,9 +12,10 @@ import { ClaimItems } from "@/components/claim-items";
 import { ClaimVersionsCard } from "@/components/claim-versions-card";
 import { BackLink, ClaimStatusBadge, costTypeLabel, Money, PageHeader, Row } from "@/components/common";
 import { IssueAlerts, IssueList } from "@/components/issues";
+import { Message } from "@/components/message";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
-import { Alert, Skeleton } from "@/components/ui/misc";
+import { Skeleton } from "@/components/ui/skeleton";
 import { invalidate } from "@/lib/api";
 import { formatDate } from "@/lib/format";
 import { m } from "@/paraglide/messages";
@@ -39,7 +40,7 @@ function ClaimPage() {
     },
   });
   if (isLoading) return <Skeleton className="h-96" />;
-  if (error || !p) return <Alert variant="error">{m.not_found()}</Alert>;
+  if (error || !p) return <Message variant="error">{m.not_found()}</Message>;
   const c = p.claim;
   const draft = c.status === "draft";
 
@@ -100,7 +101,7 @@ function SummaryCard({ p }: { p: Preview }) {
           <Money cents={Math.abs(t.payout)} />
         </p>
       </CardHeader>
-      <CardContent className="divide-y pt-2">
+      <CardContent className="divide-y">
         <Row label={m.travel_reimbursement()}>
           <Money cents={t.travel} />
         </Row>
@@ -121,12 +122,12 @@ function SummaryCard({ p }: { p: Preview }) {
 function IssuesCard({ p }: { p: Preview }) {
   if (!p.blockers.length && !p.warnings.length && !p.notices.length) {
     return (
-      <Alert title={m.ready_to_submit()}>
+      <Message title={m.ready_to_submit()}>
         <span className="inline-flex items-center gap-1">
           <CheckCircle2Icon className="size-4 text-success" />
           {m.ready_to_submit_text()}
         </span>
-      </Alert>
+      </Message>
     );
   }
   const subject = (is: Issue) => <IssueSubject p={p} issue={is} />;

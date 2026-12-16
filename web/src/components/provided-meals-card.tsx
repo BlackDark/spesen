@@ -1,7 +1,9 @@
 import { useState } from "react";
 import type { DayDto } from "@/api/gen/types.gen";
+import { FormField } from "@/components/form-field";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Checkbox, Field, Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
 import { formatWeekday, minorToInput, parseAmount } from "@/lib/format";
 import { m } from "@/paraglide/messages";
 
@@ -41,22 +43,22 @@ function DayRow({ day, onChange }: { day: DayDto; onChange: (p: Partial<DayDto>)
     <label className="flex items-center justify-center gap-2 rounded-md border px-2 py-2 text-sm has-[:checked]:border-primary has-[:checked]:bg-accent sm:border-0 sm:py-1.5 sm:has-[:checked]:bg-transparent">
       <Checkbox
         checked={!!day[key]}
-        onChange={(e) =>
-          onChange({ [key]: e.target.checked, ...(e.target.checked ? {} : { [`${key}Origin`]: "" }) })
+        onCheckedChange={(checked) =>
+          onChange({ [key]: checked, ...(checked ? {} : { [`${key}Origin`]: "" }) })
         }
       />
       <span className="sm:sr-only">{label}</span>
     </label>
   );
   const contrib = (key: "contribBreakfast" | "contribLunch" | "contribDinner", label: string) => (
-    <Field label={label}>
+    <FormField label={label}>
       <Input
         inputMode="decimal"
         placeholder="0,00"
         defaultValue={minorToInput(day[key] || null)}
         onBlur={(e) => onChange({ [key]: parseAmount(e.target.value) ?? 0 })}
       />
-    </Field>
+    </FormField>
   );
   const origins = [day.breakfastOrigin, day.lunchOrigin, day.dinnerOrigin];
   const suggestedFrom = [

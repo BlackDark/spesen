@@ -1,6 +1,6 @@
 import type { Day } from "@/api/gen/types.gen";
 import { Money } from "@/components/common";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatCents, formatWeekday } from "@/lib/format";
 import { m } from "@/paraglide/messages";
 
@@ -20,14 +20,14 @@ const mealLabel = (meal: string): string =>
 export function TripAllowancesCard({ days, total }: { days: Day[]; total: number }) {
   return (
     <Card>
-      <CardHeader className="flex-row items-center justify-between">
-        <div className="grid gap-1">
-          <CardTitle>{m.meals_allowance()}</CardTitle>
-          <CardDescription>{m.meals_allowance_hint()}</CardDescription>
-        </div>
-        <Money cents={total} strong />
+      <CardHeader>
+        <CardTitle>{m.meals_allowance()}</CardTitle>
+        <CardDescription>{m.meals_allowance_hint()}</CardDescription>
+        <CardAction>
+          <Money cents={total} strong />
+        </CardAction>
       </CardHeader>
-      <CardContent className="grid gap-0 pt-2">
+      <CardContent className="grid gap-0">
         {days.map((d) => (
           <div key={d.date} className="grid gap-1 border-b py-2.5 text-sm last:border-0">
             <div className="flex items-center justify-between gap-3">

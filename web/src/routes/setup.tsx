@@ -3,9 +3,10 @@ import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { Loader2Icon } from "lucide-react";
 import { useState } from "react";
 import { setupMutation } from "@/api/gen/@tanstack/react-query.gen";
+import { FormField } from "@/components/form-field";
+import { Message } from "@/components/message";
 import { Button } from "@/components/ui/button";
-import { Field, Input } from "@/components/ui/input";
-import { Alert } from "@/components/ui/misc";
+import { Input } from "@/components/ui/input";
 import { errorText } from "@/lib/api";
 import { sessionQuery } from "@/lib/session";
 import { m } from "@/paraglide/messages";
@@ -42,13 +43,13 @@ function Setup() {
           setup.mutate({ body: form });
         }}
       >
-        <Field label={m.setup_token()} htmlFor="token" hint={m.setup_token_hint()}>
+        <FormField label={m.setup_token()} htmlFor="token" hint={m.setup_token_hint()}>
           <Input id="token" value={form.token} onChange={set("token")} required autoComplete="off" />
-        </Field>
-        <Field label={m.your_name()} htmlFor="name">
+        </FormField>
+        <FormField label={m.your_name()} htmlFor="name">
           <Input id="name" value={form.name} onChange={set("name")} required autoComplete="name" />
-        </Field>
-        <Field label={m.username()} htmlFor="username">
+        </FormField>
+        <FormField label={m.username()} htmlFor="username">
           <Input
             id="username"
             value={form.username}
@@ -56,8 +57,8 @@ function Setup() {
             required
             autoComplete="username"
           />
-        </Field>
-        <Field label={m.password()} htmlFor="password" hint={m.password_hint()}>
+        </FormField>
+        <FormField label={m.password()} htmlFor="password" hint={m.password_hint()}>
           <Input
             id="password"
             type="password"
@@ -67,8 +68,8 @@ function Setup() {
             required
             autoComplete="new-password"
           />
-        </Field>
-        {setup.error ? <Alert variant="error">{errorText(setup.error)}</Alert> : null}
+        </FormField>
+        {setup.error ? <Message variant="error">{errorText(setup.error)}</Message> : null}
         <Button type="submit" size="lg" disabled={setup.isPending}>
           {setup.isPending ? <Loader2Icon className="animate-spin" /> : null}
           {m.setup_submit()}

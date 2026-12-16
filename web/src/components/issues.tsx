@@ -2,8 +2,8 @@ import { AlertTriangleIcon, InfoIcon, OctagonXIcon } from "lucide-react";
 import type * as React from "react";
 import type { Issue } from "@/api/gen/types.gen";
 import { Hint } from "@/components/hint";
+import { Message } from "@/components/message";
 import { Badge } from "@/components/ui/badge";
-import { Alert } from "@/components/ui/misc";
 import { issueText } from "@/lib/api";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -108,14 +108,14 @@ export function IssueAlerts({
   return (
     <>
       {blockers.length ? (
-        <Alert variant="error" title={m.blockers_title()}>
+        <Message variant="error" title={m.blockers_title()}>
           <IssueList issues={blockers} subject={subject} className="mt-1" />
-        </Alert>
+        </Message>
       ) : null}
       {warnings.length ? (
-        <Alert variant="warning" title={m.warnings_title()}>
+        <Message variant="warning" title={m.warnings_title()}>
           <IssueList issues={warnings} subject={subject} className="mt-1" />
-        </Alert>
+        </Message>
       ) : null}
     </>
   );

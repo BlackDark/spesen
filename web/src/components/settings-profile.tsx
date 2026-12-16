@@ -7,10 +7,13 @@ import {
   updateMeMutation,
 } from "@/api/gen/@tanstack/react-query.gen";
 import type { ProfileInput } from "@/api/gen/types.gen";
+import { FormField } from "@/components/form-field";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Field, Input, Select, Textarea } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/misc";
+import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Textarea } from "@/components/ui/textarea";
 import { invalidate } from "@/lib/api";
 import { sessionQuery, useUser } from "@/lib/session";
 import { applyTheme, type Theme } from "@/lib/theme";
@@ -52,12 +55,12 @@ export function EmployerCard() {
             });
           }}
         >
-          <Field label={m.employer_name()} htmlFor="emp-name">
+          <FormField label={m.employer_name()} htmlFor="emp-name">
             <Input id="emp-name" name="name" defaultValue={data?.name} required />
-          </Field>
-          <Field label={m.address()} htmlFor="emp-address">
+          </FormField>
+          <FormField label={m.address()} htmlFor="emp-address">
             <Textarea id="emp-address" name="address" defaultValue={data?.address} rows={2} />
-          </Field>
+          </FormField>
           <div className="sm:col-span-2">
             <Button type="submit" disabled={save.isPending}>
               {m.save()}
@@ -108,10 +111,10 @@ export function ProfileCard() {
             save.mutate({ body: p });
           }}
         >
-          <Field label={m.your_name()} htmlFor="name">
+          <FormField label={m.your_name()} htmlFor="name">
             <Input id="name" value={p.name} onChange={set("name")} required autoComplete="name" />
-          </Field>
-          <Field label={m.email()} htmlFor="email">
+          </FormField>
+          <FormField label={m.email()} htmlFor="email">
             <Input
               id="email"
               type="email"
@@ -119,29 +122,29 @@ export function ProfileCard() {
               onChange={set("email")}
               autoComplete="email"
             />
-          </Field>
-          <Field label={m.employee_number()} htmlFor="empno">
+          </FormField>
+          <FormField label={m.employee_number()} htmlFor="empno">
             <Input id="empno" value={p.employeeNumber ?? ""} onChange={set("employeeNumber")} />
-          </Field>
-          <Field label={m.iban()} htmlFor="iban" hint={m.iban_hint()}>
+          </FormField>
+          <FormField label={m.iban()} htmlFor="iban" hint={m.iban_hint()}>
             <Input id="iban" value={p.iban ?? ""} onChange={set("iban")} autoComplete="off" />
-          </Field>
-          <Field label={m.address()} htmlFor="address" className="sm:col-span-2">
+          </FormField>
+          <FormField label={m.address()} htmlFor="address" className="sm:col-span-2">
             <Textarea id="address" value={p.address ?? ""} onChange={set("address")} rows={2} />
-          </Field>
-          <Field label={m.language()} htmlFor="locale">
-            <Select id="locale" value={p.locale} onChange={set("locale")}>
+          </FormField>
+          <FormField label={m.language()} htmlFor="locale">
+            <NativeSelect id="locale" value={p.locale} onChange={set("locale")}>
               <option value="de">Deutsch</option>
               <option value="en">English</option>
-            </Select>
-          </Field>
-          <Field label={m.theme()} htmlFor="theme">
-            <Select id="theme" value={p.theme} onChange={set("theme")}>
+            </NativeSelect>
+          </FormField>
+          <FormField label={m.theme()} htmlFor="theme">
+            <NativeSelect id="theme" value={p.theme} onChange={set("theme")}>
               <option value="dark">{m.theme_dark()}</option>
               <option value="light">{m.theme_light()}</option>
               <option value="system">{m.theme_system()}</option>
-            </Select>
-          </Field>
+            </NativeSelect>
+          </FormField>
           <div className="sm:col-span-2">
             <Button type="submit" disabled={save.isPending}>
               {m.save()}

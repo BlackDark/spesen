@@ -1,10 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageHeader } from "@/components/common";
 import { ImportLogCard } from "@/components/import-log";
+import { Message } from "@/components/message";
 import { FolderCard, ReaderCard } from "@/components/settings-integrations";
 import { EmployerCard, ProfileCard } from "@/components/settings-profile";
 import { AuditCard, SecurityCard } from "@/components/settings-security";
-import { Alert } from "@/components/ui/misc";
 import { errorText } from "@/lib/api";
 import { m } from "@/paraglide/messages";
 
@@ -80,9 +80,9 @@ function Settings() {
         ))}
       </nav>
       <div className="grid gap-4">
-        {welcome ? <Alert title={m.welcome_title()}>{m.welcome_text()}</Alert> : null}
-        {linked ? <Alert title={m.oidc_linked()} /> : null}
-        {error ? <Alert variant="error">{errorText({ code: error })}</Alert> : null}
+        {welcome ? <Message title={m.welcome_title()}>{m.welcome_text()}</Message> : null}
+        {linked ? <Message title={m.oidc_linked()} /> : null}
+        {error ? <Message variant="error">{errorText({ code: error })}</Message> : null}
         <Content />
       </div>
     </>

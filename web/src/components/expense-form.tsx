@@ -10,12 +10,16 @@ import {
   toHospitalityEntry,
 } from "@/components/expense-hospitality-fields";
 import { toVatRows, VatFields, type VatRow } from "@/components/expense-vat-fields";
+import { FormField } from "@/components/form-field";
+import { Message } from "@/components/message";
 import { useUploadingReceipts } from "@/components/receipt-capture";
 import { ReceiptPicker } from "@/components/receipt-picker";
 import { FilledFromReceipt, hasValues } from "@/components/receipt-reading";
 import { Button } from "@/components/ui/button";
-import { Checkbox, Field, Input, Label, Select } from "@/components/ui/input";
-import { Alert } from "@/components/ui/misc";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { NativeSelect } from "@/components/ui/native-select";
 import { exponentOf, formatWeekday, minorToInput, parseAmount, todayISO } from "@/lib/format";
 import { useReceipts } from "@/lib/receipts";
 import { type Recipient, recipientFromName } from "@/lib/recipient";
@@ -159,8 +163,8 @@ export function ExpenseForm({
       {filledFrom ? <FilledFromReceipt suggestion={filledFrom} /> : null}
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label={m.cost_type()} htmlFor="costType">
-          <Select
+        <FormField label={m.cost_type()} htmlFor="costType">
+          <NativeSelect
             id="costType"
             value={costType}
             onChange={(e) => setCostType(e.target.value as ExpenseInput["costType"])}
@@ -170,12 +174,12 @@ export function ExpenseForm({
                 {costTypeLabel(t)}
               </option>
             ))}
-          </Select>
-        </Field>
-        <Field label={m.date()} htmlFor="date">
+          </NativeSelect>
+        </FormField>
+        <FormField label={m.date()} htmlFor="date">
           <Input id="date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
-        </Field>
-        <Field label={m.amount_gross()} htmlFor="amount">
+        </FormField>
+        <FormField label={m.amount_gross()} htmlFor="amount">
           <div className="flex gap-2">
             <Input
               id="amount"
@@ -186,7 +190,7 @@ export function ExpenseForm({
               placeholder={exp === 0 ? "0" : "0,00"}
               data-initial-focus={expense ? undefined : true}
             />
-            <Select
+            <NativeSelect
               aria-label={m.currency()}
               className="w-24"
               value={currency}
@@ -195,34 +199,34 @@ export function ExpenseForm({
               {currencies.map((c) => (
                 <option key={c}>{c}</option>
               ))}
-            </Select>
+            </NativeSelect>
           </div>
-        </Field>
+        </FormField>
         {tripId ? (
-          <Field
+          <FormField
             label={m.paid_by()}
             htmlFor="payer"
             hint={payer === "employer" ? m.paid_by_employer_hint() : undefined}
           >
-            <Select
+            <NativeSelect
               id="payer"
               value={payer}
               onChange={(e) => setPayer(e.target.value as ExpenseInput["payer"])}
             >
               <option value="user">{m.payer_user()}</option>
               <option value="employer">{m.payer_employer()}</option>
-            </Select>
-          </Field>
+            </NativeSelect>
+          </FormField>
         ) : null}
-        <Field label={m.supplier()} htmlFor="supplier">
+        <FormField label={m.supplier()} htmlFor="supplier">
           <Input
             id="supplier"
             value={supplier}
             onChange={(e) => setSupplier(e.target.value)}
             placeholder={m.supplier_placeholder()}
           />
-        </Field>
-        <Field
+        </FormField>
+        <FormField
           label={tripId ? m.description_optional() : m.outlay_purpose()}
           htmlFor="description"
           className={tripId ? "" : "sm:col-span-2"}
@@ -233,12 +237,12 @@ export function ExpenseForm({
             onChange={(e) => setDescription(e.target.value)}
             required={!tripId}
           />
-        </Field>
+        </FormField>
       </div>
 
       {needsRecipient ? (
-        <Field label={m.recipient()} htmlFor="recipient" hint={m.recipient_hint()}>
-          <Select
+        <FormField label={m.recipient()} htmlFor="recipient" hint={m.recipient_hint()}>
+          <NativeSelect
             id="recipient"
             value={recipient}
             onChange={(e) => setRecipient(e.target.value as Recipient | "unchecked")}
@@ -246,11 +250,11 @@ export function ExpenseForm({
             <option value="unchecked">{m.recipient_unchecked()}</option>
             <option value="employer">{m.recipient_employer()}</option>
             <option value="other">{m.recipient_other()}</option>
-          </Select>
+          </NativeSelect>
           {filledFrom?.recipient ? (
             <p className="text-sm">{m.recipient_found({ name: filledFrom.recipient })}</p>
           ) : null}
-        </Field>
+        </FormField>
       ) : null}
 
       {currency !== "EUR" ? <FxFields currency={currency} value={fx} onChange={setFx} /> : null}
@@ -266,8 +270,8 @@ export function ExpenseForm({
               >
                 <Checkbox
                   checked={covered.includes(n)}
-                  onChange={(e) =>
-                    setCovered(e.target.checked ? [...covered, n].sort() : covered.filter((x) => x !== n))
+                  onCheckedChange={(checked) =>
+                    setCovered(checked ? [...covered, n].sort() : covered.filter((x) => x !== n))
                   }
                 />
                 {formatWeekday(n)}
@@ -275,7 +279,7 @@ export function ExpenseForm({
             ))}
           </div>
           <label className="flex items-center gap-2 text-sm">
-            <Checkbox checked={breakfast} onChange={(e) => setBreakfast(e.target.checked)} />
+            <Checkbox checked={breakfast} onCheckedChange={setBreakfast} />
             {m.includes_breakfast()}
           </label>
           {breakfast ? <p className="text-xs text-muted-foreground">{m.includes_breakfast_hint()}</p> : null}
@@ -284,7 +288,7 @@ export function ExpenseForm({
 
       {costType === "transport" ? (
         <label className="flex items-center gap-2 text-sm">
-          <Checkbox checked={fuel} onChange={(e) => setFuel(e.target.checked)} />
+          <Checkbox checked={fuel} onCheckedChange={setFuel} />
           {m.fuel_receipt()}
         </label>
       ) : null}
@@ -295,7 +299,7 @@ export function ExpenseForm({
 
       <VatFields rows={vatRows} grossAmount={amount} onChange={setVatRows} />
 
-      {error ? <Alert variant="error">{error}</Alert> : null}
+      {error ? <Message variant="error">{error}</Message> : null}
       <Button type="submit" size="lg" disabled={pending || uploading}>
         {m.save()}
       </Button>

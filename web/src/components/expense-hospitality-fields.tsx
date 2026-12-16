@@ -1,5 +1,9 @@
 import type { Hospitality } from "@/api/gen/types.gen";
-import { Checkbox, Field, Input, Select, Textarea } from "@/components/ui/input";
+import { FormField } from "@/components/form-field";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
+import { Textarea } from "@/components/ui/textarea";
 import { m } from "@/paraglide/messages";
 
 export type HospitalityEntry = {
@@ -42,21 +46,21 @@ export function HospitalityFields({
   const set = (patch: Partial<HospitalityEntry>) => onChange({ ...value, ...patch });
   return (
     <div className="grid gap-3 rounded-lg border p-3 sm:grid-cols-2">
-      <Field label={m.hosp_occasion()}>
+      <FormField label={m.hosp_occasion()}>
         <Input value={value.occasion} onChange={(e) => set({ occasion: e.target.value })} required />
-      </Field>
-      <Field label={m.hosp_place()}>
+      </FormField>
+      <FormField label={m.hosp_place()}>
         <Input value={value.place} onChange={(e) => set({ place: e.target.value })} required />
-      </Field>
-      <Field label={m.hosp_participants()} hint={m.hosp_participants_hint()} className="sm:col-span-2">
+      </FormField>
+      <FormField label={m.hosp_participants()} hint={m.hosp_participants_hint()} className="sm:col-span-2">
         <Textarea
           value={value.participants}
           onChange={(e) => set({ participants: e.target.value })}
           required
           rows={3}
         />
-      </Field>
-      <Field label={m.hosp_external()} className="content-start">
+      </FormField>
+      <FormField label={m.hosp_external()} className="content-start">
         <Input
           type="number"
           min={1}
@@ -64,9 +68,9 @@ export function HospitalityFields({
           onChange={(e) => set({ external: e.target.value })}
           required
         />
-      </Field>
-      <Field label={m.hosp_own_meal()} htmlFor="ownMeal" hint={m.hosp_own_meal_hint()}>
-        <Select
+      </FormField>
+      <FormField label={m.hosp_own_meal()} htmlFor="ownMeal" hint={m.hosp_own_meal_hint()}>
+        <NativeSelect
           id="ownMeal"
           value={value.ownMeal}
           onChange={(e) => set({ ownMeal: e.target.value as HospitalityEntry["ownMeal"] })}
@@ -79,10 +83,14 @@ export function HospitalityFields({
           <option value="lunch">{m.lunch()}</option>
           <option value="dinner">{m.dinner()}</option>
           <option value="none">{m.hosp_own_meal_none()}</option>
-        </Select>
-      </Field>
+        </NativeSelect>
+      </FormField>
       <label className="flex items-center gap-2 self-end pb-2 text-sm sm:col-span-2">
-        <Checkbox checked={value.confirmed} onChange={(e) => set({ confirmed: e.target.checked })} required />
+        <Checkbox
+          checked={value.confirmed}
+          onCheckedChange={(checked) => set({ confirmed: checked })}
+          required
+        />
         {m.hosp_confirm()}
       </label>
     </div>

@@ -11,10 +11,11 @@ import {
 } from "lucide-react";
 import { getDashboardOptions } from "@/api/gen/@tanstack/react-query.gen";
 import { ClaimStatusBadge, Money, PageHeader } from "@/components/common";
+import { Message } from "@/components/message";
 import { ReceiptCapture } from "@/components/receipt-capture";
 import { buttonVariants } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Alert, Skeleton } from "@/components/ui/misc";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { formatDate } from "@/lib/format";
 import { useUser } from "@/lib/session";
 import { m } from "@/paraglide/messages";
@@ -29,13 +30,13 @@ function Dashboard() {
     <>
       <PageHeader title={m.hello({ name: firstName ?? user.name })} description={m.dashboard_subtitle()} />
       {data && !data.hasEmployer ? (
-        <Alert variant="warning" title={m.setup_employer_title()} className="mb-6">
+        <Message variant="warning" title={m.setup_employer_title()} className="mb-6">
           <p>{m.setup_employer_text()}</p>
           <Link to="/settings" className={buttonVariants({ size: "sm", className: "mt-2" })}>
             <BuildingIcon />
             {m.setup_employer_action()}
           </Link>
-        </Alert>
+        </Message>
       ) : null}
 
       <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -76,14 +77,16 @@ function Dashboard() {
       </div>
 
       <Card className="mt-6">
-        <CardHeader className="flex-row items-center justify-between">
+        <CardHeader className="items-center">
           <CardTitle>{m.recent_claims()}</CardTitle>
-          <Link to="/claims" className={buttonVariants({ variant: "ghost", size: "sm" })}>
-            {m.show_all()}
-            <ArrowRightIcon />
-          </Link>
+          <CardAction>
+            <Link to="/claims" className={buttonVariants({ variant: "ghost", size: "sm" })}>
+              {m.show_all()}
+              <ArrowRightIcon />
+            </Link>
+          </CardAction>
         </CardHeader>
-        <CardContent className="pt-2">
+        <CardContent>
           {isLoading ? (
             <Skeleton className="h-16" />
           ) : data?.claims.length ? (

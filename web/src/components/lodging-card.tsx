@@ -1,5 +1,6 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Label, Select } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { NativeSelect } from "@/components/ui/native-select";
 import { formatWeekday } from "@/lib/format";
 import { m } from "@/paraglide/messages";
 
@@ -48,7 +49,7 @@ export function LodgingCard({
             <Label htmlFor="all-nights" className="font-normal text-muted-foreground">
               {m.set_all_nights()}
             </Label>
-            <Select
+            <NativeSelect
               id="all-nights"
               className="w-auto"
               value=""
@@ -57,13 +58,13 @@ export function LodgingCard({
               }
             >
               {options}
-            </Select>
+            </NativeSelect>
           </div>
         ) : null}
         {dates.map((d) => (
           <div key={d} className="grid gap-1.5 sm:grid-cols-[12rem_1fr] sm:items-center">
             <Label htmlFor={`night-${d}`}>{m.night_of({ date: formatWeekday(d) })}</Label>
-            <Select
+            <NativeSelect
               id={`night-${d}`}
               value={nights[d] ?? ""}
               onChange={(e) => onChange({ ...nights, [d]: e.target.value })}
@@ -71,7 +72,7 @@ export function LodgingCard({
               required
             >
               {options}
-            </Select>
+            </NativeSelect>
           </div>
         ))}
       </CardContent>

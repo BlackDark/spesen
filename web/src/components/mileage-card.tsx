@@ -1,7 +1,9 @@
 import { PlusIcon, Trash2Icon } from "lucide-react";
+import { FormField } from "@/components/form-field";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Field, Input, Select } from "@/components/ui/input";
+import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
 import type { TripFormState } from "@/lib/trip-form";
 import { m } from "@/paraglide/messages";
 
@@ -31,7 +33,7 @@ export function MileageCard({
               key={i}
               className="grid gap-2 rounded-lg border p-3 sm:grid-cols-[9rem_10rem_8rem_1fr_auto] sm:items-end"
             >
-              <Field label={m.date()}>
+              <FormField label={m.date()}>
                 <Input
                   type="date"
                   value={j.date}
@@ -40,30 +42,30 @@ export function MileageCard({
                   onChange={(e) => update({ date: e.target.value })}
                   required
                 />
-              </Field>
-              <Field label={m.vehicle()}>
-                <Select
+              </FormField>
+              <FormField label={m.vehicle()}>
+                <NativeSelect
                   value={j.vehicle}
                   onChange={(e) => update({ vehicle: e.target.value as Journey["vehicle"] })}
                 >
                   <option value="car">{m.vehicle_car()}</option>
                   <option value="other_motor_vehicle">{m.vehicle_other()}</option>
-                </Select>
-              </Field>
-              <Field label={m.km_total()}>
+                </NativeSelect>
+              </FormField>
+              <FormField label={m.km_total()}>
                 <Input
                   inputMode="decimal"
                   value={j.km}
                   onChange={(e) => update({ km: e.target.value })}
                   required
                 />
-              </Field>
-              <Field label={m.description_optional()}>
+              </FormField>
+              <FormField label={m.description_optional()}>
                 <Input
                   value={j.description ?? ""}
                   onChange={(e) => update({ description: e.target.value })}
                 />
-              </Field>
+              </FormField>
               <div className="flex items-center justify-end">
                 <Button
                   variant="ghost"

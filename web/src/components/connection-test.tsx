@@ -1,8 +1,8 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { PlugZapIcon } from "lucide-react";
 import { listConnectionsOptions, testConnectionMutation } from "@/api/gen/@tanstack/react-query.gen";
+import { Message } from "@/components/message";
 import { Button } from "@/components/ui/button";
-import { Alert } from "@/components/ui/misc";
 import { formatSeconds } from "@/lib/format";
 import { useUser } from "@/lib/session";
 import { m } from "@/paraglide/messages";
@@ -26,13 +26,13 @@ export function ConnectionTest({ service, hint }: { service: "reader" | "folder"
         {test.isPending ? m.connection_testing() : m.connection_test()}
       </Button>
       {!test.data || test.isPending ? null : test.data.error ? (
-        <Alert variant="error" title={m.connection_failed()}>
+        <Message variant="error" title={m.connection_failed()}>
           <p className="break-words">
             {test.data.error === "timeout" ? m.connection_timeout() : test.data.error}
           </p>
-        </Alert>
+        </Message>
       ) : (
-        <Alert title={m.connection_ok({ seconds: formatSeconds(test.data.durationMs) })} />
+        <Message title={m.connection_ok({ seconds: formatSeconds(test.data.durationMs) })} />
       )}
     </div>
   );

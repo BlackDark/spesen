@@ -3,11 +3,14 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { listRatesOptions, overrideRateMutation } from "@/api/gen/@tanstack/react-query.gen";
 import type { ActiveRate } from "@/api/gen/types.gen";
+import { FormField } from "@/components/form-field";
+import { ResponsiveDialogContent } from "@/components/responsive-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { Field, Input, Select } from "@/components/ui/input";
+import { Dialog } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
 import { formatCents, minorToInput, parseAmount } from "@/lib/format";
 import { m } from "@/paraglide/messages";
 
@@ -30,18 +33,18 @@ export function RatesCard() {
       </CardHeader>
       <CardContent className="grid gap-3">
         <div className="grid grid-cols-[7rem_1fr] gap-3">
-          <Field label={m.rates_year()} htmlFor="rates-year">
-            <Select id="rates-year" value={year} onChange={(e) => setYear(Number(e.target.value))}>
+          <FormField label={m.rates_year()} htmlFor="rates-year">
+            <NativeSelect id="rates-year" value={year} onChange={(e) => setYear(Number(e.target.value))}>
               {years.map((y) => (
                 <option key={y} value={y}>
                   {y}
                 </option>
               ))}
-            </Select>
-          </Field>
-          <Field label={m.rates_filter()} htmlFor="rates-filter">
+            </NativeSelect>
+          </FormField>
+          <FormField label={m.rates_filter()} htmlFor="rates-filter">
             <Input id="rates-filter" value={filter} onChange={(e) => setFilter(e.target.value)} />
-          </Field>
+          </FormField>
         </div>
         {rates.length ? (
           <ul className="max-h-96 divide-y overflow-y-auto">
@@ -105,7 +108,7 @@ function OverrideDialog({ rate, onDone }: { rate: ActiveRate; onDone: () => void
   const partial = parseAmount(f.partial);
   const lodging = parseAmount(f.lodging);
   const amount = (key: "full" | "partial" | "lodging", label: string, parsed: number | null) => (
-    <Field label={label} htmlFor={`rate-${key}`}>
+    <FormField label={label} htmlFor={`rate-${key}`}>
       <Input
         id={`rate-${key}`}
         inputMode="decimal"
@@ -114,10 +117,10 @@ function OverrideDialog({ rate, onDone }: { rate: ActiveRate; onDone: () => void
         aria-invalid={parsed === null}
         required
       />
-    </Field>
+    </FormField>
   );
   return (
-    <DialogContent title={`${rateName(rate)} ${rate.year}`} description={m.rates_override_hint()}>
+    <ResponsiveDialogContent title={`${rateName(rate)} ${rate.year}`} description={m.rates_override_hint()}>
       <form
         className="grid gap-4"
         onSubmit={(e) => {
@@ -131,7 +134,7 @@ function OverrideDialog({ rate, onDone }: { rate: ActiveRate; onDone: () => void
           {amount("partial", m.rates_partial(), partial)}
           {amount("lodging", m.rates_lodging(), lodging)}
         </div>
-        <Field label={m.reason()} htmlFor="rate-reason">
+        <FormField label={m.reason()} htmlFor="rate-reason">
           <Input
             id="rate-reason"
             value={f.reason}
@@ -139,11 +142,11 @@ function OverrideDialog({ rate, onDone }: { rate: ActiveRate; onDone: () => void
             maxLength={500}
             required
           />
-        </Field>
+        </FormField>
         <Button type="submit" className="justify-self-end" disabled={override.isPending}>
           {m.rates_override_save()}
         </Button>
       </form>
-    </DialogContent>
+    </ResponsiveDialogContent>
   );
 }

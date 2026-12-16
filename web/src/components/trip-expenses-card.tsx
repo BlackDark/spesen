@@ -7,7 +7,7 @@ import { Hint } from "@/components/hint";
 import { IssueCounts } from "@/components/issues";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Item } from "@/components/ui/item";
 import { issueText } from "@/lib/api";
 import { datesBetween, formatCents, formatMinor, formatWeekday } from "@/lib/format";
@@ -24,16 +24,18 @@ export function TripExpensesCard({ data }: { data: TripDetail }) {
   const issuesOf = (e: Expense) => data.issues.filter((i) => i.expenseId === e.id);
   return (
     <Card>
-      <CardHeader className="flex-row items-center justify-between">
+      <CardHeader className="items-center">
         <CardTitle>{m.expenses()}</CardTitle>
         {!trip.locked ? (
-          <Button size="sm" onClick={() => setEditing("new")}>
-            <PlusIcon />
-            {m.add_expense()}
-          </Button>
+          <CardAction>
+            <Button size="sm" onClick={() => setEditing("new")}>
+              <PlusIcon />
+              {m.add_expense()}
+            </Button>
+          </CardAction>
         ) : null}
       </CardHeader>
-      <CardContent className="pt-2">
+      <CardContent>
         {data.expenses.length === 0 ? (
           <p className="text-sm text-muted-foreground">{m.no_expenses()}</p>
         ) : (
@@ -106,7 +108,7 @@ function ReceiptBadges({ expense, issues }: { expense: Expense; issues: Issue[] 
   }
   return expense.receipts.map((rc) =>
     rc.status === "confirmed" ? (
-      <Badge key={rc.id}>
+      <Badge key={rc.id} variant="secondary">
         <ReceiptIcon className="size-3" />
         {rc.number}
       </Badge>

@@ -9,8 +9,9 @@ import {
 import type { Expense, Issue } from "@/api/gen/types.gen";
 import { ExpenseForm } from "@/components/expense-form";
 import { IssueAlerts } from "@/components/issues";
+import { ResponsiveDialogContent } from "@/components/responsive-dialog";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Dialog } from "@/components/ui/dialog";
 import { invalidate } from "@/lib/api";
 import { m } from "@/paraglide/messages";
 
@@ -44,7 +45,11 @@ export function ExpenseDialog({
   return (
     <Dialog open={editing !== null} onOpenChange={(open) => !open && onClose()}>
       {editing !== null ? (
-        <DialogContent title={editing === "new" ? titles.create : titles.edit} description={description} wide>
+        <ResponsiveDialogContent
+          title={editing === "new" ? titles.create : titles.edit}
+          description={description}
+          wide
+        >
           <div className="mb-4 grid gap-3 empty:hidden">
             <IssueAlerts issues={issues} />
           </div>
@@ -66,7 +71,7 @@ export function ExpenseDialog({
               {m.delete_expense()}
             </Button>
           ) : null}
-        </DialogContent>
+        </ResponsiveDialogContent>
       ) : null}
     </Dialog>
   );

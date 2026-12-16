@@ -22,7 +22,7 @@ export function ClaimItems({
         <CardHeader>
           <CardTitle>{m.travel_reimbursement()}</CardTitle>
         </CardHeader>
-        <CardContent className="pt-2">
+        <CardContent>
           {p.trips.length === 0 ? (
             <p className="text-sm text-muted-foreground">{m.no_trips_in_claim()}</p>
           ) : null}
@@ -51,7 +51,7 @@ export function ClaimItems({
         <CardHeader>
           <CardTitle>{m.standalone_outlays()}</CardTitle>
         </CardHeader>
-        <CardContent className="pt-2">
+        <CardContent>
           {p.outlays.length === 0 ? (
             <p className="text-sm text-muted-foreground">{m.no_outlays_in_claim()}</p>
           ) : null}
@@ -79,7 +79,7 @@ export function ClaimItems({
           <CardHeader>
             <CardTitle>{m.advances()}</CardTitle>
           </CardHeader>
-          <CardContent className="pt-2">
+          <CardContent>
             <ul className="divide-y">
               {p.advances.map((a) => (
                 <li key={a.id} className="flex items-center gap-3 py-2.5 text-sm">
@@ -98,12 +98,12 @@ export function ClaimItems({
 
       {draft &&
       (p.suggestions.trips.length || p.suggestions.outlays.length || p.suggestions.advances.length) ? (
-        <Card className="border-dashed">
+        <Card className="border border-dashed ring-0">
           <CardHeader>
             <CardTitle>{m.suggestions()}</CardTitle>
             <CardDescription>{m.suggestions_hint()}</CardDescription>
           </CardHeader>
-          <CardContent className="grid gap-1 pt-2">
+          <CardContent className="grid gap-1">
             {p.suggestions.trips.map((t) => (
               <SuggestionRow
                 key={`t${t.id}`}

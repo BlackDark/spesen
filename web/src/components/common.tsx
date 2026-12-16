@@ -63,7 +63,7 @@ export function ClaimStatusBadge({ status }: { status: string }) {
     case "paid":
       return <Badge variant="success">{m.status_paid()}</Badge>;
     case "submitted":
-      return <Badge variant="primary">{m.status_submitted()}</Badge>;
+      return <Badge>{m.status_submitted()}</Badge>;
     default:
       return <Badge variant="outline">{m.status_draft()}</Badge>;
   }

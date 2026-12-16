@@ -9,11 +9,13 @@ import {
   setUserActiveMutation,
 } from "@/api/gen/@tanstack/react-query.gen";
 import { PageHeader } from "@/components/common";
+import { FormField } from "@/components/form-field";
 import { RatesCard } from "@/components/rates-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Checkbox, Field, Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
 import { invalidate } from "@/lib/api";
 import { useUser } from "@/lib/session";
 import { m } from "@/paraglide/messages";
@@ -42,14 +44,14 @@ function Admin() {
           <CardHeader>
             <CardTitle>{m.users()}</CardTitle>
           </CardHeader>
-          <CardContent className="pt-2">
+          <CardContent>
             <ul className="divide-y">
               {data.map((u) => (
                 <li key={u.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5">
                   <span className="grid">
                     <span className="flex items-center gap-2 text-sm font-medium">
                       {u.name}
-                      {u.admin ? <Badge>{m.admin()}</Badge> : null}
+                      {u.admin ? <Badge variant="secondary">{m.admin()}</Badge> : null}
                       {!u.active ? <Badge variant="destructive">{m.inactive()}</Badge> : null}
                       {u.oidcLinked ? <Badge variant="outline">OIDC</Badge> : null}
                     </span>
@@ -82,18 +84,18 @@ function Admin() {
                 create.mutate({ body: f });
               }}
             >
-              <Field label={m.your_name()}>
+              <FormField label={m.your_name()}>
                 <Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required />
-              </Field>
-              <Field label={m.username()}>
+              </FormField>
+              <FormField label={m.username()}>
                 <Input
                   value={f.username}
                   onChange={(e) => setF({ ...f, username: e.target.value })}
                   required
                   autoComplete="off"
                 />
-              </Field>
-              <Field label={m.initial_password()}>
+              </FormField>
+              <FormField label={m.initial_password()}>
                 <Input
                   type="password"
                   minLength={10}
@@ -102,9 +104,9 @@ function Admin() {
                   required
                   autoComplete="new-password"
                 />
-              </Field>
+              </FormField>
               <label className="flex items-center gap-2 text-sm">
-                <Checkbox checked={f.admin} onChange={(e) => setF({ ...f, admin: e.target.checked })} />
+                <Checkbox checked={f.admin} onCheckedChange={(checked) => setF({ ...f, admin: checked })} />
                 {m.admin()}
               </label>
               <Button type="submit" className="sm:col-start-3" disabled={create.isPending}>

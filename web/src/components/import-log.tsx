@@ -2,10 +2,11 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { listImportLogOptions } from "@/api/gen/@tanstack/react-query.gen";
 import type { ImportLogEntry } from "@/api/gen/types.gen";
+import { Message } from "@/components/message";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Alert, Skeleton } from "@/components/ui/misc";
+import { Skeleton } from "@/components/ui/skeleton";
 import { errorText } from "@/lib/api";
 import { formatSeconds, formatTimestamp } from "@/lib/format";
 import { m } from "@/paraglide/messages";
@@ -34,12 +35,12 @@ export function ImportLogCard() {
       </CardHeader>
       <CardContent>
         {error ? (
-          <Alert variant="error">
+          <Message variant="error">
             <p>{errorText(error)}</p>
             <Button variant="outline" size="sm" className="mt-2" onClick={() => refetch()}>
               {m.retry()}
             </Button>
-          </Alert>
+          </Message>
         ) : !data ? (
           <Skeleton className="h-24" />
         ) : data.length ? (
