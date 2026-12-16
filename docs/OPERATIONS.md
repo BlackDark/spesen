@@ -155,7 +155,8 @@ compares it with the database; it exits non-zero on any mismatch. The procedure 
 ## Further rate years
 
 Each start adds bundled rates for years the database does not have yet: domestic 2024–2027 and
-foreign 2024–2026. Stored and imported rates stay unchanged. Import a new official foreign year
+foreign 2024–2026. Stored and imported rates stay unchanged. The official
+sources are listed in [data/README.md](../data/README.md). Import a new official foreign year
 from a CSV in the format of `data/foreign-rates-2026.csv`:
 
 ```bash

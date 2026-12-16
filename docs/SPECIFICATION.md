@@ -44,7 +44,7 @@ The Core must support the complete journey: sign in, configure an employer, reco
 - Submission temporarily freezes affected data while generating files. Concurrent edits fail with an actionable conflict. Publish a Submitted version only when every required artifact exists and verifies; failure leaves an editable Draft and no published partial export. Retries and restarts must not double-assign trips/advances or publish duplicate versions.
 - Payment is mutable claim metadata recorded in the audit trail, with payment date and optional note. It does not rewrite an earlier PDF. Claims that have ever been submitted cannot be deleted.
 - A later trip or meal edit can affect a day already claimed elsewhere. Preserve old snapshots and block further submission if the daily entitlement is overallocated; require correction through the affected claims.
-- Keep confirmed evidence, submitted versions and audit records indefinitely ([ADR 0003](adr/0003-keep-original-receipt-files.md)). There is no automatic retention deletion; a retention policy is an open decision ([#45](https://github.com/BlackDark/spesen/issues/45)).
+- Keep confirmed evidence, submitted versions and audit records indefinitely ([ADR 0003](adr/0003-keep-original-receipt-files.md)). There is no automatic deletion. This covers the legal minimum of eight years for accounting vouchers ([§ 147 AO](https://www.gesetze-im-internet.de/ao_1977/__147.html)). A deletion policy is deferred ([#45](https://github.com/BlackDark/spesen/issues/45)).
 
 ## Entry and payout model
 

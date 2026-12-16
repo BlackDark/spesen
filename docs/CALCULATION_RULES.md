@@ -50,7 +50,7 @@ The Core does not certify that all reimbursed meal expenses are tax-free. Flag p
 
 ## Sources
 
-[§ 9 EStG](https://www.gesetze-im-internet.de/estg/__9.html) (meal-allowance thresholds, supplied-meal deductions, three-month and interruption rules) and R 9.7 LStR (lodging: actual or allowance; employer-provided lodging excluded) support the corresponding rules above. The 2024–2026 foreign rates were compared row by row with the BMF letters on 2026-12-16 ([data/README.md](../data/README.md)). Other legal details were not independently revalidated; the unverified items are tracked in [#45](https://github.com/BlackDark/spesen/issues/45). Tax treatment, retention policy, storage cost and PDF/A are open before production use; they do not block use with synthetic data but limit production claims. Before production use, record sources and effective dates for every enabled rate and supported rule.
+[§ 9 EStG](https://www.gesetze-im-internet.de/estg/__9.html) (meal-allowance thresholds, supplied-meal deductions, three-month and interruption rules) and R 9.7 LStR (lodging: actual or allowance; employer-provided lodging excluded) support the corresponding rules above. The 2024–2026 foreign rates were compared row by row with the BMF letters on 2026-12-16 ([data/README.md](../data/README.md)). Other legal details were not independently revalidated; the unverified items are tracked in [#45](https://github.com/BlackDark/spesen/issues/45). Tax treatment, storage cost and PDF/A are open before production use; they do not block use with synthetic data but limit production claims. Before production use, record sources and effective dates for every enabled rate and supported rule.
 
 Starting points:
 

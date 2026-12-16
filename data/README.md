@@ -10,13 +10,39 @@ The foreign-rate CSVs hold the foreign travel allowances that the German Federal
 
 Columns: `jahr`, `land`, `ort`, `vma_24h_eur`, `vma_an_abreise_8h_eur`, `uebernachtung_ag_pauschal_eur`. Amounts are whole EUR, not cents. Empty `ort` denotes the country's general entry. `country-codes.csv` maps BMF names to ISO codes.
 
-The values were extracted from the annual BMF foreign-travel letters of 2023-11-21 (2024), 2024-12-02 (2025) and 2025-12-05 (2026):
+## Where the rates come from
 
-- [2024 letter, copy of the Bavarian State Tax Office](https://www.lfst.bayern.de/fileadmin/RESSOURCEN/INFORMATIONEN/Steuerinfos/Weitere_Themen/Auslandssachverhalte/Auslandsreisekosten-2024.pdf)
-- [Official 2025 letter](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Lohnsteuer/2024-12-02-steuerliche-behandlung-reisekosten-2025.pdf?__blob=publicationFile) ([copy](https://www.lfst.bayern.de/fileadmin/RESSOURCEN/INFORMATIONEN/Steuerinfos/Weitere_Themen/Auslandssachverhalte/Auslandsreisekosten-2025.pdf))
-- [Official 2026 guidance](https://lsth.bundesfinanzministerium.de/lsth/2026/B-Anhaenge/Anhang-25/I/inhalt.html) ([copy of the letter](https://www.ihk-muenchen.de/ihk/documents/Recht-Steuern/Steuerrecht/Einkommensteuer/2025-12-05-steuerliche-behandlung-reisekosten-2026.pdf))
+Use these sources, in this order. The BMF website often refuses automated requests; the copy of the Bavarian State Tax Office (LfSt) is the same letter.
 
-Seeding and `import-rates` check the header, the year, that every country has an ISO code, that each country/city key is unique and that amounts are nonnegative whole EUR. An error names the row. Every stored rate keeps its source and revision; a missing year or location blocks the calculation. On 2026-12-16 every row was compared with the copies of the three letters linked above: all 661 rows match.
+| What | Where |
+| --- | --- |
+| Foreign rates: annual BMF letter "Steuerliche Behandlung von Reisekosten … bei beruflich und betrieblich veranlassten Auslandsreisen" | [LfSt page with the letters of all years](https://www.lfst.bayern.de/steuerinfos/weitere-themen/auslandssachverhalte) |
+| Cross-check for foreign rates: federal travel rates (ARVVwV), usually published weeks before the BMF letter | [BVA page with the current and next year](https://www.bva.bund.de/DE/Services/Bundesbedienstete/Mobilitaet-Reisen/Dienstreisen/Rechtsgrundlagen_RK/rechtsgrundlagen_rk_node.html) |
+| How the two relate, and the domestic meal rates | [§ 9(4a) EStG](https://www.gesetze-im-internet.de/estg/__9.html) |
+| Countries and territories missing from the table | Introduction of the BMF letter; [§ 3 ARV](https://www.gesetze-im-internet.de/arv_1991/__3.html) |
+| Mileage rates | [§ 5 BRKG](https://www.gesetze-im-internet.de/brkg_2005/__5.html) |
+
+Blogs and tax-portal tables are not sources.
+
+The bundled files come from the letters of 2023-11-21 ([2024](https://www.lfst.bayern.de/fileadmin/RESSOURCEN/INFORMATIONEN/Steuerinfos/Weitere_Themen/Auslandssachverhalte/Auslandsreisekosten-2024.pdf)), 2024-12-02 ([2025](https://www.lfst.bayern.de/fileadmin/RESSOURCEN/INFORMATIONEN/Steuerinfos/Weitere_Themen/Auslandssachverhalte/Auslandsreisekosten-2025.pdf)) and 2025-12-05 ([2026](https://www.lfst.bayern.de/fileadmin/RESSOURCEN/INFORMATIONEN/Steuerinfos/Weitere_Themen/Auslandssachverhalte/Auslandsreisekosten-2026.pdf)). On 2026-12-16 all 661 rows were compared with the letters and match.
+
+### Adding a year
+
+1. Download the BMF letter. Copy its table into `foreign-rates-<year>.csv` with the names the letter uses. Add new or changed country names to `country-codes.csv`. Read the PDF with a tool that understands tables, such as `pdfplumber`; plain text extraction mixes up the columns.
+2. Compare every row with the ARVVwV of the same year. The full-day rate is 120 % and the partial-day rate 80 % of the "Auslandstagegeld", each rounded up to a whole euro; the lodging rate is the "Auslandsübernachtungsgeld". This holds for all 214 rows of 2026. The Vatican has its own row in the CSV and uses the rates for Rome.
+3. Add the year to `foreignYears` in `internal/rates/rates.go`, and the file, row count, checksum and letter date to this document. Update the years in [OPERATIONS.md](../docs/OPERATIONS.md) and [SPECIFICATION.md](../docs/SPECIFICATION.md).
+
+The ARVVwV alone is not enough to add a year: the BMF sets the tax rates, and its letter is the source the claims name.
+
+Comparison tables can show countries that no longer have a rate. The [2026 comparison of the University of Wuppertal](https://dez4.uni-wuppertal.de/fileadmin/Dez4/Dezernat4/4.1_Abwesenheiten_Reisekosten/4.1.2_Reisekosten/arvvwv_2026_mit_Gegen%C3%BCberstellung.pdf), for example, lists Afghanistan in grey, which means deleted from the list.
+
+### Unlisted countries and territories
+
+The BMF letter and § 3 ARV say: a country without a row uses Luxembourg's rate, an unlisted overseas territory the rate of its mother country. The letter also extends the rates for the Philippines to Micronesia, and those for Trinidad and Tobago to Antigua and Barbuda, Dominica, Grenada, Guyana, St. Kitts and Nevis, St. Lucia, St. Vincent and the Grenadines, and Suriname. Spesen does not apply these rules yet ([#154](https://github.com/BlackDark/spesen/issues/154)).
+
+## Validation
+
+Seeding and `import-rates` check the header, the year, that every country has an ISO code, that each country/city key is unique and that amounts are nonnegative whole EUR. An error names the row. Every stored rate keeps its source and revision; a missing year or location blocks the calculation.
 
 Domestic and mileage rates are not in these files. They are seeded in `internal/rates` and described in [CALCULATION_RULES.md](../docs/CALCULATION_RULES.md).
 
