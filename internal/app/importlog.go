@@ -41,7 +41,7 @@ func (a *App) importLogCutoff() string {
 	return a.now().Add(-importLogRetention).UTC().Format(time.RFC3339)
 }
 
-// logImport adds an entry and removes expired ones. The log only informs, so
+// logImport adds an entry. The log only informs, so
 // a problem with it never fails the upload, import or reading it describes.
 func (a *App) logImport(ctx context.Context, q querier, userID int64, e ImportLogEntry) {
 	var reason sql.NullString
@@ -56,11 +56,22 @@ func (a *App) logImport(ctx context.Context, q querier, userID int64, e ImportLo
 		userID, a.stamp(), e.Source, e.Outcome, e.Filename, e.ReceiptID, reason, e.Reader, e.DurationMS); err != nil {
 		a.Log.Error("import log", "err", err)
 	}
-	a.expireImportLog(ctx, q)
 }
 
-func (a *App) expireImportLog(ctx context.Context, q querier) {
-	if _, err := q.ExecContext(ctx, `DELETE FROM import_log WHERE at < ?`, a.importLogCutoff()); err != nil {
+// RunImportLogExpiry removes expired entries at once and then daily until ctx
+// ends, so they also disappear from a server nobody uploads to.
+func (a *App) RunImportLogExpiry(ctx context.Context) {
+	for ctx.Err() == nil {
+		a.expireImportLog(ctx)
+		select {
+		case <-ctx.Done():
+		case <-time.After(24 * time.Hour):
+		}
+	}
+}
+
+func (a *App) expireImportLog(ctx context.Context) {
+	if _, err := a.DB.ExecContext(ctx, `DELETE FROM import_log WHERE at < ?`, a.importLogCutoff()); err != nil {
 		a.Log.Error("expire import log", "err", err)
 	}
 }

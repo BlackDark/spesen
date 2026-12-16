@@ -81,12 +81,17 @@ func TestA39ImportLog(t *testing.T) {
 	if log := must(a.ImportLog(ctx, u, 100)); len(log) != 0 {
 		t.Errorf("%d expired entries are still shown", len(log))
 	}
-	if _, err := a.Upload(ctx, u, "neu.txt", []byte("text"), ""); err == nil {
-		t.Fatal("a text file was accepted")
-	}
-	latest(1, "upload", "rejected", "neu.txt")
-	if stored := must(queryIDs(ctx, a.DB, `SELECT id FROM import_log`)); len(stored) != 1 {
-		t.Errorf("%d entries are stored, want only the new one", len(stored))
+	expiry, stop := context.WithCancel(ctx)
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		a.RunImportLogExpiry(expiry)
+	}()
+	defer func() { stop(); <-done }()
+	for deadline := time.Now().Add(20 * time.Second); len(must(queryIDs(ctx, a.DB, `SELECT id FROM import_log`))) > 0; time.Sleep(10 * time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatal("expired entries are still stored")
+		}
 	}
 }
 
