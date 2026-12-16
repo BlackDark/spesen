@@ -99,6 +99,24 @@ func (w *Watcher) Run(ctx context.Context) {
 	}
 }
 
+// Check reports whether the account exists and the folder can be listed. It
+// reads and moves no file.
+func (w *Watcher) Check(ctx context.Context) error {
+	if _, err := w.account(ctx); err != nil {
+		return err
+	}
+	_, err := w.dav.list(ctx)
+	return err
+}
+
+func (w *Watcher) account(ctx context.Context) (*app.User, error) {
+	u, err := w.inbox.ReceiptAccount(ctx, w.cfg.Account)
+	if err != nil {
+		return nil, fmt.Errorf("account %q: %w", w.cfg.Account, err)
+	}
+	return u, nil
+}
+
 func (w *Watcher) logProblem(err error) {
 	problem := ""
 	if err != nil {
@@ -112,9 +130,9 @@ func (w *Watcher) logProblem(err error) {
 
 // poll imports the folder once and tells the account's user the result.
 func (w *Watcher) poll(ctx context.Context, now time.Time) error {
-	u, err := w.inbox.ReceiptAccount(ctx, w.cfg.Account)
+	u, err := w.account(ctx)
 	if err != nil {
-		return fmt.Errorf("account %q: %w", w.cfg.Account, err)
+		return err
 	}
 	err = w.importFolder(ctx, u, now)
 	if ctx.Err() != nil {

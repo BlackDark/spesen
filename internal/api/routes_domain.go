@@ -147,6 +147,10 @@ func (s *Server) registerReceipts(api huma.API) {
 		func(_ context.Context, u *app.User, _ *struct{}) (*body[[]app.WatchedFolder], error) {
 			return wrap(s.app.WatchedFolders(u), nil)
 		})
+	authed(s, api, huma.Operation{OperationID: "listImportLog", Method: http.MethodGet, Path: "/api/import-log", Tags: tags, Summary: "What happened to the user's incoming files and receipt readings, newest first"},
+		func(ctx context.Context, u *app.User, in *limitQuery) (*body[[]app.ImportLogEntry], error) {
+			return wrap(s.app.ImportLog(ctx, u, in.Limit))
+		})
 	inline := func(f *app.File, err error) (*fileOut, error) {
 		if err != nil {
 			return nil, err
@@ -257,6 +261,22 @@ func (s *Server) registerAdmin(api huma.API) {
 	authed(s, api, huma.Operation{OperationID: "setUserActive", Method: http.MethodPost, Path: "/api/admin/users/{id}/active", Tags: tags, DefaultStatus: 204},
 		func(ctx context.Context, u *app.User, in *idBody[activeBody]) (*empty, error) {
 			return &empty{}, s.app.SetActive(ctx, u, in.ID, in.Body.Active, in.Body.Reason)
+		})
+}
+
+type serviceIn struct {
+	Service string `path:"service" enum:"reader,folder"`
+}
+
+func (s *Server) registerConnections(api huma.API) {
+	tags := []string{"admin"}
+	authed(s, api, huma.Operation{OperationID: "listConnections", Method: http.MethodGet, Path: "/api/admin/connections", Tags: tags, Summary: "Configured services whose connection can be tested"},
+		func(_ context.Context, u *app.User, _ *empty) (*body[[]string], error) {
+			return wrap(s.app.Connections(u))
+		})
+	authed(s, api, huma.Operation{OperationID: "testConnection", Method: http.MethodPost, Path: "/api/admin/connections/{service}/test", Tags: tags, Summary: "Test a configured service without sending or importing a receipt"},
+		func(ctx context.Context, u *app.User, in *serviceIn) (*body[*app.ConnectionResult], error) {
+			return wrap(s.app.TestConnection(ctx, u, in.Service))
 		})
 }
 

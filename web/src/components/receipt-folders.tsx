@@ -14,7 +14,7 @@ export function ReceiptFolders() {
 
 function ReceiptFolder({ folder: { name, lastRun, error, rejected } }: { folder: WatchedFolder }) {
   return (
-    <div className="mb-4 grid gap-3">
+    <div className="grid gap-3">
       <p className="text-sm text-muted-foreground">
         {m.folder_notice({ folder: name, time: formatTimestamp(lastRun) })}
       </p>

@@ -46,6 +46,14 @@ func (a *App) Upload(ctx context.Context, u *User, filename string, data []byte,
 }
 
 func (a *App) addReceipt(ctx context.Context, u *User, source, filename string, data []byte, note string) (*Receipt, error) {
+	r, err := a.storeReceipt(ctx, u, source, filename, data, note)
+	if err != nil {
+		a.logRejection(ctx, u, source, filename, err)
+	}
+	return r, err
+}
+
+func (a *App) storeReceipt(ctx context.Context, u *User, source, filename string, data []byte, note string) (*Receipt, error) {
 	if int64(len(data)) > a.Cfg.MaxUploadBytes {
 		return nil, Invalid("upload.too_large", "file exceeds the size limit", "limitMb", fmt.Sprint(a.Cfg.MaxUploadBytes>>20))
 	}
@@ -106,6 +114,7 @@ func (a *App) addReceipt(ctx context.Context, u *User, source, filename string, 
 			return err
 		}
 		id, _ = res.LastInsertId()
+		a.logImport(ctx, tx, u.ID, ImportLogEntry{Source: source, Outcome: "imported", Filename: name, ReceiptID: id})
 		return a.audit(ctx, tx, u.ID, u.ID, "receipt", id, "upload", "", map[string]any{"sha256": sum, "size": size, "filename": name, "source": source})
 	})
 	if err != nil {

@@ -81,7 +81,7 @@ func (d *dav) list(ctx context.Context) ([]entry, error) {
 	defer resp.Body.Close()
 	var ms multistatus
 	if err := xml.NewDecoder(io.LimitReader(resp.Body, 16<<20)).Decode(&ms); err != nil {
-		return nil, fmt.Errorf("unexpected PROPFIND answer: %w", err)
+		return nil, errors.New("PROPFIND: the answer is not a WebDAV listing")
 	}
 	var out []entry
 	for _, r := range ms.Responses {
@@ -188,7 +188,7 @@ func (d *dav) request(ctx context.Context, method, target string, body io.Reader
 }
 
 // do sends req and accepts only the given status codes; error messages carry
-// the status, never the body.
+// the status code, never text from the server.
 func (d *dav) do(req *http.Request, ok ...int) (*http.Response, error) {
 	resp, err := d.client.Do(req)
 	if err != nil {
@@ -198,5 +198,5 @@ func (d *dav) do(req *http.Request, ok ...int) (*http.Response, error) {
 		return resp, nil
 	}
 	resp.Body.Close()
-	return nil, errors.New(req.Method + ": " + resp.Status)
+	return nil, fmt.Errorf("%s: %d %s", req.Method, resp.StatusCode, http.StatusText(resp.StatusCode))
 }

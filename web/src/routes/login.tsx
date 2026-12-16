@@ -38,6 +38,7 @@ function Login() {
     ...loginMutation(),
     onError: () => undefined,
     onSuccess: (data) => {
+      qc.clear();
       qc.setQueryData(sessionQuery.queryKey, data);
       navigate({ to: next ?? "/" });
     },

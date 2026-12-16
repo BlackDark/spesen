@@ -129,6 +129,31 @@ func TestProvidersReadReceipts(t *testing.T) {
 	}
 }
 
+func TestProvidersPing(t *testing.T) {
+	for name, reply := range map[string]any{
+		"claude": claudeReply("end_turn", "OK"),
+		"gemini": geminiReply("OK"),
+		"openai": openAIReply("OK"),
+	} {
+		t.Run(name, func(t *testing.T) {
+			url, requests := provider(t, reply, http.StatusOK, http.StatusUnauthorized)
+			reader, err := New(Config{Provider: name, APIKey: "key", Model: "m", BaseURL: url})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := reader.Ping(context.Background()); err != nil {
+				t.Error(err)
+			}
+			if body := (*requests)[0].body; !strings.Contains(body, pingPrompt) || strings.Contains(body, "cost_type") || strings.Contains(body, `"format"`) {
+				t.Errorf("body %s", body)
+			}
+			if err := reader.Ping(context.Background()); err == nil || err.Error() != "api: status 401" {
+				t.Errorf("wrong key: %v", err)
+			}
+		})
+	}
+}
+
 func TestProvidersReportErrorsWithoutContent(t *testing.T) {
 	waits := retryWaits
 	retryWaits = []time.Duration{0}

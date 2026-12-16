@@ -42,8 +42,7 @@ func (o *openAI) Read(ctx context.Context, mime string, data []byte) (*app.Sugge
 	if mime == "application/pdf" {
 		file = map[string]any{"type": "file", "file": map[string]any{"filename": "receipt.pdf", "file_data": dataURL}}
 	}
-	body := map[string]any{
-		"model": o.model,
+	text, err := o.ask(ctx, map[string]any{
 		"messages": []any{map[string]any{"role": "user", "content": []any{
 			file,
 			map[string]any{"type": "text", "text": prompt},
@@ -52,17 +51,26 @@ func (o *openAI) Read(ctx context.Context, mime string, data []byte) (*app.Sugge
 			"type":        "json_schema",
 			"json_schema": map[string]any{"name": "receipt", "strict": true, "schema": schema},
 		},
+	})
+	if err != nil {
+		return nil, err
 	}
+	return parseAnswer(text)
+}
+
+// ask sends a chat completion to the configured model and returns its answer.
+func (o *openAI) ask(ctx context.Context, body map[string]any) (string, error) {
+	body["model"] = o.model
 	header := http.Header{}
 	if o.apiKey != "" {
 		header.Set("Authorization", "Bearer "+o.apiKey)
 	}
 	var resp openAIResponse
 	if err := postJSON(ctx, o.baseURL+"/chat/completions", header, body, &resp); err != nil {
-		return nil, err
+		return "", err
 	}
 	if len(resp.Choices) == 0 || resp.Choices[0].Message.Content == "" {
-		return nil, errDeclined
+		return "", errDeclined
 	}
-	return parseAnswer(resp.Choices[0].Message.Content)
+	return resp.Choices[0].Message.Content, nil
 }

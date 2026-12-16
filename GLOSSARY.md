@@ -180,6 +180,10 @@ _Avoid_: OCR
 The values a receipt reading found. The user checks and saves them in an expense.
 _German_: Vorschlag
 
+**Import log**:
+A user's list of what happened to incoming files and receipt readings. It expires and is not the audit trail.
+_German_: Importprotokoll
+
 **Archived receipt**:
 A confirmed receipt kept immutably, including its original files. Previews and export images are derivatives of it.
 _German_: Archivbeleg

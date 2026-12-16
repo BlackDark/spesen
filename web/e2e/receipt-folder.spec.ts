@@ -18,6 +18,8 @@ test("A32 files from the watched folder arrive in the inbox", async ({ page }) =
   await expect(page.getByText("kaputt.pdf: Nur JPEG, PNG und PDF werden unterstützt.")).toBeVisible();
   await noHorizontalScroll(page);
   await shot(page, "receipt-folder");
+  await page.goto("/settings?section=integrations");
+  await expect(page.getByText("Neue Dateien im WebDAV-Ordner „Belege“ werden automatisch")).toBeVisible();
 
   await loginAsNewUser(page, "no-folder-user");
   await page.goto("/receipts");

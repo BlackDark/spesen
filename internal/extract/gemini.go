@@ -60,17 +60,25 @@ type geminiResponse struct {
 
 // Read implements app.ReceiptReader.
 func (g *gemini) Read(ctx context.Context, mime string, data []byte) (*app.Suggestion, error) {
-	body := map[string]any{
+	text, err := g.ask(ctx, map[string]any{
 		"contents": []any{map[string]any{"role": "user", "parts": []any{
 			map[string]any{"inlineData": map[string]any{"mimeType": mime, "data": base64.StdEncoding.EncodeToString(data)}},
 			map[string]any{"text": prompt},
 		}}},
 		"generationConfig": map[string]any{"responseMimeType": "application/json", "responseSchema": geminiSchema},
+	})
+	if err != nil {
+		return nil, err
 	}
+	return parseAnswer(text)
+}
+
+// ask sends a request to the configured model and returns its answer.
+func (g *gemini) ask(ctx context.Context, body map[string]any) (string, error) {
 	var resp geminiResponse
 	endpoint := g.baseURL + "/v1beta/models/" + url.PathEscape(g.model) + ":generateContent"
 	if err := postJSON(ctx, endpoint, http.Header{"X-Goog-Api-Key": {g.apiKey}}, body, &resp); err != nil {
-		return nil, err
+		return "", err
 	}
 	var text strings.Builder
 	for _, c := range resp.Candidates {
@@ -79,7 +87,7 @@ func (g *gemini) Read(ctx context.Context, mime string, data []byte) (*app.Sugge
 		}
 	}
 	if text.Len() == 0 {
-		return nil, errDeclined
+		return "", errDeclined
 	}
-	return parseAnswer(text.String())
+	return text.String(), nil
 }

@@ -116,6 +116,14 @@ export type ClaimVersion = {
     zipSha256: string;
 };
 
+export type ConnectionResult = {
+    durationMs: number;
+    /**
+     * technical reason of a failed test; absent on success
+     */
+    error?: string;
+};
+
 export type CreateUserBody = {
     admin?: boolean;
     name: string;
@@ -355,6 +363,30 @@ export type Hospitality = {
     participants: Array<string>;
     place: string;
     tipMinor?: number;
+};
+
+export type ImportLogEntry = {
+    at: string;
+    /**
+     * how long a reading took
+     */
+    durationMs?: number;
+    filename: string;
+    id: number;
+    outcome: 'imported' | 'duplicate' | 'rejected' | 'read' | 'read_failed';
+    /**
+     * provider and model of a reading
+     */
+    reader?: string;
+    /**
+     * why a file was rejected or a reading failed
+     */
+    reason?: Error;
+    /**
+     * absent when no receipt was created or it was deleted
+     */
+    receiptId?: number;
+    source: 'upload' | 'folder' | 'reader';
 };
 
 export type Issue = {
@@ -861,6 +893,58 @@ export type WatchedFolder = {
      */
     rejected: Array<RejectedFile>;
 };
+
+export type ListConnectionsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/admin/connections';
+};
+
+export type ListConnectionsErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ListConnectionsError = ListConnectionsErrors[keyof ListConnectionsErrors];
+
+export type ListConnectionsResponses = {
+    /**
+     * OK
+     */
+    200: Array<string>;
+};
+
+export type ListConnectionsResponse = ListConnectionsResponses[keyof ListConnectionsResponses];
+
+export type TestConnectionData = {
+    body?: never;
+    path: {
+        service: 'reader' | 'folder';
+    };
+    query?: never;
+    url: '/api/admin/connections/{service}/test';
+};
+
+export type TestConnectionErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type TestConnectionError = TestConnectionErrors[keyof TestConnectionErrors];
+
+export type TestConnectionResponses = {
+    /**
+     * OK
+     */
+    200: ConnectionResult;
+};
+
+export type TestConnectionResponse = TestConnectionResponses[keyof TestConnectionResponses];
 
 export type ListRatesData = {
     body?: never;
@@ -1599,6 +1683,33 @@ export type UpdateExpenseResponses = {
 };
 
 export type UpdateExpenseResponse = UpdateExpenseResponses[keyof UpdateExpenseResponses];
+
+export type ListImportLogData = {
+    body?: never;
+    path?: never;
+    query?: {
+        limit?: number;
+    };
+    url: '/api/import-log';
+};
+
+export type ListImportLogErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ListImportLogError = ListImportLogErrors[keyof ListImportLogErrors];
+
+export type ListImportLogResponses = {
+    /**
+     * OK
+     */
+    200: Array<ImportLogEntry>;
+};
+
+export type ListImportLogResponse = ListImportLogResponses[keyof ListImportLogResponses];
 
 export type ListLocationsData = {
     body?: never;

@@ -113,6 +113,11 @@ export const zClaim = z.object({
     versions: z.array(zClaimVersion)
 });
 
+export const zConnectionResult = z.object({
+    durationMs: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
+    error: z.string().optional()
+});
+
 export const zCreateUserBody = z.object({
     admin: z.boolean().optional(),
     name: z.string().min(1).max(200),
@@ -221,6 +226,28 @@ export const zHospitality = z.object({
     participants: z.array(z.string()),
     place: z.string(),
     tipMinor: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }).optional()
+});
+
+export const zImportLogEntry = z.object({
+    at: z.iso.datetime(),
+    durationMs: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }).optional(),
+    filename: z.string(),
+    id: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
+    outcome: z.enum([
+        'imported',
+        'duplicate',
+        'rejected',
+        'read',
+        'read_failed'
+    ]),
+    reader: z.string().optional(),
+    reason: zError.optional(),
+    receiptId: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }).optional(),
+    source: z.enum([
+        'upload',
+        'folder',
+        'reader'
+    ])
 });
 
 export const zIssue = z.object({
@@ -757,6 +784,20 @@ export const zWatchedFolder = z.object({
     rejected: z.array(zRejectedFile)
 });
 
+/**
+ * OK
+ */
+export const zListConnectionsResponse = z.array(z.string());
+
+export const zTestConnectionPath = z.object({
+    service: z.enum(['reader', 'folder'])
+});
+
+/**
+ * OK
+ */
+export const zTestConnectionResponse = zConnectionResult;
+
 export const zListRatesQuery = z.object({
     year: z.coerce.bigint().gte(BigInt(2000)).lte(BigInt(2100)).optional()
 });
@@ -998,6 +1039,15 @@ export const zUpdateExpensePath = z.object({
  * OK
  */
 export const zUpdateExpenseResponse = zExpense;
+
+export const zListImportLogQuery = z.object({
+    limit: z.coerce.bigint().gte(BigInt(1)).lte(BigInt(500)).optional().default(BigInt(100))
+});
+
+/**
+ * OK
+ */
+export const zListImportLogResponse = z.array(zImportLogEntry);
 
 export const zListLocationsQuery = z.object({
     year: z.coerce.bigint().gte(BigInt(2000)).lte(BigInt(2100)).optional()

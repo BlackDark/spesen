@@ -192,6 +192,28 @@ func TestA32FolderImport(t *testing.T) {
 	}
 }
 
+func TestA38CheckImportsNothing(t *testing.T) {
+	a, admin, max := newApp(t)
+	s := newServer(t)
+	s.put("bon.png", receiptPNG(1))
+	ctx := context.Background()
+
+	if err := watch(t, a, s.url, "secret").Check(ctx); err != nil {
+		t.Error(err)
+	}
+	equal(t, "inbox", inboxOf(a, max))
+	equal(t, "folder", s.names("/Belege"), "bon.png")
+	if err := watch(t, a, s.url, "wrong").Check(ctx); err == nil || !strings.Contains(err.Error(), "401") {
+		t.Errorf("wrong password: %v", err)
+	}
+	if err := a.SetActive(ctx, admin, max.ID, false, "left"); err != nil {
+		t.Fatal(err)
+	}
+	if err := watch(t, a, s.url, "secret").Check(ctx); err == nil || !strings.Contains(err.Error(), `account "Max"`) {
+		t.Errorf("deactivated account: %v", err)
+	}
+}
+
 func TestA32FailedMoveDoesNotImportTwice(t *testing.T) {
 	a, _, max := newApp(t)
 	s := newServer(t)

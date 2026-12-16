@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"crypto/sha256"
+	"database/sql"
 	"encoding/hex"
 	"slices"
 )
@@ -34,11 +35,18 @@ func (a *App) ReceiptAccount(ctx context.Context, name string) (*User, error) {
 // folder is not imported again after a restart.
 func (a *App) ImportReceipt(ctx context.Context, u *User, filename string, data []byte) error {
 	sum := sha256.Sum256(data)
-	var known bool
-	if err := a.DB.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM receipts WHERE user_id = ? AND sha256 = ? AND status <> 'void')`, u.ID, hex.EncodeToString(sum[:])).Scan(&known); err != nil || known {
+	var known []int64
+	err := a.tx(ctx, func(tx *sql.Tx) (err error) {
+		known, err = queryIDs(ctx, tx, `SELECT id FROM receipts WHERE user_id = ? AND sha256 = ? AND status <> 'void' ORDER BY id LIMIT 1`, u.ID, hex.EncodeToString(sum[:]))
+		if len(known) > 0 {
+			a.logImport(ctx, tx, u.ID, ImportLogEntry{Source: "folder", Outcome: "duplicate", Filename: sanitizeName(filename, ""), ReceiptID: known[0]})
+		}
+		return err
+	})
+	if err != nil || len(known) > 0 {
 		return err
 	}
-	_, err := a.addReceipt(ctx, u, "folder", filename, data, "")
+	_, err = a.addReceipt(ctx, u, "folder", filename, data, "")
 	return err
 }
 
