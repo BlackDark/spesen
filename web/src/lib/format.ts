@@ -70,6 +70,13 @@ export function formatTimestamp(iso: string): string {
   );
 }
 
+/** 1234 ms as "1,2". */
+export function formatSeconds(ms: number): string {
+  return new Intl.NumberFormat(intlLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(
+    ms / 1000,
+  );
+}
+
 export function formatRange(a: string, b: string): string {
   return a.slice(0, 10) === b.slice(0, 10) ? formatDate(a) : `${formatDate(a)} – ${formatDate(b)}`;
 }

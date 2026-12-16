@@ -366,6 +366,8 @@ type stubReader struct{}
 
 func (stubReader) Label() string { return "Stub (model)" }
 
+func (stubReader) Ping(context.Context) error { return nil }
+
 func (stubReader) Read(context.Context, string, []byte) (*app.Suggestion, error) {
 	return &app.Suggestion{}, nil
 }

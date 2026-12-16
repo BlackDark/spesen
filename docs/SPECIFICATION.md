@@ -64,6 +64,8 @@ Warn about duplicate evidence, potentially ineligible invoice recipient, repeate
 
 Settings are divided into profile (with the employer), security (with the audit trail) and integrations. Each section has its own address. Integrations shows every user whether receipt reading and the import of a folder into their account are set up, with the provider and model or the folder's state. Both are configured on the server, not in the interface.
 
+An admin can test the connection to each configured service. The test of receipt reading sends a short text to the model and no receipt; the test of the folder checks the receiving account and lists the folder, and imports and moves nothing. The admin sees the duration and, on failure, a technical reason without the address, credentials or the service's answer. A test ends after 30 seconds.
+
 ## Receipt reading
 
 An operator can connect an LLM provider that reads uploaded receipts ([ADR 0008](adr/0008-llm-suggests-receipt-values.md)). It is off by default and no Core function depends on it. Each new upload is read once; the user can start the reading of an older receipt and repeat a failed one. Found values fill the fields of a new expense that the user has not entered, with a request to check them and a list of uncertain fields. Reading never saves an expense, confirms a receipt or changes an original. Users see which provider and model receive their receipts. Logs name the receipt ID, provider and outcome, never receipt content.

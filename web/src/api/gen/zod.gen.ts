@@ -113,6 +113,11 @@ export const zClaim = z.object({
     versions: z.array(zClaimVersion)
 });
 
+export const zConnectionResult = z.object({
+    durationMs: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
+    error: z.string().optional()
+});
+
 export const zCreateUserBody = z.object({
     admin: z.boolean().optional(),
     name: z.string().min(1).max(200),
@@ -756,6 +761,20 @@ export const zWatchedFolder = z.object({
     name: z.string(),
     rejected: z.array(zRejectedFile)
 });
+
+/**
+ * OK
+ */
+export const zListConnectionsResponse = z.array(z.string());
+
+export const zTestConnectionPath = z.object({
+    service: z.enum(['reader', 'folder'])
+});
+
+/**
+ * OK
+ */
+export const zTestConnectionResponse = zConnectionResult;
 
 export const zListRatesQuery = z.object({
     year: z.coerce.bigint().gte(BigInt(2000)).lte(BigInt(2100)).optional()

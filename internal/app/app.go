@@ -68,6 +68,10 @@ type App struct {
 	Files *Files
 	Typst *export.Typst
 
+	// ConnectionTests holds a test per configured service. It is filled before
+	// the server starts and only read afterwards.
+	ConnectionTests map[string]func(context.Context) error
+
 	// previewSlots limits the preview renderers a browser can start at once.
 	previewSlots chan struct{}
 	readingWake  chan struct{}
@@ -89,7 +93,7 @@ func New(ctx context.Context, db *sql.DB, cfg Config, log *slog.Logger) (*App, e
 	if err != nil {
 		return nil, err
 	}
-	a := &App{DB: db, Cfg: cfg, Log: log, Files: files, now: time.Now, previewSlots: make(chan struct{}, 2), readingWake: make(chan struct{}, 1), folders: map[int64]WatchedFolder{}, Typst: &export.Typst{Bin: cfg.Typst, FontDir: cfg.FontDir}}
+	a := &App{DB: db, Cfg: cfg, Log: log, Files: files, now: time.Now, previewSlots: make(chan struct{}, 2), readingWake: make(chan struct{}, 1), folders: map[int64]WatchedFolder{}, ConnectionTests: map[string]func(context.Context) error{}, Typst: &export.Typst{Bin: cfg.Typst, FontDir: cfg.FontDir}}
 	if err := a.ReloadRates(ctx); err != nil {
 		return nil, err
 	}

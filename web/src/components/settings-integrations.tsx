@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { listReceiptFoldersOptions } from "@/api/gen/@tanstack/react-query.gen";
+import { ConnectionTest } from "@/components/connection-test";
 import { ReceiptFolders } from "@/components/receipt-folders";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -14,6 +15,7 @@ export function ReaderCard() {
       <p className="text-sm text-muted-foreground">
         {reader ? m.reading_notice({ reader }) : m.integration_reader_off()}
       </p>
+      <ConnectionTest service="reader" hint={m.connection_reader_hint()} />
     </IntegrationCard>
   );
 }
@@ -32,6 +34,7 @@ export function FolderCard() {
       ) : (
         <p className="text-sm text-muted-foreground">{m.integration_folder_off()}</p>
       )}
+      <ConnectionTest service="folder" hint={m.connection_folder_hint()} />
     </IntegrationCard>
   );
 }

@@ -64,6 +64,7 @@ Also test conservation of VAT/FX totals including rounding residuals, strict own
 | A35 | Trip to a country or territory the annual BMF table does not list | The country can be selected. Meal and lodging allowances use Luxembourg's rate, or that of the country named in `data/unlisted-countries.csv`. The rate source names both countries and a notice appears once per trip and year. A year without foreign rates still blocks. |
 | A36 | Foreign trip in a year whose BMF letter is not published yet | Provisional rates apply and the rate source says so. One warning per trip and year must be acknowledged before submission. Importing the official rates removes the warning from drafts; submitted claims keep their snapshot. Domestic days are not affected. |
 | A37 | Settings with a configured reader and folder, as the folder's user and as another user | Each section opens by its address, and the result of linking a sign-in appears next to the sign-in settings. Integrations names the provider and model to every user and the folder only to the user it belongs to. |
+| A38 | Connection test of reader and folder: success, wrong credentials, no answer, service not configured, user without admin role | Only admins can run a test and see which services are configured. The result names duration or reason, never address or credentials. No receipt is sent, imported or moved. |
 
 ## Test approach
 

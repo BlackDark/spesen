@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { loginAsNewUser, shot } from "./helpers";
+import { login, loginAsNewUser, shot } from "./helpers";
 
 test("A37 settings sections and integration status", async ({ page }) => {
   await loginAsNewUser(page, "settings-user");
@@ -16,7 +16,7 @@ test("A37 settings sections and integration status", async ({ page }) => {
   await page.reload();
   await expect(page.getByText("Neue Belege werden zum Auslesen an e2e-model gesendet.")).toBeVisible();
   await expect(page.getByText("Für dein Konto wird kein Ordner importiert.")).toBeVisible();
-  await shot(page, "settings-integrations");
+  await expect(page.getByRole("button", { name: "Verbindung testen" })).toHaveCount(0);
 
   await page.goBack();
   await expect(page.getByLabel("Neues Passwort")).toBeVisible();
@@ -24,4 +24,21 @@ test("A37 settings sections and integration status", async ({ page }) => {
   await page.goto("/settings?linked=1");
   await expect(page.getByText("Anmeldung verknüpft.")).toBeVisible();
   await expect(page.getByLabel("Neues Passwort")).toBeVisible();
+});
+
+test("A38 an admin tests the connections", async ({ page }) => {
+  await login(page);
+  await page.goto("/settings?section=integrations");
+  const tests = page.getByRole("button", { name: "Verbindung testen" });
+  await expect(tests).toHaveCount(2);
+  await tests.first().click();
+  await expect(page.getByText(/Verbindung funktioniert \(\d+,\d s\)/)).toBeVisible();
+
+  const reader = `http://127.0.0.1:${Number(process.env.E2E_PORT ?? 18090) + 1}`;
+  await page.request.put(reader, { data: { fail: true } });
+  await tests.first().click();
+  await expect(page.getByText("Verbindung fehlgeschlagen")).toBeVisible();
+  await expect(page.getByText("api: status 400")).toBeVisible();
+  await shot(page, "settings-integrations");
+  await page.request.put(reader, { data: {} });
 });

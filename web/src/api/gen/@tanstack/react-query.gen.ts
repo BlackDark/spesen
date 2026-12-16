@@ -3,8 +3,8 @@
 import { type InfiniteData, infiniteQueryOptions, queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { changePassword, confirmReceipt, createAdvance, createClaim, createExpense, createSelfIssued, createTrip, createUser, deleteAdvance, deleteClaim, deleteExpense, deleteReceipt, deleteTrip, downloadClaimPdf, downloadClaimZip, getClaim, getDashboard, getEmployer, getExpense, getMe, getReceipt, getReceiptFile, getReceiptPreview, getSession, getTrip, listAdvances, listAudit, listClaims, listLocations, listOutlays, listRates, listReceiptFolders, listReceipts, listTrips, listUsers, login, logout, markClaimPaid, type Options, overrideRate, readReceipt, saveEmployer, setClaimItem, setup, setUserActive, submitClaim, undoClaimPaid, unlockClaim, updateClaim, updateExpense, updateMe, updateTrip, uploadReceipt, voidReceipt } from '../sdk.gen';
-import type { ChangePasswordData, ChangePasswordError, ChangePasswordResponse, ConfirmReceiptData, ConfirmReceiptError, ConfirmReceiptResponse, CreateAdvanceData, CreateAdvanceError, CreateAdvanceResponse, CreateClaimData, CreateClaimError, CreateClaimResponse, CreateExpenseData, CreateExpenseError, CreateExpenseResponse, CreateSelfIssuedData, CreateSelfIssuedError, CreateSelfIssuedResponse, CreateTripData, CreateTripError, CreateTripResponse, CreateUserData, CreateUserError, CreateUserResponse, DeleteAdvanceData, DeleteAdvanceError, DeleteAdvanceResponse, DeleteClaimData, DeleteClaimError, DeleteClaimResponse, DeleteExpenseData, DeleteExpenseError, DeleteExpenseResponse, DeleteReceiptData, DeleteReceiptError, DeleteReceiptResponse, DeleteTripData, DeleteTripError, DeleteTripResponse, DownloadClaimPdfData, DownloadClaimPdfError, DownloadClaimPdfResponse, DownloadClaimZipData, DownloadClaimZipError, DownloadClaimZipResponse, GetClaimData, GetClaimError, GetClaimResponse, GetDashboardData, GetDashboardError, GetDashboardResponse, GetEmployerData, GetEmployerError, GetEmployerResponse, GetExpenseData, GetExpenseError, GetExpenseResponse, GetMeData, GetMeError, GetMeResponse, GetReceiptData, GetReceiptError, GetReceiptFileData, GetReceiptFileError, GetReceiptFileResponse, GetReceiptPreviewData, GetReceiptPreviewError, GetReceiptPreviewResponse, GetReceiptResponse, GetSessionData, GetSessionError, GetSessionResponse, GetTripData, GetTripError, GetTripResponse, ListAdvancesData, ListAdvancesError, ListAdvancesResponse, ListAuditData, ListAuditError, ListAuditResponse, ListClaimsData, ListClaimsError, ListClaimsResponse, ListLocationsData, ListLocationsError, ListLocationsResponse, ListOutlaysData, ListOutlaysError, ListOutlaysResponse, ListRatesData, ListRatesError, ListRatesResponse, ListReceiptFoldersData, ListReceiptFoldersError, ListReceiptFoldersResponse, ListReceiptsData, ListReceiptsError, ListReceiptsResponse, ListTripsData, ListTripsError, ListTripsResponse, ListUsersData, ListUsersError, ListUsersResponse, LoginData, LoginError, LoginResponse, LogoutData, LogoutError, LogoutResponse, MarkClaimPaidData, MarkClaimPaidError, MarkClaimPaidResponse, OverrideRateData, OverrideRateError, OverrideRateResponse, ReadReceiptData, ReadReceiptError, ReadReceiptResponse, SaveEmployerData, SaveEmployerError, SaveEmployerResponse, SetClaimItemData, SetClaimItemError, SetClaimItemResponse, SetupData, SetupError, SetupResponse, SetUserActiveData, SetUserActiveError, SetUserActiveResponse, SubmitClaimData, SubmitClaimError, SubmitClaimResponse, UndoClaimPaidData, UndoClaimPaidError, UndoClaimPaidResponse, UnlockClaimData, UnlockClaimError, UnlockClaimResponse, UpdateClaimData, UpdateClaimError, UpdateClaimResponse, UpdateExpenseData, UpdateExpenseError, UpdateExpenseResponse, UpdateMeData, UpdateMeError, UpdateMeResponse, UpdateTripData, UpdateTripError, UpdateTripResponse, UploadReceiptData, UploadReceiptError, UploadReceiptResponse, VoidReceiptData, VoidReceiptError, VoidReceiptResponse } from '../types.gen';
+import { changePassword, confirmReceipt, createAdvance, createClaim, createExpense, createSelfIssued, createTrip, createUser, deleteAdvance, deleteClaim, deleteExpense, deleteReceipt, deleteTrip, downloadClaimPdf, downloadClaimZip, getClaim, getDashboard, getEmployer, getExpense, getMe, getReceipt, getReceiptFile, getReceiptPreview, getSession, getTrip, listAdvances, listAudit, listClaims, listConnections, listLocations, listOutlays, listRates, listReceiptFolders, listReceipts, listTrips, listUsers, login, logout, markClaimPaid, type Options, overrideRate, readReceipt, saveEmployer, setClaimItem, setup, setUserActive, submitClaim, testConnection, undoClaimPaid, unlockClaim, updateClaim, updateExpense, updateMe, updateTrip, uploadReceipt, voidReceipt } from '../sdk.gen';
+import type { ChangePasswordData, ChangePasswordError, ChangePasswordResponse, ConfirmReceiptData, ConfirmReceiptError, ConfirmReceiptResponse, CreateAdvanceData, CreateAdvanceError, CreateAdvanceResponse, CreateClaimData, CreateClaimError, CreateClaimResponse, CreateExpenseData, CreateExpenseError, CreateExpenseResponse, CreateSelfIssuedData, CreateSelfIssuedError, CreateSelfIssuedResponse, CreateTripData, CreateTripError, CreateTripResponse, CreateUserData, CreateUserError, CreateUserResponse, DeleteAdvanceData, DeleteAdvanceError, DeleteAdvanceResponse, DeleteClaimData, DeleteClaimError, DeleteClaimResponse, DeleteExpenseData, DeleteExpenseError, DeleteExpenseResponse, DeleteReceiptData, DeleteReceiptError, DeleteReceiptResponse, DeleteTripData, DeleteTripError, DeleteTripResponse, DownloadClaimPdfData, DownloadClaimPdfError, DownloadClaimPdfResponse, DownloadClaimZipData, DownloadClaimZipError, DownloadClaimZipResponse, GetClaimData, GetClaimError, GetClaimResponse, GetDashboardData, GetDashboardError, GetDashboardResponse, GetEmployerData, GetEmployerError, GetEmployerResponse, GetExpenseData, GetExpenseError, GetExpenseResponse, GetMeData, GetMeError, GetMeResponse, GetReceiptData, GetReceiptError, GetReceiptFileData, GetReceiptFileError, GetReceiptFileResponse, GetReceiptPreviewData, GetReceiptPreviewError, GetReceiptPreviewResponse, GetReceiptResponse, GetSessionData, GetSessionError, GetSessionResponse, GetTripData, GetTripError, GetTripResponse, ListAdvancesData, ListAdvancesError, ListAdvancesResponse, ListAuditData, ListAuditError, ListAuditResponse, ListClaimsData, ListClaimsError, ListClaimsResponse, ListConnectionsData, ListConnectionsError, ListConnectionsResponse, ListLocationsData, ListLocationsError, ListLocationsResponse, ListOutlaysData, ListOutlaysError, ListOutlaysResponse, ListRatesData, ListRatesError, ListRatesResponse, ListReceiptFoldersData, ListReceiptFoldersError, ListReceiptFoldersResponse, ListReceiptsData, ListReceiptsError, ListReceiptsResponse, ListTripsData, ListTripsError, ListTripsResponse, ListUsersData, ListUsersError, ListUsersResponse, LoginData, LoginError, LoginResponse, LogoutData, LogoutError, LogoutResponse, MarkClaimPaidData, MarkClaimPaidError, MarkClaimPaidResponse, OverrideRateData, OverrideRateError, OverrideRateResponse, ReadReceiptData, ReadReceiptError, ReadReceiptResponse, SaveEmployerData, SaveEmployerError, SaveEmployerResponse, SetClaimItemData, SetClaimItemError, SetClaimItemResponse, SetupData, SetupError, SetupResponse, SetUserActiveData, SetUserActiveError, SetUserActiveResponse, SubmitClaimData, SubmitClaimError, SubmitClaimResponse, TestConnectionData, TestConnectionError, TestConnectionResponse, UndoClaimPaidData, UndoClaimPaidError, UndoClaimPaidResponse, UnlockClaimData, UnlockClaimError, UnlockClaimResponse, UpdateClaimData, UpdateClaimError, UpdateClaimResponse, UpdateExpenseData, UpdateExpenseError, UpdateExpenseResponse, UpdateMeData, UpdateMeError, UpdateMeResponse, UpdateTripData, UpdateTripError, UpdateTripResponse, UploadReceiptData, UploadReceiptError, UploadReceiptResponse, VoidReceiptData, VoidReceiptError, VoidReceiptResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -37,6 +37,41 @@ const createQueryKey = <TOptions extends Options>(id: string, options?: TOptions
         params.query = options.query;
     }
     return [params];
+};
+
+export const listConnectionsQueryKey = (options?: Options<ListConnectionsData>) => createQueryKey('listConnections', options);
+
+/**
+ * Configured services whose connection can be tested
+ */
+export const listConnectionsOptions = (options?: Options<ListConnectionsData>) => queryOptions<ListConnectionsResponse, ListConnectionsError, ListConnectionsResponse, ReturnType<typeof listConnectionsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listConnections({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listConnectionsQueryKey(options)
+});
+
+/**
+ * Test a configured service without sending or importing a receipt
+ */
+export const testConnectionMutation = (options?: Partial<Options<TestConnectionData>>): UseMutationOptions<TestConnectionResponse, TestConnectionError, Options<TestConnectionData>> => {
+    const mutationOptions: UseMutationOptions<TestConnectionResponse, TestConnectionError, Options<TestConnectionData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await testConnection({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
 };
 
 export const listRatesQueryKey = (options?: Options<ListRatesData>) => createQueryKey('listRates', options);

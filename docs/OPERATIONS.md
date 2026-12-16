@@ -103,6 +103,8 @@ With a provider configured, every newly uploaded receipt of every user is sent t
 | OpenRouter | `SPESEN_EXTRACT_PROVIDER=openai`, `SPESEN_EXTRACT_BASE_URL=https://openrouter.ai/api/v1`, `SPESEN_EXTRACT_API_KEY`, `SPESEN_EXTRACT_MODEL` |
 | Ollama | `SPESEN_EXTRACT_PROVIDER=openai`, `SPESEN_EXTRACT_BASE_URL=http://<host>:11434/v1`, `SPESEN_EXTRACT_MODEL` (a vision model) |
 
+*Settings → Integrations → Test connection* (admins only) sends a short text to the model and shows whether it answers. That confirms address, key and model name, not that the model can read images or PDFs; the provider may charge for it.
+
 The model must read images, and PDFs for PDF receipts. Rate limits and temporary errors are retried. If Claude declines a receipt, the API may answer with a fallback model. The log has one line per reading with the receipt ID, model, duration and error. Receipts uploaded before reading was turned on can be read one by one from the receipt dialog.
 
 ## Folder import (WebDAV)
@@ -112,6 +114,8 @@ Spesen can watch a folder in Nextcloud, ownCloud or on a NAS, for example the ta
 A file younger than a minute is left for the next check, so an upload in progress is not read. If the server reports no date, the file waits until a later check finds it unchanged. A file the account already has is moved without a second receipt.
 
 The account's user sees the folder, the last check, errors and rejected files on the receipts page and under *Settings → Integrations*. Problems that concern no user, such as an unknown `SPESEN_WEBDAV_ACCOUNT`, are only in the log.
+
+Admins can run *Test connection* under *Settings → Integrations*. It checks the receiving account and lists the folder, without importing or moving files.
 
 - Nextcloud: `SPESEN_WEBDAV_URL=https://<host>/remote.php/dav/files/<user>/<folder>`, with an app password.
 - Bitrix24: `SPESEN_WEBDAV_URL=https://<portal>.bitrix24.de/company/personal/user/<id>/disk/path/<folder>`, with an application password if two-factor login is on.

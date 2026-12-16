@@ -26,6 +26,8 @@ type ReceiptReader interface {
 	// Label names the provider and model for users and logs.
 	Label() string
 	Read(ctx context.Context, mime string, data []byte) (*Suggestion, error)
+	// Ping checks that the model answers, without sending a receipt.
+	Ping(ctx context.Context) error
 }
 
 // Suggestion holds the values a reader found on a receipt. Empty fields were

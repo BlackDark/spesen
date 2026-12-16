@@ -260,6 +260,22 @@ func (s *Server) registerAdmin(api huma.API) {
 		})
 }
 
+type serviceIn struct {
+	Service string `path:"service" enum:"reader,folder"`
+}
+
+func (s *Server) registerConnections(api huma.API) {
+	tags := []string{"admin"}
+	authed(s, api, huma.Operation{OperationID: "listConnections", Method: http.MethodGet, Path: "/api/admin/connections", Tags: tags, Summary: "Configured services whose connection can be tested"},
+		func(_ context.Context, u *app.User, _ *empty) (*body[[]string], error) {
+			return wrap(s.app.Connections(u))
+		})
+	authed(s, api, huma.Operation{OperationID: "testConnection", Method: http.MethodPost, Path: "/api/admin/connections/{service}/test", Tags: tags, Summary: "Test a configured service without sending or importing a receipt"},
+		func(ctx context.Context, u *app.User, in *serviceIn) (*body[*app.ConnectionResult], error) {
+			return wrap(s.app.TestConnection(ctx, u, in.Service))
+		})
+}
+
 func (s *Server) registerRates(api huma.API) {
 	tags := []string{"admin"}
 	authed(s, api, huma.Operation{OperationID: "listRates", Method: http.MethodGet, Path: "/api/admin/rates", Tags: tags, Summary: "Active meal and lodging rates of a year"},

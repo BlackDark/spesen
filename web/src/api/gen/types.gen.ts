@@ -116,6 +116,14 @@ export type ClaimVersion = {
     zipSha256: string;
 };
 
+export type ConnectionResult = {
+    durationMs: number;
+    /**
+     * technical reason of a failed test; absent on success
+     */
+    error?: string;
+};
+
 export type CreateUserBody = {
     admin?: boolean;
     name: string;
@@ -861,6 +869,58 @@ export type WatchedFolder = {
      */
     rejected: Array<RejectedFile>;
 };
+
+export type ListConnectionsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/admin/connections';
+};
+
+export type ListConnectionsErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ListConnectionsError = ListConnectionsErrors[keyof ListConnectionsErrors];
+
+export type ListConnectionsResponses = {
+    /**
+     * OK
+     */
+    200: Array<string>;
+};
+
+export type ListConnectionsResponse = ListConnectionsResponses[keyof ListConnectionsResponses];
+
+export type TestConnectionData = {
+    body?: never;
+    path: {
+        service: 'reader' | 'folder';
+    };
+    query?: never;
+    url: '/api/admin/connections/{service}/test';
+};
+
+export type TestConnectionErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type TestConnectionError = TestConnectionErrors[keyof TestConnectionErrors];
+
+export type TestConnectionResponses = {
+    /**
+     * OK
+     */
+    200: ConnectionResult;
+};
+
+export type TestConnectionResponse = TestConnectionResponses[keyof TestConnectionResponses];
 
 export type ListRatesData = {
     body?: never;

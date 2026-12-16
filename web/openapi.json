@@ -427,6 +427,23 @@
         ],
         "type": "object"
       },
+      "ConnectionResult": {
+        "additionalProperties": false,
+        "properties": {
+          "durationMs": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "error": {
+            "description": "technical reason of a failed test; absent on success",
+            "type": "string"
+          }
+        },
+        "required": [
+          "durationMs"
+        ],
+        "type": "object"
+      },
       "CreateUserBody": {
         "additionalProperties": false,
         "properties": {
@@ -2917,6 +2934,95 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/admin/connections": {
+      "get": {
+        "operationId": "listConnections",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Configured services whose connection can be tested",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/admin/connections/{service}/test": {
+      "post": {
+        "operationId": "testConnection",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "service",
+            "required": true,
+            "schema": {
+              "enum": [
+                "reader",
+                "folder"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Test a configured service without sending or importing a receipt",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/api/admin/rates": {
       "get": {
         "operationId": "listRates",

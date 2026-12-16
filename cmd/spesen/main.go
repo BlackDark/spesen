@@ -114,12 +114,16 @@ func serve() error {
 	handler := api.New(a, api.Config{BaseURL: cfg.BaseURL, SecureCookies: cfg.SecureCookies, SetupToken: cfg.SetupToken, PasswordEnabled: cfg.PasswordLogin, OIDC: cfg.OIDC, Version: version}, log, web.Handler())
 	var workers sync.WaitGroup
 	workers.Go(func() { a.RunReading(ctx) })
+	if reader != nil {
+		a.ConnectionTests[app.ServiceReader] = reader.Ping
+	}
 	if cfg.Folder != nil {
 		cfg.Folder.MaxBytes = cfg.MaxUploadBytes
 		watcher, err := folderimport.New(*cfg.Folder, a, log)
 		if err != nil {
 			return err
 		}
+		a.ConnectionTests[app.ServiceFolder] = watcher.Check
 		workers.Go(func() { watcher.Run(ctx) })
 	}
 	defer func() {

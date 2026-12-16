@@ -27,6 +27,8 @@ func newFakeReader() *fakeReader {
 
 func (r *fakeReader) Label() string { return "fake" }
 
+func (r *fakeReader) Ping(context.Context) error { return nil }
+
 func (r *fakeReader) Read(ctx context.Context, mime string, data []byte) (*Suggestion, error) {
 	select {
 	case r.files <- fileRead{mime, data}:
