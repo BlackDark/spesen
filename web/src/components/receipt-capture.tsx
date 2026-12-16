@@ -1,4 +1,4 @@
-import { useMutation } from "@tanstack/react-query";
+import { useIsMutating, useMutation } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { CameraIcon, Loader2Icon } from "lucide-react";
 import { useRef } from "react";
@@ -9,9 +9,15 @@ import { errorText, invalidate } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
+const UPLOAD_KEY = ["uploadReceipts"];
+
+/** Whether a receipt upload is running anywhere in the app. */
+export const useUploadingReceipts = () => useIsMutating({ mutationKey: UPLOAD_KEY }) > 0;
+
 /** Uploads files into the receipt inbox; returns the created receipts. */
 export function useUploadReceipts() {
   return useMutation({
+    mutationKey: UPLOAD_KEY,
     mutationFn: async (files: File[]) => {
       const results = [];
       for (const file of files) {

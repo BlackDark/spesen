@@ -10,6 +10,7 @@ import {
   toHospitalityEntry,
 } from "@/components/expense-hospitality-fields";
 import { toVatRows, VatFields, type VatRow } from "@/components/expense-vat-fields";
+import { useUploadingReceipts } from "@/components/receipt-capture";
 import { ReceiptPicker } from "@/components/receipt-picker";
 import { FilledFromReceipt, hasValues } from "@/components/receipt-reading";
 import { Button } from "@/components/ui/button";
@@ -85,6 +86,7 @@ export function ExpenseForm({
   const [error, setError] = useState<string | null>(null);
   const [filledFrom, setFilledFrom] = useState<Suggestion | null>(null);
   const { data: receipts = [] } = useReceipts();
+  const uploading = useUploadingReceipts();
   const { data: employer } = useQuery(getEmployerOptions());
 
   /** Takes over suggested values where the user has not entered anything yet. */
@@ -294,7 +296,7 @@ export function ExpenseForm({
       <VatFields rows={vatRows} grossAmount={amount} onChange={setVatRows} />
 
       {error ? <Alert variant="error">{error}</Alert> : null}
-      <Button type="submit" size="lg" disabled={pending}>
+      <Button type="submit" size="lg" disabled={pending || uploading}>
         {m.save()}
       </Button>
     </form>
