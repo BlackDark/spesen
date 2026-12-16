@@ -10,10 +10,10 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
-	"io"
+	"maps"
 	"os"
 	"path/filepath"
-	"sort"
+	"slices"
 	"strings"
 
 	"github.com/blackdark/spesen/internal/calc"
@@ -58,8 +58,39 @@ type Evidence func(storageKey string) ([]byte, error)
 // Build renders the claim PDF (summary plus receipt pages, images without
 // metadata) and the ZIP with unchanged originals, snapshot JSON, CSVs and a SHA-256 manifest (P16).
 func Build(ctx context.Context, t *Typst, snap *Snapshot, countries map[string]string, evidence Evidence, dir string) (*Artifacts, error) {
-	originals := map[string][]byte{}
-	for _, r := range snap.Receipts {
+	originals, err := loadOriginals(snap.Receipts, evidence)
+	if err != nil {
+		return nil, err
+	}
+	pdfPath, err := renderPDF(ctx, t, snap, countries, originals, dir)
+	if err != nil {
+		return nil, err
+	}
+	pdf, err := os.ReadFile(pdfPath)
+	if err != nil {
+		return nil, err
+	}
+	base := fmt.Sprintf("%s-v%d", snap.Claim.Number, snap.Claim.Version)
+	archive, err := buildZip(snap, zipEntry{base + ".pdf", pdf}, originals)
+	if err != nil {
+		return nil, err
+	}
+	zipPath := filepath.Join(dir, base+".zip")
+	if err := os.WriteFile(zipPath, archive, 0o640); err != nil {
+		return nil, err
+	}
+	return &Artifacts{PDFPath: pdfPath, ZipPath: zipPath, PDFSHA: hexSum(pdf), ZipSHA: hexSum(archive)}, nil
+}
+
+type zipEntry struct {
+	name string
+	data []byte
+}
+
+// loadOriginals reads and verifies the uploaded files, ordered by name.
+func loadOriginals(receipts []Receipt, evidence Evidence) ([]zipEntry, error) {
+	var out []zipEntry
+	for _, r := range receipts {
 		if r.Kind != "file" {
 			continue
 		}
@@ -67,105 +98,91 @@ func Build(ctx context.Context, t *Typst, snap *Snapshot, countries map[string]s
 		if err != nil {
 			return nil, fmt.Errorf("receipt %s: %w", r.Number, err)
 		}
-		sum := sha256.Sum256(b)
-		if hex.EncodeToString(sum[:]) != r.SHA256 {
+		if hexSum(b) != r.SHA256 {
 			return nil, fmt.Errorf("receipt %s: checksum mismatch", r.Number)
 		}
-		originals[r.ZipPath] = b
-		p := filepath.Join(dir, filepath.FromSlash(r.ZipPath))
-		if err := os.MkdirAll(filepath.Dir(p), 0o750); err != nil {
-			return nil, err
-		}
-		if err := os.WriteFile(p, StripMetadata(b), 0o640); err != nil {
-			return nil, err
-		}
+		out = append(out, zipEntry{r.ZipPath, b})
 	}
+	slices.SortFunc(out, func(a, b zipEntry) int { return strings.Compare(a.name, b.name) })
+	return out, nil
+}
 
-	snapJSON, err := json.MarshalIndent(snap, "", "  ")
-	if err != nil {
-		return nil, err
+// renderPDF compiles the claim template in dir and returns the PDF's path.
+func renderPDF(ctx context.Context, t *Typst, snap *Snapshot, countries map[string]string, originals []zipEntry, dir string) (string, error) {
+	for _, o := range originals {
+		p := filepath.Join(dir, filepath.FromSlash(o.name))
+		if err := os.MkdirAll(filepath.Dir(p), 0o750); err != nil {
+			return "", err
+		}
+		if err := os.WriteFile(p, StripMetadata(o.data), 0o640); err != nil {
+			return "", err
+		}
 	}
 	used := map[string]string{}
-	for _, iso := range usedCountries(snap) {
+	for iso := range usedCountries(snap) {
 		if n, ok := countries[iso]; ok {
 			used[iso] = n
 		}
 	}
-	data := map[string]any{
+	labels := Labels(snap.Locale)
+	data, err := json.Marshal(map[string]any{
 		"snapshot":    snap,
 		"locale":      snap.Locale,
-		"labels":      Labels(snap.Locale),
+		"labels":      labels,
 		"countries":   used,
-		"sources":     sources(snap, Labels(snap.Locale)["rulesLine"].(string)),
+		"sources":     sources(snap, labels["rulesLine"].(string)),
 		"generatedAt": formatStamp(snap.GeneratedAt, snap.Locale),
-	}
-	dataJSON, err := json.Marshal(data)
+	})
 	if err != nil {
-		return nil, err
+		return "", err
 	}
 	tpl, err := templates.ReadFile("templates/claim.typ")
 	if err != nil {
-		return nil, err
+		return "", err
 	}
-	if err := os.WriteFile(filepath.Join(dir, "data.json"), dataJSON, 0o640); err != nil {
-		return nil, err
+	if err := os.WriteFile(filepath.Join(dir, "data.json"), data, 0o640); err != nil {
+		return "", err
 	}
 	if err := os.WriteFile(filepath.Join(dir, "claim.typ"), tpl, 0o640); err != nil {
-		return nil, err
+		return "", err
 	}
-	pdfPath := filepath.Join(dir, "claim.pdf")
-	if err := t.Compile(ctx, dir, "claim.typ", pdfPath, "pdf", 0); err != nil {
-		return nil, err
-	}
-	pdf, err := os.ReadFile(pdfPath)
+	path := filepath.Join(dir, "claim.pdf")
+	return path, t.Compile(ctx, dir, "claim.typ", path, "pdf", 0)
+}
+
+func buildZip(snap *Snapshot, pdf zipEntry, originals []zipEntry) ([]byte, error) {
+	snapJSON, err := json.MarshalIndent(snap, "", "  ")
 	if err != nil {
 		return nil, err
 	}
-
-	base := fmt.Sprintf("%s-v%d", snap.Claim.Number, snap.Claim.Version)
-	payload := []struct {
-		name string
-		data []byte
-	}{
-		{base + ".pdf", pdf},
+	entries := append([]zipEntry{
+		pdf,
 		{"snapshot-v1.json", snapJSON},
 		{"expenses-v1.csv", expensesCSV(snap)},
 		{"travel-days-v1.csv", daysCSV(snap)},
 		{"mileage-v1.csv", mileageCSV(snap)},
 		{"README.txt", []byte(readme)},
-	}
-	paths := make([]string, 0, len(originals))
-	for p := range originals {
-		paths = append(paths, p)
-	}
-	sort.Strings(paths)
-	for _, p := range paths {
-		payload = append(payload, struct {
-			name string
-			data []byte
-		}{p, originals[p]})
-	}
+	}, originals...)
 	var manifest strings.Builder
+	for _, e := range entries {
+		fmt.Fprintf(&manifest, "%s  %s\n", hexSum(e.data), e.name)
+	}
+	entries = append(entries, zipEntry{"manifest-sha256.txt", []byte(manifest.String())})
 	var buf bytes.Buffer
 	zw := zip.NewWriter(&buf)
-	for _, f := range payload {
-		sum := sha256.Sum256(f.data)
-		fmt.Fprintf(&manifest, "%s  %s\n", hex.EncodeToString(sum[:]), f.name)
-		if err := addZip(zw, f.name, f.data); err != nil {
+	for _, e := range entries {
+		w, err := zw.Create(e.name)
+		if err != nil {
 			return nil, err
 		}
-	}
-	if err := addZip(zw, "manifest-sha256.txt", []byte(manifest.String())); err != nil {
-		return nil, err
+		if _, err := w.Write(e.data); err != nil {
+			return nil, err
+		}
 	}
 	if err := zw.Close(); err != nil {
 		return nil, err
 	}
-	zipPath := filepath.Join(dir, base+".zip")
-	if err := os.WriteFile(zipPath, buf.Bytes(), 0o640); err != nil {
-		return nil, err
-	}
-	return &Artifacts{PDFPath: pdfPath, ZipPath: zipPath, PDFSHA: hexSum(pdf), ZipSHA: hexSum(buf.Bytes())}, nil
+	return buf.Bytes(), nil
 }
 
 const readme = `Contents
@@ -179,21 +196,12 @@ CSV dialect: RFC 4180, comma separator, UTF-8 without BOM, header row,
 ISO 8601 dates, decimal point, amounts in EUR unless a currency column says otherwise.
 `
 
-func addZip(zw *zip.Writer, name string, data []byte) error {
-	w, err := zw.CreateHeader(&zip.FileHeader{Name: name, Method: zip.Deflate})
-	if err != nil {
-		return err
-	}
-	_, err = io.Copy(w, bytes.NewReader(data))
-	return err
-}
-
 func hexSum(b []byte) string {
 	s := sha256.Sum256(b)
 	return hex.EncodeToString(s[:])
 }
 
-func usedCountries(s *Snapshot) []string {
+func usedCountries(s *Snapshot) map[string]bool {
 	set := map[string]bool{}
 	for _, t := range s.Trips {
 		for _, d := range t.Result.Days {
@@ -206,11 +214,7 @@ func usedCountries(s *Snapshot) []string {
 			set[st.Location.Country] = true
 		}
 	}
-	out := make([]string, 0, len(set))
-	for k := range set {
-		out = append(out, k)
-	}
-	return out
+	return set
 }
 
 func sources(s *Snapshot, rulesLine string) []string {
@@ -218,12 +222,7 @@ func sources(s *Snapshot, rulesLine string) []string {
 	for _, r := range s.Rates {
 		set[fmt.Sprintf("%s – %d, Rev. %d", r.Source, r.Year, r.Revision)] = true
 	}
-	out := make([]string, 0, len(set))
-	for k := range set {
-		out = append(out, k)
-	}
-	sort.Strings(out)
-	return append(out, rulesLine)
+	return append(slices.Sorted(maps.Keys(set)), rulesLine)
 }
 
 func formatStamp(rfc string, locale string) string {
@@ -235,8 +234,6 @@ func formatStamp(rfc string, locale string) string {
 	}
 	return rfc[0:10] + " " + rfc[11:16] + " UTC"
 }
-
-func dec(c calc.Cents) string { return c.String() }
 
 func minorString(v int64, exp int) string {
 	if exp == 0 {
@@ -275,7 +272,7 @@ func expensesCSV(s *Snapshot) []byte {
 			debit = calc.Cents(*e.EURDebit).String()
 		}
 		rows = append(rows, []string{s.Claim.Number, fmt.Sprint(s.Claim.Version), fmt.Sprint(e.ID), trip, fmt.Sprint(standalone), e.Date, string(e.CostType), string(e.Payer), e.Supplier, e.Description,
-			e.Currency, minorString(e.GrossMinor, e.Exponent), e.FXRate, debit, dec(e.Result.GrossEUR), dec(e.Result.Reimbursable), e.Result.Reason, dec(vat), strings.Join(e.Receipts, ";"), string(e.Recipient)})
+			e.Currency, minorString(e.GrossMinor, e.Exponent), e.FXRate, debit, e.Result.GrossEUR.String(), e.Result.Reimbursable.String(), e.Result.Reason, vat.String(), strings.Join(e.Receipts, ";"), string(e.Recipient)})
 	}
 	for _, t := range s.Trips {
 		for _, e := range t.Expenses {
@@ -301,7 +298,7 @@ func daysCSV(s *Snapshot) []byte {
 				src, rev = d.Rate.Source, fmt.Sprint(d.Rate.Revision)
 			}
 			rows = append(rows, []string{s.Claim.Number, fmt.Sprint(s.Claim.Version), fmt.Sprint(t.ID), d.Date.String(), string(d.Type), d.Location.Country, d.Location.City, fmt.Sprint(d.AbsenceMinutes),
-				dec(d.Base), dec(ded), dec(d.AfterDeduction), dec(d.Payable), src, rev, strings.Join(d.RuleIDs, ";")})
+				d.Base.String(), ded.String(), d.AfterDeduction.String(), d.Payable.String(), src, rev, strings.Join(d.RuleIDs, ";")})
 		}
 	}
 	return writeCSV(rows)
@@ -311,7 +308,7 @@ func mileageCSV(s *Snapshot) []byte {
 	rows := [][]string{{"claim_number", "claim_version", "trip_id", "journey_id", "date", "vehicle", "distance_km", "cents_per_km", "amount_eur"}}
 	for _, t := range s.Trips {
 		for _, j := range t.Result.Journeys {
-			rows = append(rows, []string{s.Claim.Number, fmt.Sprint(s.Claim.Version), fmt.Sprint(t.ID), fmt.Sprint(j.JourneyID), j.Date.String(), string(j.Vehicle), minorString(j.DistanceMeters, 3), fmt.Sprint(j.CentsPerKm), dec(j.Amount)})
+			rows = append(rows, []string{s.Claim.Number, fmt.Sprint(s.Claim.Version), fmt.Sprint(t.ID), fmt.Sprint(j.JourneyID), j.Date.String(), string(j.Vehicle), minorString(j.DistanceMeters, 3), fmt.Sprint(j.CentsPerKm), j.Amount.String()})
 		}
 	}
 	return writeCSV(rows)

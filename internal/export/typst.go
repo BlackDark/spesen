@@ -73,8 +73,7 @@ func (t *Typst) PDFInfo(ctx context.Context, pdf []byte) (int, error) {
 		return 0, err
 	}
 	err = t.Compile(ctx, dir, "main.typ", filepath.Join(dir, "out.pdf"), "pdf", 0)
-	var ce *CompileError
-	if errors.As(err, &ce) {
+	if ce, ok := errors.AsType[*CompileError](err); ok {
 		if m := pageHint.FindStringSubmatch(ce.Output); m != nil {
 			return strconv.Atoi(m[1])
 		}
