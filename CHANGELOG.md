@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.7.0](https://github.com/BlackDark/spesen/compare/v0.6.0...v0.7.0) (2026-12-16)
+
+
+### Features
+
+* **calc:** apply the rate of another country when the BMF table lists none ([#157](https://github.com/BlackDark/spesen/issues/157)) ([fe29885](https://github.com/BlackDark/spesen/commit/fe29885482200dcdf0ea6437034fe90ea410fa25)), closes [#154](https://github.com/BlackDark/spesen/issues/154)
+* **rates:** add provisional foreign rates for 2027 ([#158](https://github.com/BlackDark/spesen/issues/158)) ([1a473be](https://github.com/BlackDark/spesen/commit/1a473be5a9586f94218300c51720e18d691ade1a))
+
+
+### Documentation
+
+* name the official rate sources and the steps to add a year ([#155](https://github.com/BlackDark/spesen/issues/155)) ([1976538](https://github.com/BlackDark/spesen/commit/19765387c50a67a48aa6660bf33f63625a7a58f7))
+
 ## [0.6.0](https://github.com/BlackDark/spesen/compare/v0.5.0...v0.6.0) (2026-12-16)
 
 
