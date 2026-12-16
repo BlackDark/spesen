@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { login, loginAsNewUser, shot } from "./helpers";
+import { login, loginAsNewUser, receiptPng, shot } from "./helpers";
 
 test("A37 settings sections and integration status", async ({ page }) => {
   await loginAsNewUser(page, "settings-user");
@@ -32,7 +32,7 @@ test("A38 an admin tests the connections", async ({ page }) => {
   const tests = page.getByRole("button", { name: "Verbindung testen" });
   await expect(tests).toHaveCount(2);
   await tests.first().click();
-  await expect(page.getByText(/Verbindung funktioniert \(\d+,\d s\)/)).toBeVisible();
+  await expect(page.getByText(/Verbindung funktioniert \(\d+,\d\ss\)/)).toBeVisible();
 
   const reader = `http://127.0.0.1:${Number(process.env.E2E_PORT ?? 18090) + 1}`;
   await page.request.put(reader, { data: { fail: true } });
@@ -41,4 +41,28 @@ test("A38 an admin tests the connections", async ({ page }) => {
   await expect(page.getByText("api: status 400")).toBeVisible();
   await shot(page, "settings-integrations");
   await page.request.put(reader, { data: {} });
+});
+
+test("A39 the import log shows uploads, rejections and readings", async ({ page }) => {
+  await loginAsNewUser(page, "import-log-user");
+  await page.goto("/settings?section=imports");
+  await expect(page.getByText("Noch keine Einträge.")).toBeVisible();
+
+  const upload = (name: string, data: Buffer) =>
+    page.request.post(`/api/receipts?filename=${name}`, {
+      data,
+      headers: { "Content-Type": "application/octet-stream" },
+    });
+  expect((await upload("kaputt.pdf", Buffer.from("no pdf"))).status()).toBe(422);
+  expect((await upload("taxi.png", receiptPng(91))).ok()).toBeTruthy();
+  await expect(async () => {
+    await page.reload();
+    await expect(page.getByText("Ausgelesen", { exact: true })).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 20_000 });
+  await expect(page.getByText("Nur JPEG, PNG und PDF werden unterstützt.")).toBeVisible();
+  await expect(page.getByText(/e2e-model, \d+,\d\ss/)).toBeVisible();
+  await shot(page, "settings-imports");
+
+  await page.getByRole("link", { name: "taxi.png" }).first().click();
+  await expect(page.getByRole("dialog").getByRole("button", { name: "Lesbar – bestätigen" })).toBeVisible();
 });

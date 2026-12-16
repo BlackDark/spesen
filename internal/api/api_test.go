@@ -272,13 +272,14 @@ func TestA20Ownership(t *testing.T) {
 				t.Errorf("GET %s: %d, want 404", p, st)
 			}
 		}
-		var trips, receipts, folders, claims []any
+		var trips, receipts, folders, imports, claims []any
 		who.do("GET", "/api/trips", nil, &trips)
 		who.do("GET", "/api/receipts", nil, &receipts)
 		who.do("GET", "/api/receipt-folders", nil, &folders)
+		who.do("GET", "/api/import-log", nil, &imports)
 		who.do("GET", "/api/claims", nil, &claims)
-		if len(trips)+len(receipts)+len(folders)+len(claims) != 0 {
-			t.Errorf("lists leak: %d %d %d %d", len(trips), len(receipts), len(folders), len(claims))
+		if len(trips)+len(receipts)+len(folders)+len(imports)+len(claims) != 0 {
+			t.Errorf("lists leak: %d %d %d %d %d", len(trips), len(receipts), len(folders), len(imports), len(claims))
 		}
 		if st := who.do("DELETE", fmt.Sprintf("/api/trips/%d", trip), nil, nil); st != 404 {
 			t.Errorf("delete foreign trip: %d", st)

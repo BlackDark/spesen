@@ -107,6 +107,10 @@ With a provider configured, every newly uploaded receipt of every user is sent t
 
 The model must read images, and PDFs for PDF receipts. Rate limits and temporary errors are retried. If Claude declines a receipt, the API may answer with a fallback model. The log has one line per reading with the receipt ID, model, duration and error. Receipts uploaded before reading was turned on can be read one by one from the receipt dialog.
 
+## Import log
+
+*Settings → Imports* shows each user what happened to their uploads, folder files and receipt readings in the last 90 days, including the reason for a rejected file or failed reading. Admins see only their own entries. Uploads above the request limit of 26 MB are refused before they reach the log.
+
 ## Folder import (WebDAV)
 
 Spesen can watch a folder in Nextcloud, ownCloud or on a NAS, for example the target folder of a scanner app. JPEG, PNG and PDF files in it go to the receipt inbox of one account and are then moved to the subfolder `Verarbeitet`, with a time stamp in front of the name. Files that are no valid receipt or exceed the upload limit go to `Fehlgeschlagen`; drop a corrected file into the watched folder again. Other files and subfolders stay untouched.

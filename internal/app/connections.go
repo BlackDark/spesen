@@ -47,15 +47,15 @@ func (a *App) TestConnection(ctx context.Context, u *User, service string) (*Con
 	err := test(ctx)
 	result := &ConnectionResult{DurationMS: time.Since(start).Milliseconds()}
 	if err != nil {
-		result.Error = connectionError(err)
+		result.Error = serviceError(err)
 	}
 	a.Log.Info("connection tested", "service", service, "took_ms", result.DurationMS, "err", result.Error)
 	return result, nil
 }
 
-// connectionError leaves out the address: it can name another user's folder
+// serviceError describes a failed request to a service. It leaves out the address, which can name another user's folder
 // or carry credentials.
-func connectionError(err error) string {
+func serviceError(err error) string {
 	if errors.Is(err, context.DeadlineExceeded) {
 		return "timeout"
 	}

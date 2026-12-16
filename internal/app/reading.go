@@ -44,8 +44,8 @@ type Suggestion struct {
 }
 
 type readingJob struct {
-	id        int64
-	key, mime string
+	id, userID          int64
+	key, mime, filename string
 }
 
 func (a *App) wakeReading() {
@@ -82,7 +82,7 @@ func (a *App) RunReading(ctx context.Context) {
 // readNext reads the oldest queued receipt; it reports false when none waits.
 func (a *App) readNext(ctx context.Context) (bool, error) {
 	var job readingJob
-	err := a.DB.QueryRowContext(ctx, `SELECT id, storage_key, mime FROM receipts WHERE reading_state = 'pending' AND status <> 'void' ORDER BY id LIMIT 1`).Scan(&job.id, &job.key, &job.mime)
+	err := a.DB.QueryRowContext(ctx, `SELECT id, user_id, storage_key, mime, filename FROM receipts WHERE reading_state = 'pending' AND status <> 'void' ORDER BY id LIMIT 1`).Scan(&job.id, &job.userID, &job.key, &job.mime, &job.filename)
 	if errors.Is(err, sql.ErrNoRows) {
 		return false, nil
 	}
@@ -94,13 +94,17 @@ func (a *App) readNext(ctx context.Context) (bool, error) {
 	if ctx.Err() != nil {
 		return true, ctx.Err()
 	}
-	log := a.Log.With("receipt", job.id, "reader", a.Cfg.Reader.Label(), "took", time.Since(start).Round(time.Millisecond).String())
+	took := time.Since(start).Round(time.Millisecond)
+	log := a.Log.With("receipt", job.id, "reader", a.Cfg.Reader.Label(), "took", took.String())
+	entry := ImportLogEntry{Source: "reader", Outcome: "read", Filename: job.filename, ReceiptID: job.id, Reader: a.Cfg.Reader.Label(), DurationMS: took.Milliseconds()}
 	if readErr != nil {
 		log.Warn("receipt reading failed", "err", readErr)
+		entry.Outcome = "read_failed"
+		entry.Reason, _ = errors.AsType[*Error](readErr)
 	} else {
 		log.Info("receipt read")
 	}
-	return true, a.saveReading(ctx, job, suggestion)
+	return true, a.saveReading(ctx, job, suggestion, entry)
 }
 
 func (a *App) readReceipt(ctx context.Context, job readingJob) (*Suggestion, error) {
@@ -117,7 +121,12 @@ func (a *App) readReceipt(ctx context.Context, job readingJob) (*Suggestion, err
 		}
 		mime = "image/jpeg"
 	}
-	return a.Cfg.Reader.Read(ctx, mime, data)
+	s, err := a.Cfg.Reader.Read(ctx, mime, data)
+	if err != nil {
+		detail := serviceError(err)
+		return nil, Invalid("reading.provider", detail, "detail", detail)
+	}
+	return s, nil
 }
 
 // readingImage renders a photo upright, without metadata such as GPS and
@@ -147,8 +156,9 @@ func (a *App) readingImage(ctx context.Context, mime string, data []byte) ([]byt
 	return out.Bytes(), nil
 }
 
-// saveReading stores the result; a nil suggestion marks the reading failed.
-func (a *App) saveReading(ctx context.Context, job readingJob, s *Suggestion) error {
+// saveReading stores the result together with its log entry; a nil suggestion
+// marks the reading failed.
+func (a *App) saveReading(ctx context.Context, job readingJob, s *Suggestion, entry ImportLogEntry) error {
 	state, encoded := "failed", sql.NullString{}
 	if s != nil {
 		b, err := json.Marshal(s)
@@ -157,9 +167,17 @@ func (a *App) saveReading(ctx context.Context, job readingJob, s *Suggestion) er
 		}
 		state, encoded = "done", sql.NullString{String: string(b), Valid: true}
 	}
-	// SQLite reuses the id of a deleted receipt; the storage key is unique.
-	_, err := a.DB.ExecContext(ctx, `UPDATE receipts SET reading_state = ?, suggestion_json = ? WHERE id = ? AND storage_key = ? AND reading_state = 'pending'`, state, encoded, job.id, job.key)
-	return err
+	return a.tx(ctx, func(tx *sql.Tx) error {
+		// SQLite reuses the id of a deleted receipt; the storage key is unique.
+		res, err := tx.ExecContext(ctx, `UPDATE receipts SET reading_state = ?, suggestion_json = ? WHERE id = ? AND storage_key = ? AND reading_state = 'pending'`, state, encoded, job.id, job.key)
+		if err != nil {
+			return err
+		}
+		if n, err := res.RowsAffected(); err != nil || n == 0 {
+			return err
+		}
+		return a.logImport(ctx, tx, job.userID, entry)
+	})
 }
 
 // ReadReceipt queues a receipt that was not read yet or whose reading failed.

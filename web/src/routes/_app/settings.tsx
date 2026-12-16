@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageHeader } from "@/components/common";
+import { ImportLogCard } from "@/components/import-log";
 import { FolderCard, ReaderCard } from "@/components/settings-integrations";
 import { EmployerCard, ProfileCard } from "@/components/settings-profile";
 import { AuditCard, SecurityCard } from "@/components/settings-security";
@@ -35,6 +36,7 @@ const sections = {
       </>
     ),
   },
+  imports: { label: m.settings_section_imports, Content: ImportLogCard },
 };
 
 type Section = keyof typeof sections;

@@ -12,13 +12,14 @@ test("mobile layout and receipt capture", async ({ page }) => {
     ["/claims", "m-05-claims"],
     ["/settings", "m-06-settings"],
     ["/settings?section=integrations", "m-06b-integrations"],
+    ["/settings?section=imports", "m-06c-imports"],
   ] as const) {
     await page.goto(path);
     await expect(page.getByRole("navigation", { name: "Hauptnavigation" })).toBeVisible();
     await noHorizontalScroll(page);
     await shot(page, name);
   }
-  await expect(page.getByRole("link", { name: "Integrationen" })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("link", { name: "Importe" })).toBeInViewport({ ratio: 1 });
 
   // Capture via the camera button in the bottom bar, then confirm in the inbox.
   await page.goto("/");

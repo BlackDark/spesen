@@ -147,6 +147,10 @@ func (s *Server) registerReceipts(api huma.API) {
 		func(_ context.Context, u *app.User, _ *struct{}) (*body[[]app.WatchedFolder], error) {
 			return wrap(s.app.WatchedFolders(u), nil)
 		})
+	authed(s, api, huma.Operation{OperationID: "listImportLog", Method: http.MethodGet, Path: "/api/import-log", Tags: tags, Summary: "What happened to the user's incoming files and receipt readings, newest first"},
+		func(ctx context.Context, u *app.User, in *limitQuery) (*body[[]app.ImportLogEntry], error) {
+			return wrap(s.app.ImportLog(ctx, u, in.Limit))
+		})
 	inline := func(f *app.File, err error) (*fileOut, error) {
 		if err != nil {
 			return nil, err

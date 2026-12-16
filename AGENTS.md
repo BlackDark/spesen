@@ -7,7 +7,7 @@ Read what touches your change before implementing:
 3. [docs/SPECIFICATION.md](docs/SPECIFICATION.md): required behavior and scope (P01–P22).
 4. [docs/CALCULATION_RULES.md](docs/CALCULATION_RULES.md): arithmetic and tax rules (C01–C22); required for anything that changes amounts.
 5. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): technology choices and technical constraints.
-6. [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md): scenarios A01–A38 and fixtures F01–F03 in `fixtures/core-cases.json`.
+6. [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md): scenarios A01–A39 and fixtures F01–F03 in `fixtures/core-cases.json`.
 
 - Keep the technology choices in `docs/ARCHITECTURE.md`.
 - Rate data comes from the CSV datasets described in `data/README.md`, validated on import. That file also names the official sources and the steps to add a year; use no others. Synthetic fixture rates stay separate from them.

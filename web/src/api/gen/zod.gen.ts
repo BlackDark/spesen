@@ -228,6 +228,28 @@ export const zHospitality = z.object({
     tipMinor: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }).optional()
 });
 
+export const zImportLogEntry = z.object({
+    at: z.iso.datetime(),
+    durationMs: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }).optional(),
+    filename: z.string(),
+    id: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
+    outcome: z.enum([
+        'imported',
+        'duplicate',
+        'rejected',
+        'read',
+        'read_failed'
+    ]),
+    reader: z.string().optional(),
+    reason: zError.optional(),
+    receiptId: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }).optional(),
+    source: z.enum([
+        'upload',
+        'folder',
+        'reader'
+    ])
+});
+
 export const zIssue = z.object({
     code: z.string(),
     date: z.string().optional(),
@@ -1017,6 +1039,15 @@ export const zUpdateExpensePath = z.object({
  * OK
  */
 export const zUpdateExpenseResponse = zExpense;
+
+export const zListImportLogQuery = z.object({
+    limit: z.coerce.bigint().gte(BigInt(1)).lte(BigInt(500)).optional().default(BigInt(100))
+});
+
+/**
+ * OK
+ */
+export const zListImportLogResponse = z.array(zImportLogEntry);
 
 export const zListLocationsQuery = z.object({
     year: z.coerce.bigint().gte(BigInt(2000)).lte(BigInt(2100)).optional()

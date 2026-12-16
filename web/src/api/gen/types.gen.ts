@@ -365,6 +365,30 @@ export type Hospitality = {
     tipMinor?: number;
 };
 
+export type ImportLogEntry = {
+    at: string;
+    /**
+     * how long a reading took
+     */
+    durationMs?: number;
+    filename: string;
+    id: number;
+    outcome: 'imported' | 'duplicate' | 'rejected' | 'read' | 'read_failed';
+    /**
+     * provider and model of a reading
+     */
+    reader?: string;
+    /**
+     * why a file was rejected or a reading failed
+     */
+    reason?: Error;
+    /**
+     * absent when no receipt was created or it was deleted
+     */
+    receiptId?: number;
+    source: 'upload' | 'folder' | 'reader';
+};
+
 export type Issue = {
     code: string;
     date?: string;
@@ -1659,6 +1683,33 @@ export type UpdateExpenseResponses = {
 };
 
 export type UpdateExpenseResponse = UpdateExpenseResponses[keyof UpdateExpenseResponses];
+
+export type ListImportLogData = {
+    body?: never;
+    path?: never;
+    query?: {
+        limit?: number;
+    };
+    url: '/api/import-log';
+};
+
+export type ListImportLogErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ListImportLogError = ListImportLogErrors[keyof ListImportLogErrors];
+
+export type ListImportLogResponses = {
+    /**
+     * OK
+     */
+    200: Array<ImportLogEntry>;
+};
+
+export type ListImportLogResponse = ListImportLogResponses[keyof ListImportLogResponses];
 
 export type ListLocationsData = {
     body?: never;

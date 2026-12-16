@@ -65,6 +65,7 @@ Also test conservation of VAT/FX totals including rounding residuals, strict own
 | A36 | Foreign trip in a year whose BMF letter is not published yet | Provisional rates apply and the rate source says so. One warning per trip and year must be acknowledged before submission. Importing the official rates removes the warning from drafts; submitted claims keep their snapshot. Domestic days are not affected. |
 | A37 | Settings with a configured reader and folder, as the folder's user and as another user | Each section opens by its address, and the result of linking a sign-in appears next to the sign-in settings. Integrations names the provider and model to every user and the folder only to the user it belongs to. |
 | A38 | Connection test of reader and folder: success, wrong credentials, no answer, service not configured, user without admin role | Only admins can run a test and see which services are configured. The result names duration or reason, never address or credentials. No receipt is sent, imported or moved. |
+| A39 | Import log: upload, rejected file, folder file already in the inbox, successful and failed reading, deleted receipt, entries older than 90 days | Each event appears once and only to its user, with reason or model and duration. An entry of a deleted receipt stays but links to nothing, even when its ID is reused. Older entries disappear. |
 
 ## Test approach
 
