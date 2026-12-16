@@ -2,8 +2,13 @@ package api
 
 import (
 	"context"
+	"crypto/tls"
+	"crypto/x509"
 	"errors"
+	"fmt"
+	"net"
 	"net/url"
+	"syscall"
 	"testing"
 
 	"github.com/blackdark/spesen/internal/app"
@@ -46,7 +51,10 @@ func TestA38ConnectionTest(t *testing.T) {
 	}{
 		{"success", nil, ""},
 		{"refused", errors.New("api: status 401"), "api: status 401"},
-		{"address left out", &url.Error{Op: "Post", URL: "https://user:secret@example.com", Err: errors.New("connection refused")}, "connection refused"},
+		{"nobody listens", &url.Error{Op: "Post", URL: "https://user:secret@example.com", Err: &net.OpError{Op: "dial", Err: syscall.ECONNREFUSED}}, "connection refused"},
+		{"unknown host", fmt.Errorf("api: %w", &net.DNSError{Err: "no such host", Name: "example.com"}), "host name not found"},
+		{"wrong certificate", &url.Error{Op: "Propfind", URL: "https://example.com", Err: &tls.CertificateVerificationError{Err: x509.HostnameError{Certificate: &x509.Certificate{}, Host: "example.com"}}}, "invalid TLS certificate"},
+		{"other request error", &url.Error{Op: "Get", URL: "https://example.com", Err: errors.New("bad redirect to https://example.com")}, "connection failed"},
 		{"no answer", context.DeadlineExceeded, "timeout"},
 	} {
 		t.Run(c.name, func(t *testing.T) {

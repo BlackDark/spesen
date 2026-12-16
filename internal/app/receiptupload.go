@@ -114,9 +114,7 @@ func (a *App) storeReceipt(ctx context.Context, u *User, source, filename string
 			return err
 		}
 		id, _ = res.LastInsertId()
-		if err := a.logImport(ctx, tx, u.ID, ImportLogEntry{Source: source, Outcome: "imported", Filename: name, ReceiptID: id}); err != nil {
-			return err
-		}
+		a.logImport(ctx, tx, u.ID, ImportLogEntry{Source: source, Outcome: "imported", Filename: name, ReceiptID: id})
 		return a.audit(ctx, tx, u.ID, u.ID, "receipt", id, "upload", "", map[string]any{"sha256": sum, "size": size, "filename": name, "source": source})
 	})
 	if err != nil {

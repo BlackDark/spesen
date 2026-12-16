@@ -2,8 +2,9 @@ package app
 
 import (
 	"context"
-	"errors"
 	"net/url"
+	"strings"
+	"syscall"
 	"testing"
 	"time"
 )
@@ -34,7 +35,7 @@ func TestA39ImportLog(t *testing.T) {
 		t.Errorf("receipt = %d", e.ReceiptID)
 	}
 	reader.next(t)
-	reader.answers <- &url.Error{Op: "Post", URL: "https://user:secret@example.com", Err: errors.New("connection refused")}
+	reader.answers <- &url.Error{Op: "Post", URL: "https://user:secret@example.com", Err: syscall.ECONNREFUSED}
 	waitForReading(t, a, u, taxi.ID, "failed")
 	if e := latest(2, "reader", "read_failed", "taxi.png"); e.Reason == nil || e.Reason.Code != "reading.provider" || e.Reason.Params["detail"] != "connection refused" {
 		t.Errorf("reason = %+v", e.Reason)
@@ -77,8 +78,41 @@ func TestA39ImportLog(t *testing.T) {
 	waitForReading(t, a, u, hotel.ID, "done")
 
 	a.now = func() time.Time { return time.Now().Add(importLogRetention + time.Hour) }
+	if log := must(a.ImportLog(ctx, u, 100)); len(log) != 0 {
+		t.Errorf("%d expired entries are still shown", len(log))
+	}
 	if _, err := a.Upload(ctx, u, "neu.txt", []byte("text"), ""); err == nil {
 		t.Fatal("a text file was accepted")
 	}
 	latest(1, "upload", "rejected", "neu.txt")
+	if stored := must(queryIDs(ctx, a.DB, `SELECT id FROM import_log`)); len(stored) != 1 {
+		t.Errorf("%d entries are stored, want only the new one", len(stored))
+	}
+}
+
+func TestA39LogNamesUnreadableFileWithoutPath(t *testing.T) {
+	a := newTestApp(t)
+	u := newUser(t, a)
+	ctx := context.Background()
+	r := must(a.Upload(ctx, u, "taxi.png", syntheticReceipt(1), ""))
+	if _, err := a.DB.Exec(`UPDATE receipts SET storage_key = 'files/00/missing.png'`); err != nil {
+		t.Fatal(err)
+	}
+	a.Cfg.Reader = newFakeReader()
+	must(a.ReadReceipt(ctx, u, r.ID))
+	startReading(t, a)
+	waitForReading(t, a, u, r.ID, "failed")
+	e := must(a.ImportLog(ctx, u, 1))[0]
+	if e.Outcome != "read_failed" || e.Reason == nil || e.Reason.Code != "reading.file" || strings.Contains(e.Reason.Message, "missing") {
+		t.Errorf("entry = %+v, reason %+v", e, e.Reason)
+	}
+}
+
+func TestBrokenImportLogDoesNotBlockReceipts(t *testing.T) {
+	a := newTestApp(t)
+	u := newUser(t, a)
+	if _, err := a.DB.Exec(`DROP TABLE import_log`); err != nil {
+		t.Fatal(err)
+	}
+	must(a.Upload(context.Background(), u, "taxi.png", syntheticReceipt(1), ""))
 }

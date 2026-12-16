@@ -100,6 +100,7 @@ func New(ctx context.Context, db *sql.DB, cfg Config, log *slog.Logger) (*App, e
 	if err := a.recoverSubmissions(ctx); err != nil {
 		return nil, err
 	}
+	a.expireImportLog(ctx, db)
 	return a, nil
 }
 

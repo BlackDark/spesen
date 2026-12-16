@@ -1,6 +1,10 @@
 import { expect, test } from "@playwright/test";
 import { login, loginAsNewUser, receiptPng, shot } from "./helpers";
 
+const reader = `http://127.0.0.1:${Number(process.env.E2E_PORT ?? 18090) + 1}`;
+
+test.afterEach(({ page }) => page.request.put(reader, { data: {} }));
+
 test("A37 settings sections and integration status", async ({ page }) => {
   await loginAsNewUser(page, "settings-user");
   await page.goto("/settings");
@@ -34,13 +38,11 @@ test("A38 an admin tests the connections", async ({ page }) => {
   await tests.first().click();
   await expect(page.getByText(/Verbindung funktioniert \(\d+,\d\ss\)/)).toBeVisible();
 
-  const reader = `http://127.0.0.1:${Number(process.env.E2E_PORT ?? 18090) + 1}`;
   await page.request.put(reader, { data: { fail: true } });
   await tests.first().click();
   await expect(page.getByText("Verbindung fehlgeschlagen")).toBeVisible();
   await expect(page.getByText("api: status 400")).toBeVisible();
   await shot(page, "settings-integrations");
-  await page.request.put(reader, { data: {} });
 });
 
 test("A39 the import log shows uploads, rejections and readings", async ({ page }) => {

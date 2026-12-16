@@ -147,6 +147,7 @@
   "err_password_wrong": "Das aktuelle Passwort ist falsch.",
   "err_rate_partial_above_full": "Der Satz für An-/Abreisetage darf nicht über dem Satz für ganze Tage liegen.",
   "err_rate_reason_required": "Eine Anpassung braucht eine Begründung.",
+  "err_reading_file": "Die Belegdatei konnte nicht zum Auslesen vorbereitet werden.",
   "err_reading_not_possible": "Dieser Beleg kann nicht erneut gelesen werden.",
   "err_reading_off": "Die automatische Belegerkennung ist nicht eingerichtet.",
   "err_reading_provider": "Das KI-Modell hat kein Ergebnis geliefert ({detail}).",

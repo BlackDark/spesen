@@ -3,8 +3,9 @@ import { Link } from "@tanstack/react-router";
 import { listImportLogOptions } from "@/api/gen/@tanstack/react-query.gen";
 import type { ImportLogEntry } from "@/api/gen/types.gen";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/misc";
+import { Alert, Skeleton } from "@/components/ui/misc";
 import { errorText } from "@/lib/api";
 import { formatSeconds, formatTimestamp } from "@/lib/format";
 import { m } from "@/paraglide/messages";
@@ -24,7 +25,7 @@ function origin({ source, reader, durationMs }: ImportLogEntry): string {
 }
 
 export function ImportLogCard() {
-  const { data } = useQuery({ ...listImportLogOptions(), refetchOnMount: "always" });
+  const { data, error, refetch } = useQuery({ ...listImportLogOptions(), refetchOnMount: "always" });
   return (
     <Card>
       <CardHeader>
@@ -32,7 +33,14 @@ export function ImportLogCard() {
         <CardDescription>{m.import_log_hint()}</CardDescription>
       </CardHeader>
       <CardContent>
-        {!data ? (
+        {error ? (
+          <Alert variant="error">
+            <p>{errorText(error)}</p>
+            <Button variant="outline" size="sm" className="mt-2" onClick={() => refetch()}>
+              {m.retry()}
+            </Button>
+          </Alert>
+        ) : !data ? (
           <Skeleton className="h-24" />
         ) : data.length ? (
           <ul className="divide-y">

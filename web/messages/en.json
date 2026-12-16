@@ -147,6 +147,7 @@
   "err_password_wrong": "The current password is wrong.",
   "err_rate_partial_above_full": "The arrival/departure rate cannot exceed the full-day rate.",
   "err_rate_reason_required": "An override needs a reason.",
+  "err_reading_file": "The receipt file could not be prepared for reading.",
   "err_reading_not_possible": "This receipt cannot be read again.",
   "err_reading_off": "Automatic receipt reading is not configured.",
   "err_reading_provider": "The AI model returned no result ({detail}).",

@@ -100,11 +100,20 @@ func (a *App) readNext(ctx context.Context) (bool, error) {
 	if readErr != nil {
 		log.Warn("receipt reading failed", "err", readErr)
 		entry.Outcome = "read_failed"
-		entry.Reason, _ = errors.AsType[*Error](readErr)
+		entry.Reason = readingFailure(readErr)
 	} else {
 		log.Info("receipt read")
 	}
 	return true, a.saveReading(ctx, job, suggestion, entry)
+}
+
+// readingFailure is the reason shown to the user. Other errors than the
+// reader's can name storage paths.
+func readingFailure(err error) *Error {
+	if reason, ok := errors.AsType[*Error](err); ok {
+		return reason
+	}
+	return Invalid("reading.file", "the receipt file could not be prepared for reading")
 }
 
 func (a *App) readReceipt(ctx context.Context, job readingJob) (*Suggestion, error) {
@@ -176,7 +185,8 @@ func (a *App) saveReading(ctx context.Context, job readingJob, s *Suggestion, en
 		if n, err := res.RowsAffected(); err != nil || n == 0 {
 			return err
 		}
-		return a.logImport(ctx, tx, job.userID, entry)
+		a.logImport(ctx, tx, job.userID, entry)
+		return nil
 	})
 }
 

@@ -2,10 +2,13 @@ package app
 
 import (
 	"context"
+	"crypto/tls"
 	"errors"
 	"maps"
+	"net"
 	"net/url"
 	"slices"
+	"syscall"
 	"time"
 )
 
@@ -53,14 +56,26 @@ func (a *App) TestConnection(ctx context.Context, u *User, service string) (*Con
 	return result, nil
 }
 
-// serviceError describes a failed request to a service. It leaves out the address, which can name another user's folder
-// or carry credentials.
+// serviceError describes a failed request to a service. It leaves out the
+// address, which can name another user's folder or carry credentials. Network
+// errors of any depth can contain it, so they are named by kind.
 func serviceError(err error) string {
 	if errors.Is(err, context.DeadlineExceeded) {
 		return "timeout"
 	}
-	if u, ok := errors.AsType[*url.Error](err); ok {
-		err = u.Err
+	if _, ok := errors.AsType[*tls.CertificateVerificationError](err); ok {
+		return "invalid TLS certificate"
+	}
+	if _, ok := errors.AsType[*net.DNSError](err); ok {
+		return "host name not found"
+	}
+	if errors.Is(err, syscall.ECONNREFUSED) {
+		return "connection refused"
+	}
+	_, network := errors.AsType[net.Error](err)
+	_, request := errors.AsType[*url.Error](err)
+	if network || request {
+		return "connection failed"
 	}
 	return err.Error()
 }
