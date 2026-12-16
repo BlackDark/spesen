@@ -245,6 +245,7 @@
   "issue_outlay_invalid_category": "Ungültige Kategorie für eine Auslage.",
   "issue_rate_mileage_missing": "Für das Fahrzeug fehlt ein Kilometersatz.",
   "issue_rate_missing": "Für {country} {city} fehlt der Satz {year}.",
+  "issue_rate_stand_in": "{country} steht nicht in der BMF-Tabelle {year}. Es gilt der Satz für {rateCountry}.",
   "issue_receipt_duplicate": "Derselbe Beleg wurde mehrfach hochgeladen.",
   "issue_receipt_missing": "Kein Beleg verknüpft (ggf. Eigenbeleg erstellen).",
   "issue_receipt_unconfirmed": "Verknüpfter Beleg ist noch nicht bestätigt.",

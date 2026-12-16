@@ -1,7 +1,7 @@
 import { QueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { client } from "@/api/gen/client.gen";
-import { formatDate } from "@/lib/format";
+import { formatCountry, formatDate } from "@/lib/format";
 import { m } from "@/paraglide/messages";
 
 client.setConfig({ baseUrl: "", credentials: "same-origin", throwOnError: true });
@@ -33,8 +33,11 @@ export function errorText(err: unknown): string {
 /** Translates a calculation issue code. */
 export function issueText(code: string, params?: Record<string, string>): string {
   const fn = messages[`issue_${code.replace(/[.-]/g, "_")}`];
-  const dated = params?.start ? { ...params, start: formatDate(params.start) } : params;
-  return fn ? fn(dated ?? {}) : code;
+  const shown = { ...params };
+  if (params?.start) shown.start = formatDate(params.start);
+  if (params?.country) shown.country = formatCountry(params.country);
+  if (params?.rateCountry) shown.rateCountry = formatCountry(params.rateCountry);
+  return fn ? fn(shown) : code;
 }
 
 export const queryClient = new QueryClient({

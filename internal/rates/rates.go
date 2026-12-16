@@ -128,12 +128,11 @@ func foreignSource(year int) string {
 // Seed adds the bundled rates a database does not have yet. Years that already
 // have rates keep them, so imports and revisions survive an upgrade.
 func Seed(ctx context.Context, db *sql.DB) error {
-	f, err := data.Files.Open("country-codes.csv")
+	countries, err := readCountries()
 	if err != nil {
 		return err
 	}
-	defer f.Close()
-	countries, err := ParseCountries(f)
+	unlisted, err := readUnlisted(countries)
 	if err != nil {
 		return err
 	}
@@ -143,7 +142,7 @@ func Seed(ctx context.Context, db *sql.DB) error {
 	}
 	defer tx.Rollback()
 	now := time.Now().UTC().Format(time.RFC3339)
-	if err := seedCountries(ctx, tx, countries); err != nil {
+	if err := seedCountries(ctx, tx, countries, unlisted); err != nil {
 		return err
 	}
 	if err := seedDomestic(ctx, tx, now); err != nil {
@@ -158,13 +157,28 @@ func Seed(ctx context.Context, db *sql.DB) error {
 	return tx.Commit()
 }
 
-func seedCountries(ctx context.Context, tx *sql.Tx, countries map[string]string) error {
+func readCountries() (map[string]string, error) {
+	f, err := data.Files.Open("country-codes.csv")
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	return ParseCountries(f)
+}
+
+func seedCountries(ctx context.Context, tx *sql.Tx, countries map[string]string, unlisted []Unlisted) error {
+	const insertCountry = `INSERT OR IGNORE INTO countries(iso, bmf_name) VALUES (?, ?)`
 	for name, iso := range countries {
-		if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO countries(iso, bmf_name) VALUES (?, ?)`, iso, name); err != nil {
+		if _, err := tx.ExecContext(ctx, insertCountry, iso, name); err != nil {
 			return err
 		}
 	}
-	_, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO countries(iso, bmf_name) VALUES ('DE', 'Deutschland')`)
+	for _, u := range unlisted {
+		if _, err := tx.ExecContext(ctx, insertCountry, u.Country, u.Name); err != nil {
+			return err
+		}
+	}
+	_, err := tx.ExecContext(ctx, insertCountry, calc.Domestic.Country, "Deutschland")
 	return err
 }
 
@@ -293,8 +307,10 @@ func hasDomestic(rows []Row) bool {
 
 // Table is an in-memory view of the active rates; it implements calc.Rates.
 type Table struct {
-	meal    map[string]calc.MealRate
-	mileage map[calc.Vehicle][]mileageRow
+	meal     map[string]calc.MealRate
+	mileage  map[calc.Vehicle][]mileageRow
+	names    map[string]string // by ISO code
+	standIns map[string]string // ISO code of an unlisted country to that of its stand-in
 }
 
 type mileageRow struct {
@@ -304,7 +320,10 @@ type mileageRow struct {
 
 // Load reads the active rate revisions.
 func Load(ctx context.Context, db *sql.DB) (*Table, error) {
-	t := &Table{meal: map[string]calc.MealRate{}, mileage: map[calc.Vehicle][]mileageRow{}}
+	t := &Table{meal: map[string]calc.MealRate{}, mileage: map[calc.Vehicle][]mileageRow{}, names: map[string]string{}, standIns: map[string]string{}}
+	if err := t.loadCountries(ctx, db); err != nil {
+		return nil, err
+	}
 	rows, err := db.QueryContext(ctx, `SELECT year, country, city, full_day, partial, lodging, source, revision, reason FROM meal_rates WHERE active = 1`)
 	if err != nil {
 		return nil, err
@@ -346,16 +365,47 @@ func Load(ctx context.Context, db *sql.DB) (*Table, error) {
 	return t, rows.Err()
 }
 
+func (t *Table) loadCountries(ctx context.Context, db *sql.DB) error {
+	countries, err := readCountries()
+	if err != nil {
+		return err
+	}
+	unlisted, err := readUnlisted(countries)
+	if err != nil {
+		return err
+	}
+	for _, u := range unlisted {
+		t.standIns[u.Country] = u.StandIn
+	}
+	rows, err := db.QueryContext(ctx, `SELECT iso, bmf_name FROM countries`)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var iso, name string
+		if err := rows.Scan(&iso, &name); err != nil {
+			return err
+		}
+		t.names[iso] = name
+	}
+	return rows.Err()
+}
+
 func key(year int, loc calc.Location) string {
 	return fmt.Sprintf("%d/%s/%s", year, loc.Country, loc.City)
 }
 
-// Meal returns the city rate, falling back to the country's general entry.
+// Meal returns the city rate, falling back to the country's general entry and
+// then to the rate that stands in for an unlisted country.
 func (t *Table) Meal(year int, loc calc.Location) (calc.MealRate, error) {
 	if m, ok := t.meal[key(year, loc)]; ok {
 		return m, nil
 	}
 	if m, ok := t.meal[key(year, calc.Location{Country: loc.Country})]; ok {
+		return m, nil
+	}
+	if m, ok := t.standInRate(year, loc.Country); ok {
 		return m, nil
 	}
 	return calc.MealRate{}, fmt.Errorf("no meal rate for %s %s in %d", loc.Country, loc.City, year)

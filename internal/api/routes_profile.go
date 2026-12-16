@@ -7,18 +7,12 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/blackdark/spesen/internal/app"
+	"github.com/blackdark/spesen/internal/rates"
 )
 
 type passwordBody struct {
 	Current string `json:"current"`
 	Next    string `json:"next" minLength:"10" maxLength:"500"`
-}
-
-// LocationOption is a selectable rate location.
-type LocationOption struct {
-	Country string `json:"country"`
-	City    string `json:"city"`
-	Label   string `json:"label"`
 }
 
 type yearQuery struct {
@@ -60,21 +54,8 @@ func (s *Server) registerProfile(api huma.API) {
 			return wrap(s.app.SaveEmployer(ctx, u, in.Body))
 		})
 	authed(s, api, huma.Operation{OperationID: "listLocations", Method: http.MethodGet, Path: "/api/locations", Tags: []string{"rates"}, Summary: "Rate locations for a year"},
-		func(ctx context.Context, u *app.User, in *yearQuery) (*body[[]LocationOption], error) {
-			rows, err := s.app.DB.QueryContext(ctx, `SELECT m.country, m.city, coalesce(c.bmf_name, m.label) FROM meal_rates m LEFT JOIN countries c ON c.iso = m.country WHERE m.year = ? AND m.active = 1 ORDER BY 3, m.city`, in.Year)
-			if err != nil {
-				return nil, err
-			}
-			defer rows.Close()
-			out := []LocationOption{}
-			for rows.Next() {
-				var l LocationOption
-				if err := rows.Scan(&l.Country, &l.City, &l.Label); err != nil {
-					return nil, err
-				}
-				out = append(out, l)
-			}
-			return &body[[]LocationOption]{Body: out}, rows.Err()
+		func(ctx context.Context, u *app.User, in *yearQuery) (*body[[]rates.LocationOption], error) {
+			return &body[[]rates.LocationOption]{Body: s.app.Rates().Locations(in.Year)}, nil
 		})
 	authed(s, api, huma.Operation{OperationID: "listAudit", Method: http.MethodGet, Path: "/api/audit", Tags: []string{"profile"}, Summary: "Own audit trail"},
 		func(ctx context.Context, u *app.User, in *limitQuery) (*body[[]app.AuditEntry], error) {

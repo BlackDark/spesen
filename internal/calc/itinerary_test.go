@@ -138,3 +138,32 @@ func TestIssueOrderIsStable(t *testing.T) {
 		eq(t, "issues", fmt.Sprint(run(t, in).Issues), want)
 	}
 }
+
+// standInRates answers every unknown country with the rate of XF.
+type standInRates struct{ *fixtureRates }
+
+func (r standInRates) Meal(year int, loc Location) (MealRate, error) {
+	if m, err := r.fixtureRates.Meal(year, loc); err == nil {
+		return m, nil
+	}
+	return r.fixtureRates.Meal(year, Location{Country: "XF"})
+}
+
+func TestA35StandInRateIsReportedOncePerTrip(t *testing.T) {
+	tr := trip(1, "2026-05-04 08:00", "2026-05-06 18:00")
+	tr.Stops = []Stop{{Arrival: at("2026-05-04 12:00"), Location: Location{Country: "XU"}, Business: true}}
+	tr.Nights[MustDate("2026-05-04")] = NightPrivateAllowance
+	tr.Nights[MustDate("2026-05-05")] = NightPrivateAllowance
+	r := Compute(Input{Trips: []Trip{tr}}, standInRates{newFixtureRates(2026)})
+	eqSlice(t, "days", meals(r, 1), []Cents{4700, 7000, 4700})
+	var notices []Issue
+	for _, is := range r.Issues {
+		if is.Code == "rate.stand_in" {
+			notices = append(notices, is)
+		}
+	}
+	eq(t, "one notice", len(notices), 1)
+	eq(t, "severity", notices[0].Severity, Notice)
+	eq(t, "rate country", notices[0].Params["rateCountry"], "XF")
+	eq(t, "country kept", r.Trips[1].Days[1].Location.Country, "XU")
+}

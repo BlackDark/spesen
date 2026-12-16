@@ -101,6 +101,11 @@ _Avoid_: Destination
 The country whose meal allowance applies to a travel day; not necessarily where a meal was eaten.
 _German_: Maßgebliches Land
 
+**Stand-in rate**:
+The rate of another country that applies because the rate table does not list the country visited, usually Luxembourg's.
+_German_: Ersatzsatz
+_Avoid_: Fallback, default rate
+
 **Rate table**:
 A dated set of allowance values and thresholds, with sources and revision history.
 _German_: Satztabelle
