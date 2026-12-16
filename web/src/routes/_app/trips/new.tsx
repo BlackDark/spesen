@@ -1,9 +1,8 @@
 import { useMutation } from "@tanstack/react-query";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowLeftIcon } from "lucide-react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { createTripMutation } from "@/api/gen/@tanstack/react-query.gen";
-import { PageHeader } from "@/components/common";
+import { BackLink, PageHeader } from "@/components/common";
 import { TripForm } from "@/components/trip-form";
 import { invalidate } from "@/lib/api";
 import { m } from "@/paraglide/messages";
@@ -22,18 +21,7 @@ function NewTrip() {
   });
   return (
     <>
-      <PageHeader
-        title={m.new_trip()}
-        back={
-          <Link
-            to="/trips"
-            className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-          >
-            <ArrowLeftIcon className="size-4" />
-            {m.nav_trips()}
-          </Link>
-        }
-      />
+      <PageHeader title={m.new_trip()} back={<BackLink to="/trips">{m.nav_trips()}</BackLink>} />
       <TripForm
         submitLabel={m.save_trip()}
         pending={create.isPending}

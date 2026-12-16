@@ -1,0 +1,67 @@
+import { useMutation } from "@tanstack/react-query";
+import { Trash2Icon } from "lucide-react";
+import { toast } from "sonner";
+import {
+  createExpenseMutation,
+  deleteExpenseMutation,
+  updateExpenseMutation,
+} from "@/api/gen/@tanstack/react-query.gen";
+import type { Expense } from "@/api/gen/types.gen";
+import { ExpenseForm } from "@/components/expense-form";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { invalidate } from "@/lib/api";
+import { m } from "@/paraglide/messages";
+
+/** Creates, changes or deletes an expense of a trip or a standalone outlay. */
+export function ExpenseDialog({
+  editing,
+  onClose,
+  titles,
+  description,
+  trip,
+}: {
+  editing: Expense | "new" | null;
+  onClose: () => void;
+  titles: { create: string; edit: string };
+  description?: string;
+  trip?: Pick<React.ComponentProps<typeof ExpenseForm>, "tripId" | "nights" | "tripRange">;
+}) {
+  const finish = () => {
+    invalidate("getTrip", "listTrips", "listOutlays", "listReceipts", "getDashboard");
+    onClose();
+  };
+  const saved = () => {
+    finish();
+    toast.success(m.expense_saved());
+  };
+  const create = useMutation({ ...createExpenseMutation(), onSuccess: saved });
+  const update = useMutation({ ...updateExpenseMutation(), onSuccess: saved });
+  const del = useMutation({ ...deleteExpenseMutation(), onSuccess: finish });
+  return (
+    <Dialog open={editing !== null} onOpenChange={(open) => !open && onClose()}>
+      {editing !== null ? (
+        <DialogContent title={editing === "new" ? titles.create : titles.edit} description={description} wide>
+          <ExpenseForm
+            {...trip}
+            expense={editing === "new" ? undefined : editing}
+            pending={create.isPending || update.isPending}
+            onSubmit={(body) =>
+              editing === "new" ? create.mutate({ body }) : update.mutate({ path: { id: editing.id }, body })
+            }
+          />
+          {editing !== "new" && !editing.claimId ? (
+            <Button
+              variant="ghost"
+              className="mt-2 w-full text-destructive"
+              onClick={() => confirm(m.confirm_delete_expense()) && del.mutate({ path: { id: editing.id } })}
+            >
+              <Trash2Icon />
+              {m.delete_expense()}
+            </Button>
+          ) : null}
+        </DialogContent>
+      ) : null}
+    </Dialog>
+  );
+}

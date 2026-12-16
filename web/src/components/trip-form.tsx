@@ -1,124 +1,23 @@
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDownIcon, InfoIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { ChevronDownIcon, InfoIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { listLocationsOptions, listTripsOptions } from "@/api/gen/@tanstack/react-query.gen";
-import type { DayDto, JourneyDto, NightDto, StopDto, TripInput } from "@/api/gen/types.gen";
+import type { DayDto, TripInput } from "@/api/gen/types.gen";
+import { ItineraryCard } from "@/components/itinerary-card";
+import { LodgingCard } from "@/components/lodging-card";
+import { MileageCard } from "@/components/mileage-card";
+import { ProvidedMealsCard } from "@/components/provided-meals-card";
 import { ScheduleCard } from "@/components/schedule-card";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Checkbox, Field, Input, Label, Select } from "@/components/ui/input";
-import { datesBetween, formatWeekday, minorToInput, parseAmount } from "@/lib/format";
-import { specialDays, withoutSchedule } from "@/lib/schedule";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox, Field, Input, Label } from "@/components/ui/input";
+import { datesBetween, formatWeekday } from "@/lib/format";
+import { specialDays } from "@/lib/schedule";
+import { type TripFormState, toFormState, toTripInput } from "@/lib/trip-form";
 import { m } from "@/paraglide/messages";
-
-const defaultTZ = "Europe/Berlin";
 
 /** Longer ranges are typing errors, such as a half-entered year, and get no day lists. */
 const maxTripDays = 366;
-
-export const nightKinds = () =>
-  [
-    { value: "private_actual", label: m.night_private_actual(), hint: m.night_private_actual_hint() },
-    {
-      value: "private_allowance",
-      label: m.night_private_allowance(),
-      hint: m.night_private_allowance_hint(),
-    },
-    { value: "employer", label: m.night_employer(), hint: m.night_employer_hint() },
-    { value: "in_transit", label: m.night_in_transit(), hint: m.night_in_transit_hint() },
-    { value: "none", label: m.night_none(), hint: m.night_none_hint() },
-    { value: "private_none", label: m.night_private_none(), hint: m.night_private_none_hint() },
-  ] as const;
-
-type FormState = {
-  purpose: string;
-  destination: string;
-  project: string;
-  notes: string;
-  workLocation: string;
-  threeMonthAssessment: string;
-  startDate: string;
-  startTime: string;
-  endDate: string;
-  endTime: string;
-  tz: string;
-  foreign: boolean;
-  crossesDateLine: boolean;
-  stops: StopDto[];
-  days: Record<string, DayDto>;
-  nights: Record<string, string>;
-  journeys: (JourneyDto & { km: string })[];
-};
-
-function toState(t?: TripInput): FormState {
-  const days: Record<string, DayDto> = {};
-  for (const d of t?.days ?? []) days[d.date] = d;
-  const nights: Record<string, string> = {};
-  for (const n of t?.nights ?? []) nights[n.date] = n.kind;
-  return {
-    purpose: t?.purpose ?? "",
-    destination: t?.destination ?? "",
-    project: t?.project ?? "",
-    notes: t?.notes ?? "",
-    workLocation: t?.workLocation ?? "",
-    threeMonthAssessment: t?.threeMonthAssessment ?? "",
-    startDate: t?.start.slice(0, 10) ?? "",
-    startTime: t?.start.slice(11, 16) ?? "08:00",
-    endDate: t?.end.slice(0, 10) ?? "",
-    endTime: t?.end.slice(11, 16) ?? "18:00",
-    tz: t?.startTz ?? defaultTZ,
-    foreign: (t?.stops?.length ?? 0) > 0,
-    crossesDateLine: t?.crossesDateLine ?? false,
-    stops: t?.stops ?? [],
-    days,
-    nights,
-    journeys: (t?.journeys ?? []).map((j) => ({
-      ...j,
-      km: minorToInput(j.distanceMeters, 3).replace(/[.,]?0+$/, ""),
-    })),
-  };
-}
-
-/** Builds the API input; only days with entries are sent. */
-function toInput(s: FormState, version?: number): TripInput {
-  const range = s.startDate && s.endDate ? datesBetween(s.startDate, s.endDate) : [];
-  const special = specialDays(range, s);
-  const days = range
-    .map((d) => s.days[d])
-    .map((d) => (d && !special.has(d.date) ? withoutSchedule(d) : d))
-    .filter(
-      (d): d is DayDto => !!d && (d.breakfast || d.lunch || d.dinner || d.excluded || !!d.overrideCountry),
-    );
-  const nights: NightDto[] = range
-    .slice(0, -1)
-    .filter((d) => s.nights[d])
-    .map((d) => ({ date: d, kind: s.nights[d] as NightDto["kind"] }));
-  return {
-    purpose: s.purpose,
-    destination: s.destination || undefined,
-    project: s.project || undefined,
-    notes: s.notes || undefined,
-    workLocation: s.workLocation || undefined,
-    threeMonthAssessment: s.threeMonthAssessment || undefined,
-    start: `${s.startDate}T${s.startTime}`,
-    startTz: s.tz,
-    end: `${s.endDate}T${s.endTime}`,
-    endTz: s.tz,
-    stops: s.foreign ? s.stops : [],
-    crossesDateLine: s.crossesDateLine,
-    days,
-    nights,
-    journeys: s.journeys
-      .filter((j) => j.km)
-      .map((j) => ({
-        date: j.date || s.startDate,
-        vehicle: j.vehicle,
-        distanceMeters: parseAmount(j.km, 3) ?? 0,
-        description: j.description || undefined,
-      })),
-    version,
-  };
-}
 
 export function TripForm({
   initial,
@@ -133,8 +32,9 @@ export function TripForm({
   onSubmit: (input: TripInput) => void;
   submitLabel: string;
 }) {
-  const [s, setS] = useState<FormState>(() => toState(initial));
-  const set = <K extends keyof FormState>(k: K, v: FormState[K]) => setS((prev) => ({ ...prev, [k]: v }));
+  const [s, setS] = useState<TripFormState>(() => toFormState(initial));
+  const set = <K extends keyof TripFormState>(k: K, v: TripFormState[K]) =>
+    setS((prev) => ({ ...prev, [k]: v }));
   const range = useMemo(
     () => (s.startDate && s.endDate && s.endDate >= s.startDate ? datesBetween(s.startDate, s.endDate) : []),
     [s.startDate, s.endDate],
@@ -167,7 +67,7 @@ export function TripForm({
       className="grid gap-5"
       onSubmit={(e) => {
         e.preventDefault();
-        onSubmit(toInput(s, version));
+        onSubmit(toTripInput(s, version));
       }}
     >
       <Card>
@@ -280,162 +180,19 @@ export function TripForm({
       </Card>
 
       {s.foreign ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{m.trip_itinerary()}</CardTitle>
-            <CardDescription>{m.trip_itinerary_hint()}</CardDescription>
-          </CardHeader>
-          <CardContent className="grid gap-3">
-            {s.stops.map((st, i) => {
-              const cities = locations.filter((l) => l.country === st.country && l.city);
-              const update = (patch: Partial<StopDto>) =>
-                set(
-                  "stops",
-                  s.stops.map((x, j) => (j === i ? { ...x, ...patch } : x)),
-                );
-              return (
-                <div
-                  key={i}
-                  className="grid gap-2 rounded-lg border p-3 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end"
-                >
-                  <Field label={m.stop_arrival()}>
-                    <Input
-                      type="datetime-local"
-                      value={st.arrival}
-                      min={`${s.startDate}T${s.startTime}`}
-                      max={`${s.endDate}T${s.endTime}`}
-                      onChange={(e) => update({ arrival: e.target.value })}
-                      required
-                    />
-                  </Field>
-                  <Field label={m.country()}>
-                    <Select
-                      value={st.country}
-                      onChange={(e) => update({ country: e.target.value, city: "" })}
-                      required
-                    >
-                      <option value="">{m.choose()}</option>
-                      <option value="DE">{m.germany()}</option>
-                      {countries.map(([iso, label]) => (
-                        <option key={iso} value={iso}>
-                          {label}
-                        </option>
-                      ))}
-                    </Select>
-                  </Field>
-                  <Field label={m.city_optional()}>
-                    <Select
-                      value={st.city ?? ""}
-                      onChange={(e) => update({ city: e.target.value })}
-                      disabled={!cities.length}
-                    >
-                      <option value="">{m.city_other()}</option>
-                      {cities.map((c) => (
-                        <option key={c.city} value={c.city}>
-                          {c.city}
-                        </option>
-                      ))}
-                    </Select>
-                  </Field>
-                  <div className="flex items-center justify-between gap-3 sm:justify-end">
-                    <label className="flex items-center gap-2 text-sm">
-                      <Checkbox
-                        checked={st.business ?? true}
-                        onChange={(e) => update({ business: e.target.checked })}
-                      />
-                      {m.stop_business()}
-                    </label>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label={m.remove()}
-                      onClick={() =>
-                        set(
-                          "stops",
-                          s.stops.filter((_, j) => j !== i),
-                        )
-                      }
-                    >
-                      <Trash2Icon />
-                    </Button>
-                  </div>
-                </div>
-              );
-            })}
-            <Button
-              variant="outline"
-              className="justify-self-start"
-              onClick={() =>
-                set("stops", [
-                  ...s.stops,
-                  {
-                    arrival: s.stops.at(-1)?.arrival ?? `${s.startDate}T${s.startTime}`,
-                    tz: s.tz,
-                    country: "",
-                    city: "",
-                    business: true,
-                  },
-                ])
-              }
-            >
-              <PlusIcon />
-              {m.add_stop()}
-            </Button>
-          </CardContent>
-        </Card>
+        <ItineraryCard
+          stops={s.stops}
+          departure={`${s.startDate}T${s.startTime}`}
+          arrival={`${s.endDate}T${s.endTime}`}
+          tz={s.tz}
+          countries={countries}
+          locations={locations}
+          onChange={(stops) => set("stops", stops)}
+        />
       ) : null}
 
       {nightDates.length > 0 && !tooLong ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{m.lodging_title()}</CardTitle>
-            <CardDescription>{m.lodging_hint()}</CardDescription>
-          </CardHeader>
-          <CardContent className="grid gap-3">
-            {nightDates.length > 1 ? (
-              <div className="flex flex-wrap items-center gap-2 text-sm">
-                <Label htmlFor="all-nights" className="font-normal text-muted-foreground">
-                  {m.set_all_nights()}
-                </Label>
-                <Select
-                  id="all-nights"
-                  className="w-auto"
-                  value=""
-                  onChange={(e) =>
-                    e.target.value &&
-                    set("nights", Object.fromEntries(nightDates.map((d) => [d, e.target.value])))
-                  }
-                >
-                  <option value="">{m.choose()}</option>
-                  {nightKinds().map((k) => (
-                    <option key={k.value} value={k.value}>
-                      {k.label}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-            ) : null}
-            {nightDates.map((d) => (
-              <div key={d} className="grid gap-1.5 sm:grid-cols-[12rem_1fr] sm:items-center">
-                <Label htmlFor={`night-${d}`}>{m.night_of({ date: formatWeekday(d) })}</Label>
-                <Select
-                  id={`night-${d}`}
-                  value={s.nights[d] ?? ""}
-                  onChange={(e) => set("nights", { ...s.nights, [d]: e.target.value })}
-                  aria-invalid={!s.nights[d]}
-                  required
-                >
-                  <option value="">{m.choose()}</option>
-                  {nightKinds().map((k) => (
-                    <option key={k.value} value={k.value}>
-                      {k.label}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
+        <LodgingCard dates={nightDates} nights={s.nights} onChange={(nights) => set("nights", nights)} />
       ) : null}
 
       {scheduleDates.length > 0 && !tooLong ? (
@@ -448,109 +205,13 @@ export function TripForm({
         />
       ) : null}
 
-      {range.length > 0 && !tooLong ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{m.meals_title()}</CardTitle>
-            <CardDescription>{m.meals_hint()}</CardDescription>
-          </CardHeader>
-          <CardContent className="grid gap-1">
-            <div className="hidden grid-cols-[1fr_repeat(3,5.5rem)] gap-2 pb-1 text-xs font-medium text-muted-foreground sm:grid">
-              <span />
-              <span className="text-center">{m.breakfast()}</span>
-              <span className="text-center">{m.lunch()}</span>
-              <span className="text-center">{m.dinner()}</span>
-            </div>
-            {range.map((d) => (
-              <DayRow key={d} day={day(d)} onChange={(p) => setDay(d, p)} />
-            ))}
-          </CardContent>
-        </Card>
-      ) : null}
+      {range.length > 0 && !tooLong ? <ProvidedMealsCard days={range.map(day)} onChange={setDay} /> : null}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{m.mileage_title()}</CardTitle>
-          <CardDescription>{m.mileage_hint()}</CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-3">
-          {s.journeys.map((j, i) => {
-            const update = (patch: Partial<FormState["journeys"][number]>) =>
-              set(
-                "journeys",
-                s.journeys.map((x, k) => (k === i ? { ...x, ...patch } : x)),
-              );
-            return (
-              <div
-                key={i}
-                className="grid gap-2 rounded-lg border p-3 sm:grid-cols-[9rem_10rem_8rem_1fr_auto] sm:items-end"
-              >
-                <Field label={m.date()}>
-                  <Input
-                    type="date"
-                    value={j.date}
-                    min={s.startDate}
-                    max={s.endDate}
-                    onChange={(e) => update({ date: e.target.value })}
-                    required
-                  />
-                </Field>
-                <Field label={m.vehicle()}>
-                  <Select
-                    value={j.vehicle}
-                    onChange={(e) => update({ vehicle: e.target.value as JourneyDto["vehicle"] })}
-                  >
-                    <option value="car">{m.vehicle_car()}</option>
-                    <option value="other_motor_vehicle">{m.vehicle_other()}</option>
-                  </Select>
-                </Field>
-                <Field label={m.km_total()}>
-                  <Input
-                    inputMode="decimal"
-                    value={j.km}
-                    onChange={(e) => update({ km: e.target.value })}
-                    required
-                  />
-                </Field>
-                <Field label={m.description_optional()}>
-                  <Input
-                    value={j.description ?? ""}
-                    onChange={(e) => update({ description: e.target.value })}
-                  />
-                </Field>
-                <div className="flex items-center justify-end">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={m.remove()}
-                    onClick={() =>
-                      set(
-                        "journeys",
-                        s.journeys.filter((_, k) => k !== i),
-                      )
-                    }
-                  >
-                    <Trash2Icon />
-                  </Button>
-                </div>
-              </div>
-            );
-          })}
-          <Button
-            variant="outline"
-            className="justify-self-start"
-            onClick={() =>
-              set("journeys", [
-                ...s.journeys,
-                { date: s.startDate, vehicle: "car", distanceMeters: 0, km: "" },
-              ])
-            }
-          >
-            <PlusIcon />
-            {m.add_journey()}
-          </Button>
-        </CardContent>
-      </Card>
+      <MileageCard
+        journeys={s.journeys}
+        tripRange={{ start: s.startDate, end: s.endDate }}
+        onChange={(journeys) => set("journeys", journeys)}
+      />
 
       <details className="group rounded-xl border bg-card">
         <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-medium sm:px-5">
@@ -610,68 +271,5 @@ export function TripForm({
         </Button>
       </div>
     </form>
-  );
-}
-
-function DayRow({ day, onChange }: { day: DayDto; onChange: (p: Partial<DayDto>) => void }) {
-  const [showContrib, setShowContrib] = useState(
-    !!(day.contribBreakfast || day.contribLunch || day.contribDinner),
-  );
-  const meal = (key: "breakfast" | "lunch" | "dinner", label: string) => (
-    <label className="flex items-center justify-center gap-2 rounded-md border px-2 py-2 text-sm has-[:checked]:border-primary has-[:checked]:bg-accent sm:border-0 sm:py-1.5 sm:has-[:checked]:bg-transparent">
-      <Checkbox
-        checked={!!day[key]}
-        onChange={(e) =>
-          onChange({ [key]: e.target.checked, ...(e.target.checked ? {} : { [`${key}Origin`]: "" }) })
-        }
-      />
-      <span className="sm:sr-only">{label}</span>
-    </label>
-  );
-  const contrib = (key: "contribBreakfast" | "contribLunch" | "contribDinner", label: string) => (
-    <Field label={label}>
-      <Input
-        inputMode="decimal"
-        placeholder="0,00"
-        defaultValue={minorToInput(day[key] || null)}
-        onBlur={(e) => onChange({ [key]: parseAmount(e.target.value) ?? 0 })}
-      />
-    </Field>
-  );
-  const origins = [day.breakfastOrigin, day.lunchOrigin, day.dinnerOrigin];
-  const suggestedFrom = [
-    origins.some((o) => o?.startsWith("hotel:")) && m.meal_from_hotel(),
-    origins.some((o) => o?.startsWith("hospitality:")) && m.meal_from_hospitality(),
-  ].filter(Boolean);
-  return (
-    <div className="grid gap-2 border-b py-2 last:border-0">
-      <div className="grid grid-cols-3 items-center gap-2 sm:grid-cols-[1fr_repeat(3,5.5rem)]">
-        <div className="col-span-3 flex items-center justify-between gap-2 sm:col-span-1">
-          <span className="text-sm font-medium">{formatWeekday(day.date)}</span>
-          <span className="flex items-center gap-2">
-            {suggestedFrom.length ? (
-              <span className="text-xs text-muted-foreground">{suggestedFrom.join(", ")}</span>
-            ) : null}
-            <button
-              type="button"
-              className="text-xs text-primary hover:underline"
-              onClick={() => setShowContrib(!showContrib)}
-            >
-              {m.contribution()}
-            </button>
-          </span>
-        </div>
-        {meal("breakfast", m.breakfast())}
-        {meal("lunch", m.lunch())}
-        {meal("dinner", m.dinner())}
-      </div>
-      {showContrib ? (
-        <div className="grid grid-cols-3 gap-2">
-          {contrib("contribBreakfast", m.breakfast())}
-          {contrib("contribLunch", m.lunch())}
-          {contrib("contribDinner", m.dinner())}
-        </div>
-      ) : null}
-    </div>
   );
 }

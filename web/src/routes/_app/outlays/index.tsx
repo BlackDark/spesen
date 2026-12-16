@@ -1,23 +1,15 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { LockIcon, PlusIcon, ReceiptIcon, Trash2Icon, WalletIcon } from "lucide-react";
+import { LockIcon, PlusIcon, ReceiptIcon, WalletIcon } from "lucide-react";
 import { useState } from "react";
-import { toast } from "sonner";
-import {
-  createExpenseMutation,
-  deleteExpenseMutation,
-  listOutlaysOptions,
-  updateExpenseMutation,
-} from "@/api/gen/@tanstack/react-query.gen";
+import { listOutlaysOptions } from "@/api/gen/@tanstack/react-query.gen";
 import type { OutlayListItem } from "@/api/gen/types.gen";
 import { costTypeLabel, IssueCounts, Money, PageHeader } from "@/components/common";
-import { ExpenseForm } from "@/components/expense-form";
+import { ExpenseDialog } from "@/components/expense-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { EmptyState, Skeleton } from "@/components/ui/misc";
-import { invalidate } from "@/lib/api";
 import { formatDate, formatMinor } from "@/lib/format";
 import { m } from "@/paraglide/messages";
 
@@ -37,23 +29,6 @@ function Outlays() {
     setEditing(null);
     if (search.new) navigate({ to: "/outlays", search: {}, replace: true });
   };
-  const refresh = () => {
-    invalidate("listOutlays", "listReceipts", "getDashboard");
-  };
-  const done = () => {
-    refresh();
-    close();
-    toast.success(m.expense_saved());
-  };
-  const create = useMutation({ ...createExpenseMutation(), onSuccess: done });
-  const update = useMutation({ ...updateExpenseMutation(), onSuccess: done });
-  const del = useMutation({
-    ...deleteExpenseMutation(),
-    onSuccess: () => {
-      refresh();
-      close();
-    },
-  });
   const newButton = (
     <Button onClick={() => setEditing("new")}>
       <PlusIcon />
@@ -116,37 +91,12 @@ function Outlays() {
           ))}
         </Card>
       )}
-      <Dialog open={editing !== null} onOpenChange={(o) => !o && close()}>
-        {editing !== null ? (
-          <DialogContent
-            title={editing === "new" ? m.new_outlay() : m.edit_outlay()}
-            description={m.outlay_dialog_hint()}
-            wide
-          >
-            <ExpenseForm
-              expense={editing === "new" ? undefined : editing}
-              pending={create.isPending || update.isPending}
-              onSubmit={(body) =>
-                editing === "new"
-                  ? create.mutate({ body })
-                  : update.mutate({ path: { id: editing.id }, body })
-              }
-            />
-            {editing !== "new" && !editing.claimId ? (
-              <Button
-                variant="ghost"
-                className="mt-2 w-full text-destructive"
-                onClick={() =>
-                  confirm(m.confirm_delete_expense()) && del.mutate({ path: { id: editing.id } })
-                }
-              >
-                <Trash2Icon />
-                {m.delete_expense()}
-              </Button>
-            ) : null}
-          </DialogContent>
-        ) : null}
-      </Dialog>
+      <ExpenseDialog
+        editing={editing}
+        onClose={close}
+        titles={{ create: m.new_outlay(), edit: m.edit_outlay() }}
+        description={m.outlay_dialog_hint()}
+      />
     </>
   );
 }

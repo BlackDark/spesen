@@ -1,4 +1,5 @@
-import { AlertTriangleIcon, InfoIcon, OctagonXIcon } from "lucide-react";
+import { createLink } from "@tanstack/react-router";
+import { AlertTriangleIcon, ArrowLeftIcon, InfoIcon, OctagonXIcon } from "lucide-react";
 import type * as React from "react";
 import type { Issue } from "@/api/gen/types.gen";
 import { Badge } from "@/components/ui/badge";
@@ -31,6 +32,17 @@ export function PageHeader({
     </div>
   );
 }
+
+/** Link to the parent page, for the `back` slot of PageHeader. */
+export const BackLink = createLink(({ children, ...props }: React.ComponentProps<"a">) => (
+  <a
+    {...props}
+    className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+  >
+    <ArrowLeftIcon className="size-4" />
+    {children}
+  </a>
+));
 
 export function Money({
   cents,
