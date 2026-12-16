@@ -144,9 +144,11 @@ export const zDayDto = z.object({
         'none'
     ]).optional(),
     dinner: z.boolean().optional(),
+    dinnerOrigin: z.string().optional(),
     excludeReason: z.string().optional(),
     excluded: z.boolean().optional(),
     lunch: z.boolean().optional(),
+    lunchOrigin: z.string().optional(),
     overrideCity: z.string().optional(),
     overrideCountry: z.string().optional(),
     overrideReason: z.string().optional()
@@ -210,6 +212,12 @@ export const zHospitality = z.object({
     confirmed: z.boolean().optional(),
     externalCount: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }).optional(),
     occasion: z.string(),
+    ownMeal: z.enum([
+        'none',
+        'breakfast',
+        'lunch',
+        'dinner'
+    ]).optional(),
     participants: z.array(z.string()),
     place: z.string(),
     tipMinor: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }).optional()

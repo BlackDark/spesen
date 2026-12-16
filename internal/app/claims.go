@@ -647,7 +647,7 @@ func (a *App) buildSnapshot(ctx context.Context, q querier, p *Preview, ud *user
 			return nil, err
 		}
 		for _, d := range t.Days {
-			et.Days = append(et.Days, export.DayInput{Date: d.Date, Input: ct.Days[calc.MustDate(d.Date)], Origin: d.BreakfastOrigin})
+			et.Days = append(et.Days, export.DayInput{Date: d.Date, Input: ct.Days[calc.MustDate(d.Date)], BreakfastOrigin: d.BreakfastOrigin, LunchOrigin: d.LunchOrigin, DinnerOrigin: d.DinnerOrigin})
 		}
 		results := map[int64]calc.ExpenseResult{}
 		for _, r := range pt.Result.Expenses {

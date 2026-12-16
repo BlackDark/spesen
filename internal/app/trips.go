@@ -30,7 +30,9 @@ type DayDTO struct {
 	ContribBreakfast int64        `json:"contribBreakfast" minimum:"0" required:"false"`
 	ContribLunch     int64        `json:"contribLunch" minimum:"0" required:"false"`
 	ContribDinner    int64        `json:"contribDinner" minimum:"0" required:"false"`
-	BreakfastOrigin  string       `json:"breakfastOrigin,omitempty" doc:"set when the flag was suggested from a hotel invoice"`
+	BreakfastOrigin  string       `json:"breakfastOrigin,omitempty" doc:"expense that suggested the meal, e.g. hotel:3 or hospitality:4"`
+	LunchOrigin      string       `json:"lunchOrigin,omitempty"`
+	DinnerOrigin     string       `json:"dinnerOrigin,omitempty"`
 	OverrideCountry  string       `json:"overrideCountry,omitempty"`
 	OverrideCity     string       `json:"overrideCity,omitempty"`
 	OverrideReason   string       `json:"overrideReason,omitempty"`
@@ -331,8 +333,8 @@ func writeTripChildren(ctx context.Context, tx *sql.Tx, id int64, in TripInput) 
 		if d.OverrideCountry != "" {
 			oc, ocity = strings.ToUpper(d.OverrideCountry), d.OverrideCity
 		}
-		if _, err := tx.ExecContext(ctx, `INSERT INTO trip_days(trip_id, date, breakfast, lunch, dinner, contrib_breakfast, contrib_lunch, contrib_dinner, breakfast_origin, override_country, override_city, override_reason, day_type, excluded, exclude_reason) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			id, d.Date, boolInt(d.Breakfast), boolInt(d.Lunch), boolInt(d.Dinner), d.ContribBreakfast, d.ContribLunch, d.ContribDinner, d.BreakfastOrigin, oc, ocity, d.OverrideReason, d.DayType, boolInt(d.Excluded), d.ExcludeReason); err != nil {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO trip_days(trip_id, date, breakfast, lunch, dinner, contrib_breakfast, contrib_lunch, contrib_dinner, breakfast_origin, lunch_origin, dinner_origin, override_country, override_city, override_reason, day_type, excluded, exclude_reason) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			id, d.Date, boolInt(d.Breakfast), boolInt(d.Lunch), boolInt(d.Dinner), d.ContribBreakfast, d.ContribLunch, d.ContribDinner, d.BreakfastOrigin, d.LunchOrigin, d.DinnerOrigin, oc, ocity, d.OverrideReason, d.DayType, boolInt(d.Excluded), d.ExcludeReason); err != nil {
 			return err
 		}
 	}
@@ -420,13 +422,13 @@ func loadTripChildren(ctx context.Context, q querier, t *Trip) error {
 		t.Stops = append(t.Stops, s)
 	}
 	rows.Close()
-	rows, err = q.QueryContext(ctx, `SELECT date, breakfast, lunch, dinner, contrib_breakfast, contrib_lunch, contrib_dinner, breakfast_origin, coalesce(override_country, ''), coalesce(override_city, ''), override_reason, day_type, excluded, exclude_reason FROM trip_days WHERE trip_id = ? ORDER BY date`, t.ID)
+	rows, err = q.QueryContext(ctx, `SELECT date, breakfast, lunch, dinner, contrib_breakfast, contrib_lunch, contrib_dinner, breakfast_origin, lunch_origin, dinner_origin, coalesce(override_country, ''), coalesce(override_city, ''), override_reason, day_type, excluded, exclude_reason FROM trip_days WHERE trip_id = ? ORDER BY date`, t.ID)
 	if err != nil {
 		return err
 	}
 	for rows.Next() {
 		var d DayDTO
-		if err := rows.Scan(&d.Date, &d.Breakfast, &d.Lunch, &d.Dinner, &d.ContribBreakfast, &d.ContribLunch, &d.ContribDinner, &d.BreakfastOrigin, &d.OverrideCountry, &d.OverrideCity, &d.OverrideReason, &d.DayType, &d.Excluded, &d.ExcludeReason); err != nil {
+		if err := rows.Scan(&d.Date, &d.Breakfast, &d.Lunch, &d.Dinner, &d.ContribBreakfast, &d.ContribLunch, &d.ContribDinner, &d.BreakfastOrigin, &d.LunchOrigin, &d.DinnerOrigin, &d.OverrideCountry, &d.OverrideCity, &d.OverrideReason, &d.DayType, &d.Excluded, &d.ExcludeReason); err != nil {
 			rows.Close()
 			return err
 		}

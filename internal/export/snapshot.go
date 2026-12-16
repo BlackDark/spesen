@@ -84,9 +84,11 @@ type Trip struct {
 
 // DayInput is a frozen per-day input.
 type DayInput struct {
-	Date   string        `json:"date"`
-	Input  calc.DayInput `json:"input"`
-	Origin string        `json:"breakfastOrigin,omitempty"`
+	Date            string        `json:"date"`
+	Input           calc.DayInput `json:"input"`
+	BreakfastOrigin string        `json:"breakfastOrigin,omitempty"`
+	LunchOrigin     string        `json:"lunchOrigin,omitempty"`
+	DinnerOrigin    string        `json:"dinnerOrigin,omitempty"`
 }
 
 // Expense is a frozen expense with its result and evidence.

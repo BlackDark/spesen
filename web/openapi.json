@@ -597,7 +597,7 @@
             "type": "boolean"
           },
           "breakfastOrigin": {
-            "description": "set when the flag was suggested from a hotel invoice",
+            "description": "expense that suggested the meal, e.g. hotel:3 or hospitality:4",
             "type": "string"
           },
           "contribBreakfast": {
@@ -631,6 +631,9 @@
           "dinner": {
             "type": "boolean"
           },
+          "dinnerOrigin": {
+            "type": "string"
+          },
           "excludeReason": {
             "type": "string"
           },
@@ -639,6 +642,9 @@
           },
           "lunch": {
             "type": "boolean"
+          },
+          "lunchOrigin": {
+            "type": "string"
           },
           "overrideCity": {
             "type": "string"
@@ -1176,6 +1182,16 @@
             "type": "integer"
           },
           "occasion": {
+            "type": "string"
+          },
+          "ownMeal": {
+            "description": "the user's own meal; absent when not recorded",
+            "enum": [
+              "none",
+              "breakfast",
+              "lunch",
+              "dinner"
+            ],
             "type": "string"
           },
           "participants": {
