@@ -87,9 +87,7 @@ function toInput(s: FormState, version?: number): TripInput {
     .map((d) => s.days[d])
     .map((d) => (d && !special.has(d.date) ? withoutSchedule(d) : d))
     .filter(
-      (d): d is DayDto =>
-        !!d &&
-        (d.breakfast || d.lunch || d.dinner || d.excluded || !!d.overrideCountry || !!d.breakfastOrigin),
+      (d): d is DayDto => !!d && (d.breakfast || d.lunch || d.dinner || d.excluded || !!d.overrideCountry),
     );
   const nights: NightDto[] = range
     .slice(0, -1)
@@ -624,10 +622,7 @@ function DayRow({ day, onChange }: { day: DayDto; onChange: (p: Partial<DayDto>)
       <Checkbox
         checked={!!day[key]}
         onChange={(e) =>
-          onChange({
-            [key]: e.target.checked,
-            ...(key === "breakfast" && !e.target.checked ? { breakfastOrigin: "" } : {}),
-          })
+          onChange({ [key]: e.target.checked, ...(e.target.checked ? {} : { [`${key}Origin`]: "" }) })
         }
       />
       <span className="sm:sr-only">{label}</span>
@@ -643,14 +638,19 @@ function DayRow({ day, onChange }: { day: DayDto; onChange: (p: Partial<DayDto>)
       />
     </Field>
   );
+  const origins = [day.breakfastOrigin, day.lunchOrigin, day.dinnerOrigin];
+  const suggestedFrom = [
+    origins.some((o) => o?.startsWith("hotel:")) && m.meal_from_hotel(),
+    origins.some((o) => o?.startsWith("hospitality:")) && m.meal_from_hospitality(),
+  ].filter(Boolean);
   return (
     <div className="grid gap-2 border-b py-2 last:border-0">
       <div className="grid grid-cols-3 items-center gap-2 sm:grid-cols-[1fr_repeat(3,5.5rem)]">
         <div className="col-span-3 flex items-center justify-between gap-2 sm:col-span-1">
           <span className="text-sm font-medium">{formatWeekday(day.date)}</span>
           <span className="flex items-center gap-2">
-            {day.breakfastOrigin ? (
-              <span className="text-xs text-muted-foreground">{m.breakfast_from_hotel()}</span>
+            {suggestedFrom.length ? (
+              <span className="text-xs text-muted-foreground">{suggestedFrom.join(", ")}</span>
             ) : null}
             <button
               type="button"

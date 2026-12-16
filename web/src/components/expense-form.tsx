@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronDownIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
 import { getEmployerOptions } from "@/api/gen/@tanstack/react-query.gen";
-import type { Expense, ExpenseInput, Suggestion, VatPortion } from "@/api/gen/types.gen";
+import type { Expense, ExpenseInput, Hospitality, Suggestion, VatPortion } from "@/api/gen/types.gen";
 import { costTypeLabel } from "@/components/common";
 import { ReceiptPicker } from "@/components/receipt-picker";
 import { FilledFromReceipt, hasValues } from "@/components/receipt-reading";
@@ -85,6 +85,7 @@ export function ExpenseForm({
   const [place, setPlace] = useState(h?.place ?? "");
   const [participants, setParticipants] = useState((h?.participants ?? []).join("\n"));
   const [external, setExternal] = useState(String(h?.externalCount ?? 1));
+  const [ownMeal, setOwnMeal] = useState<NonNullable<Hospitality["ownMeal"]> | "">(h?.ownMeal ?? "");
   const [confirmed, setConfirmed] = useState(h?.confirmed ?? false);
   const [chosenRecipient, setRecipient] = useState<Recipient | "unchecked">(expense?.recipient);
   const [error, setError] = useState<string | null>(null);
@@ -160,6 +161,7 @@ export function ExpenseForm({
                 .filter(Boolean),
               externalCount: Number(external) || 0,
               confirmed,
+              ownMeal: ownMeal || undefined,
             }
           : undefined,
       recipient: recipient === "unchecked" ? undefined : recipient,
@@ -354,7 +356,7 @@ export function ExpenseForm({
               rows={3}
             />
           </Field>
-          <Field label={m.hosp_external()}>
+          <Field label={m.hosp_external()} className="content-start">
             <Input
               type="number"
               min={1}
@@ -363,7 +365,23 @@ export function ExpenseForm({
               required
             />
           </Field>
-          <label className="flex items-center gap-2 self-end pb-2 text-sm">
+          <Field label={m.hosp_own_meal()} htmlFor="ownMeal" hint={m.hosp_own_meal_hint()}>
+            <Select
+              id="ownMeal"
+              value={ownMeal}
+              onChange={(e) => setOwnMeal(e.target.value as typeof ownMeal)}
+              required
+            >
+              <option value="" disabled>
+                {m.choose()}
+              </option>
+              <option value="breakfast">{m.breakfast()}</option>
+              <option value="lunch">{m.lunch()}</option>
+              <option value="dinner">{m.dinner()}</option>
+              <option value="none">{m.hosp_own_meal_none()}</option>
+            </Select>
+          </Field>
+          <label className="flex items-center gap-2 self-end pb-2 text-sm sm:col-span-2">
             <Checkbox checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} required />
             {m.hosp_confirm()}
           </label>

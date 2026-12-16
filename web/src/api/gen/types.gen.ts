@@ -159,7 +159,7 @@ export type Day = {
 export type DayDto = {
     breakfast?: boolean;
     /**
-     * set when the flag was suggested from a hotel invoice
+     * expense that suggested the meal, e.g. hotel:3 or hospitality:4
      */
     breakfastOrigin?: string;
     contribBreakfast?: number;
@@ -171,9 +171,11 @@ export type DayDto = {
      */
     dayType?: 'full' | 'partial' | 'none';
     dinner?: boolean;
+    dinnerOrigin?: string;
     excludeReason?: string;
     excluded?: boolean;
     lunch?: boolean;
+    lunchOrigin?: string;
     overrideCity?: string;
     overrideCountry?: string;
     overrideReason?: string;
@@ -346,6 +348,10 @@ export type Hospitality = {
     confirmed?: boolean;
     externalCount?: number;
     occasion: string;
+    /**
+     * the user's own meal; absent when not recorded
+     */
+    ownMeal?: 'none' | 'breakfast' | 'lunch' | 'dinner';
     participants: Array<string>;
     place: string;
     tipMinor?: number;

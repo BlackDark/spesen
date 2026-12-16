@@ -158,6 +158,21 @@ type VATPortion struct {
 	StatedVAT  *int64 `json:"statedVat,omitempty"`
 }
 
+// Meal names one of the meals that reduce the meal allowance.
+type Meal string
+
+const (
+	MealNone      Meal = "none" // the user did not eat
+	MealBreakfast Meal = "breakfast"
+	MealLunch     Meal = "lunch"
+	MealDinner    Meal = "dinner"
+)
+
+// Provided reports whether the meal reduces an allowance.
+func (m Meal) Provided() bool {
+	return m == MealBreakfast || m == MealLunch || m == MealDinner
+}
+
 // Hospitality documents business entertainment (P12).
 type Hospitality struct {
 	Occasion      string   `json:"occasion"`
@@ -166,6 +181,7 @@ type Hospitality struct {
 	ExternalCount int      `json:"externalCount" required:"false"`
 	Confirmed     bool     `json:"confirmed" required:"false"`
 	TipMinor      int64    `json:"tipMinor" required:"false"`
+	OwnMeal       Meal     `json:"ownMeal,omitempty" enum:"none,breakfast,lunch,dinner" doc:"the user's own meal; absent when not recorded"`
 }
 
 // Recipient is whom the invoice of an expense names. Empty means unchecked.

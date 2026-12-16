@@ -149,7 +149,7 @@ func (a *App) CreateExpense(ctx context.Context, u *User, in ExpenseInput) (*Exp
 		if err := a.linkReceipts(ctx, tx, u.ID, id, in.ReceiptIDs); err != nil {
 			return err
 		}
-		if err := a.suggestBreakfast(ctx, tx, u.ID, id, in); err != nil {
+		if err := a.suggestMeals(ctx, tx, u.ID, id, nil, &in); err != nil {
 			return err
 		}
 		return a.audit(ctx, tx, u.ID, u.ID, "expense", id, "create", "", in)
@@ -193,7 +193,7 @@ func (a *App) UpdateExpense(ctx context.Context, u *User, id int64, in ExpenseIn
 		if err := a.linkReceipts(ctx, tx, u.ID, id, in.ReceiptIDs); err != nil {
 			return err
 		}
-		if err := a.suggestBreakfast(ctx, tx, u.ID, id, in); err != nil {
+		if err := a.suggestMeals(ctx, tx, u.ID, id, &cur.ExpenseInput, &in); err != nil {
 			return err
 		}
 		return a.audit(ctx, tx, u.ID, u.ID, "expense", id, "update", "", in)
@@ -220,45 +220,14 @@ func (a *App) DeleteExpense(ctx context.Context, u *User, id int64) error {
 		if _, err := tx.ExecContext(ctx, `DELETE FROM receipt_links WHERE expense_id = ?`, id); err != nil {
 			return err
 		}
+		if err := a.suggestMeals(ctx, tx, u.ID, id, &cur.ExpenseInput, nil); err != nil {
+			return err
+		}
 		if _, err := tx.ExecContext(ctx, `DELETE FROM expenses WHERE id = ? AND user_id = ?`, id, u.ID); err != nil {
 			return err
 		}
 		return a.audit(ctx, tx, u.ID, u.ID, "expense", id, "delete", "", cur.ExpenseInput)
 	})
-}
-
-// suggestBreakfast proposes a provided breakfast on the day after each hotel
-// night whose invoice includes breakfast (P08, C13). The flag stays visible
-// and editable; its origin is kept.
-func (a *App) suggestBreakfast(ctx context.Context, tx *sql.Tx, userID, expenseID int64, in ExpenseInput) error {
-	if in.TripID == nil || in.CostType != calc.CostLodging || !in.IncludesBreakfast {
-		return nil
-	}
-	var startAt, startTZ, endAt, endTZ string
-	if err := tx.QueryRowContext(ctx, `SELECT start_at, start_tz, end_at, end_tz FROM trips WHERE id = ?`, *in.TripID).Scan(&startAt, &startTZ, &endAt, &endTZ); err != nil {
-		return err
-	}
-	_, last := localString(endAt, endTZ)
-	origin := "hotel:" + itoa64(expenseID)
-	var suggested []string
-	for _, n := range in.Nights {
-		d := calc.MustDate(n).AddDays(1).String()
-		if d > last {
-			continue
-		}
-		res, err := tx.ExecContext(ctx, `INSERT INTO trip_days(trip_id, date, breakfast, breakfast_origin) VALUES (?, ?, 1, ?)
-			ON CONFLICT(trip_id, date) DO UPDATE SET breakfast = 1, breakfast_origin = excluded.breakfast_origin WHERE trip_days.breakfast = 0 AND trip_days.breakfast_origin = ''`, *in.TripID, d, origin)
-		if err != nil {
-			return err
-		}
-		if n, _ := res.RowsAffected(); n > 0 {
-			suggested = append(suggested, d)
-		}
-	}
-	if len(suggested) == 0 {
-		return nil
-	}
-	return a.audit(ctx, tx, userID, userID, "trip", *in.TripID, "suggest_breakfast", "", map[string]any{"expense": expenseID, "dates": suggested})
 }
 
 func (a *App) linkReceipts(ctx context.Context, tx *sql.Tx, userID, expenseID int64, ids []int64) error {
