@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.6.0](https://github.com/BlackDark/spesen/compare/v0.5.0...v0.6.0) (2026-12-16)
+
+
+### Features
+
+* **calc:** check the recipient of invoices above EUR 250 ([#151](https://github.com/BlackDark/spesen/issues/151)) ([05ce99f](https://github.com/BlackDark/spesen/commit/05ce99fb9ecfa972f0d0f77c8bc9f3757e47eac8))
+* **receipts:** import receipts from a WebDAV folder ([#150](https://github.com/BlackDark/spesen/issues/150)) ([6780241](https://github.com/BlackDark/spesen/commit/6780241c05441d7c912e2e8357d9f0f8d71cf35a)), closes [#147](https://github.com/BlackDark/spesen/issues/147)
+* **receipts:** read receipts with an LLM ([#146](https://github.com/BlackDark/spesen/issues/146)) ([bf2a6a3](https://github.com/BlackDark/spesen/commit/bf2a6a3f98ec55e0e7db461556e45b7ba211ca39))
+* **trips:** suggest a provided meal from business hospitality ([#152](https://github.com/BlackDark/spesen/issues/152)) ([a73001e](https://github.com/BlackDark/spesen/commit/a73001e679b07510ffadbf8d667715fa13484b05)), closes [#42](https://github.com/BlackDark/spesen/issues/42)
+
+
+### Documentation
+
+* record the rate audit and the basis of the mileage rates ([#153](https://github.com/BlackDark/spesen/issues/153)) ([bc8b0ae](https://github.com/BlackDark/spesen/commit/bc8b0ae87afd7d37fe0c66943b0c41c1eb992963))
+
 ## [0.5.0](https://github.com/BlackDark/spesen/compare/v0.4.0...v0.5.0) (2026-12-15)
 
 
