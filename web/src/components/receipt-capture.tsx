@@ -79,15 +79,15 @@ export function ReceiptCapture({
         onChange={(e) => onFiles(e.target.files)}
       />
       {iconOnly ? (
-        <button
-          type="button"
+        <Button
+          size="icon"
           onClick={() => input.current?.click()}
           disabled={upload.isPending}
           aria-label={m.capture_receipt()}
-          className="-mt-5 grid size-14 place-items-center rounded-full bg-primary text-primary-foreground shadow-lg ring-4 ring-background [&_svg]:size-6"
+          className="-mt-5 size-14 rounded-full shadow-lg ring-4 ring-background [&_svg:not([class*='size-'])]:size-6"
         >
           {icon}
-        </button>
+        </Button>
       ) : (
         <Button
           variant={variant}

@@ -3,6 +3,7 @@ import { KeyRoundIcon, LinkIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { changePasswordMutation, listAuditOptions } from "@/api/gen/@tanstack/react-query.gen";
+import { CollapsibleSection } from "@/components/collapsible-section";
 import { FormField } from "@/components/form-field";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -81,21 +82,18 @@ export function SecurityCard() {
 export function AuditCard() {
   const { data } = useQuery(listAuditOptions({ query: { limit: 50 } }));
   return (
-    <details className="group rounded-xl border bg-card">
-      <summary className="cursor-pointer px-5 py-4 text-sm font-medium">{m.audit_trail()}</summary>
-      <div className="max-h-96 overflow-auto border-t px-5 py-3">
-        <ul className="grid gap-1.5 text-xs">
-          {(data ?? []).map((e) => (
-            <li key={e.id} className="grid grid-cols-[9rem_1fr] gap-2">
-              <span className="text-muted-foreground tabular">{e.at.replace("T", " ").slice(0, 16)}</span>
-              <span>
-                {e.entity} #{e.entityId} · {e.action}
-                {e.reason ? ` · ${e.reason}` : ""}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </details>
+    <CollapsibleSection variant="card" title={m.audit_trail()} className="max-h-96 overflow-auto">
+      <ul className="grid gap-1.5 text-xs">
+        {(data ?? []).map((e) => (
+          <li key={e.id} className="grid grid-cols-[9rem_1fr] gap-2">
+            <span className="text-muted-foreground tabular">{e.at.replace("T", " ").slice(0, 16)}</span>
+            <span>
+              {e.entity} #{e.entityId} · {e.action}
+              {e.reason ? ` · ${e.reason}` : ""}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </CollapsibleSection>
   );
 }

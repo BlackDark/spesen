@@ -19,6 +19,7 @@ import {
   voidReceiptMutation,
 } from "@/api/gen/@tanstack/react-query.gen";
 import type { Receipt } from "@/api/gen/types.gen";
+import { CollapsibleSection } from "@/components/collapsible-section";
 import { PageHeader } from "@/components/common";
 import { EmptyState } from "@/components/empty-state";
 import { Hint } from "@/components/hint";
@@ -335,9 +336,8 @@ function ReceiptDialog({ receipt, onClose }: { receipt?: Receipt; onClose: () =>
             <p className="text-sm text-muted-foreground">{m.receipt_assign_hint()}</p>
           ) : null}
           {r.status === "confirmed" ? (
-            <details className="text-sm">
-              <summary className="cursor-pointer text-muted-foreground">{m.void_receipt()}</summary>
-              <div className="mt-2 grid gap-2">
+            <CollapsibleSection title={m.void_receipt()}>
+              <div className="grid gap-2">
                 <Input placeholder={m.reason()} value={reason} onChange={(e) => setReason(e.target.value)} />
                 <Button
                   variant="outline"
@@ -348,7 +348,7 @@ function ReceiptDialog({ receipt, onClose }: { receipt?: Receipt; onClose: () =>
                   {m.void_receipt()}
                 </Button>
               </div>
-            </details>
+            </CollapsibleSection>
           ) : null}
           {r.status === "void" ? <Message>{m.voided_reason({ reason: r.voidReason ?? "" })}</Message> : null}
           <p className="break-all font-mono text-[10px] text-muted-foreground">SHA-256 {r.sha256}</p>

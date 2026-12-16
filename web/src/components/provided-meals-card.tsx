@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { DayDto } from "@/api/gen/types.gen";
 import { FormField } from "@/components/form-field";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -74,13 +75,14 @@ function DayRow({ day, onChange }: { day: DayDto; onChange: (p: Partial<DayDto>)
             {suggestedFrom.length ? (
               <span className="text-xs text-muted-foreground">{suggestedFrom.join(", ")}</span>
             ) : null}
-            <button
-              type="button"
-              className="text-xs text-primary hover:underline"
+            <Button
+              variant="link"
+              className="h-auto border-0 p-0 text-xs font-normal"
+              aria-expanded={showContrib}
               onClick={() => setShowContrib(!showContrib)}
             >
               {m.contribution()}
-            </button>
+            </Button>
           </span>
         </div>
         {meal("breakfast", m.breakfast())}

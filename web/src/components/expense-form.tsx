@@ -192,7 +192,7 @@ export function ExpenseForm({
             />
             <NativeSelect
               aria-label={m.currency()}
-              className="w-24"
+              className="w-24 shrink-0"
               value={currency}
               onChange={(e) => setCurrency(e.target.value)}
             >
