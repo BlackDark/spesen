@@ -4,12 +4,12 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { confirmReceiptMutation } from "@/api/gen/@tanstack/react-query.gen";
 import type { Receipt } from "@/api/gen/types.gen";
+import { Message } from "@/components/message";
 import { ReceiptCapture, ReceiptFilePicker } from "@/components/receipt-capture";
 import { ReadingPending } from "@/components/receipt-reading";
 import { SelfIssuedDialog } from "@/components/self-issued";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/input";
-import { Alert } from "@/components/ui/misc";
+import { Label } from "@/components/ui/label";
 import { invalidate } from "@/lib/api";
 import { formatDate } from "@/lib/format";
 import { useReceipts } from "@/lib/receipts";
@@ -109,7 +109,7 @@ function PendingReceipt({ receipt, onConfirmed }: { receipt: Receipt; onConfirme
               : m.open_original()}
           </a>
         ) : null}
-        {receipt.duplicate ? <Alert variant="warning">{m.duplicate_text()}</Alert> : null}
+        {receipt.duplicate ? <Message variant="warning">{m.duplicate_text()}</Message> : null}
         <Button
           variant="outline"
           aria-label={m.confirm_receipt_for({ name })}

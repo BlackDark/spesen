@@ -34,9 +34,10 @@ async function addHotel(page: Page, n: number, { night, payer, amount, breakfast
   await dialog.getByLabel("Bezahlt von", { exact: true }).selectOption(payer);
   await dialog.getByLabel("Lieferant / Händler", { exact: true }).fill(`Hotel ${night}`);
   for (const label of ["Mo., 04.05.", "Di., 05.05.", "Mi., 06.05."])
-    await dialog.getByLabel(label, { exact: true }).setChecked(label === night);
+    await dialog.getByRole("checkbox", { name: label, exact: true }).setChecked(label === night);
   if (Number(amount) > 250) await dialog.getByLabel("Rechnungsempfänger").selectOption("employer");
-  if (breakfast) await dialog.getByLabel("Frühstück im Preis enthalten", { exact: true }).check();
+  if (breakfast)
+    await dialog.getByRole("checkbox", { name: "Frühstück im Preis enthalten", exact: true }).check();
   await dialog.getByRole("button", { name: "Speichern" }).click();
   await expect(page.getByRole("button", { name: `Hotel ${night}` })).toBeVisible();
 }
@@ -52,7 +53,7 @@ test("F02 foreign trip with three lodging payment methods", async ({ page }) => 
   await page.locator("#startTime").fill("08:00");
   await page.getByLabel("Rückkehr", { exact: true }).fill("2026-05-07");
   await page.locator("#endTime").fill("18:00");
-  await page.getByLabel("Auslandsreise (Ortswechsel erfassen)").check();
+  await page.getByRole("checkbox", { name: "Auslandsreise (Ortswechsel erfassen)" }).check();
   await page.getByRole("button", { name: "Ortswechsel hinzufügen" }).click();
   await page.getByLabel(/^Land/).selectOption("CH");
   await page.getByLabel(/^Ort \(optional\)/).selectOption("Genf");

@@ -3,8 +3,8 @@ import { Loader2Icon, SparklesIcon } from "lucide-react";
 import { readReceiptMutation } from "@/api/gen/@tanstack/react-query.gen";
 import type { Receipt, Suggestion } from "@/api/gen/types.gen";
 import { costTypeLabel } from "@/components/common";
+import { Message } from "@/components/message";
 import { Button } from "@/components/ui/button";
-import { Alert } from "@/components/ui/misc";
 import { invalidate } from "@/lib/api";
 import { exponentOf, formatDate, formatMinor } from "@/lib/format";
 import { useSession } from "@/lib/session";
@@ -43,9 +43,9 @@ function Uncertain({ suggestion }: { suggestion: Suggestion }) {
 /** Tells the user that the expense form was filled from a receipt. */
 export function FilledFromReceipt({ suggestion }: { suggestion: Suggestion }) {
   return (
-    <Alert title={m.reading_filled()}>
+    <Message title={m.reading_filled()}>
       <Uncertain suggestion={suggestion} />
-    </Alert>
+    </Message>
   );
 }
 
@@ -78,7 +78,7 @@ export function ReceiptReading({ receipt }: { receipt: Receipt }) {
   if (!session?.receiptReader || receipt.kind !== "file" || receipt.status === "void") return null;
   return (
     <div className="grid gap-2">
-      {reading === "failed" ? <Alert variant="warning">{m.reading_failed()}</Alert> : null}
+      {reading === "failed" ? <Message variant="warning">{m.reading_failed()}</Message> : null}
       <Button
         variant="outline"
         onClick={() => read.mutate({ path: { id: receipt.id } })}

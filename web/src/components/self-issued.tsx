@@ -3,9 +3,12 @@ import { FilePenIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { createSelfIssuedMutation } from "@/api/gen/@tanstack/react-query.gen";
+import { FormField } from "@/components/form-field";
+import { ResponsiveDialogContent } from "@/components/responsive-dialog";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { Field, Input, Textarea } from "@/components/ui/input";
+import { Dialog } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { invalidate } from "@/lib/api";
 import { parseAmount, todayISO } from "@/lib/format";
 import { useUser } from "@/lib/session";
@@ -33,7 +36,7 @@ export function SelfIssuedDialog({ onCreated }: { onCreated?: (id: number) => vo
         <FilePenIcon />
         {m.self_issued()}
       </Button>
-      <DialogContent title={m.self_issued()} description={m.self_issued_hint()}>
+      <ResponsiveDialogContent title={m.self_issued()} description={m.self_issued_hint()}>
         <form
           className="grid gap-3"
           onSubmit={(e) => {
@@ -52,27 +55,27 @@ export function SelfIssuedDialog({ onCreated }: { onCreated?: (id: number) => vo
           }}
         >
           <div className="grid grid-cols-2 gap-3">
-            <Field label={m.date()}>
+            <FormField label={m.date()}>
               <Input type="date" value={f.date} onChange={set("date")} required />
-            </Field>
-            <Field label={m.amount_gross()}>
+            </FormField>
+            <FormField label={m.amount_gross()}>
               <Input inputMode="decimal" value={f.amount} onChange={set("amount")} required />
-            </Field>
+            </FormField>
           </div>
-          <Field label={m.self_issued_payee()}>
+          <FormField label={m.self_issued_payee()}>
             <Input value={f.payee} onChange={set("payee")} required />
-          </Field>
-          <Field label={m.self_issued_purpose()}>
+          </FormField>
+          <FormField label={m.self_issued_purpose()}>
             <Input value={f.purpose} onChange={set("purpose")} required />
-          </Field>
-          <Field label={m.self_issued_reason()}>
+          </FormField>
+          <FormField label={m.self_issued_reason()}>
             <Textarea value={f.reason} onChange={set("reason")} required rows={2} />
-          </Field>
+          </FormField>
           <Button type="submit" disabled={create.isPending}>
             {m.self_issued_create()}
           </Button>
         </form>
-      </DialogContent>
+      </ResponsiveDialogContent>
     </Dialog>
   );
 }

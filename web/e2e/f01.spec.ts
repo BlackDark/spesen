@@ -59,7 +59,7 @@ test("F01 first working flow", async ({ page }) => {
   await dialog.getByLabel("Datum", { exact: true }).fill("2026-04-15");
   await dialog.getByLabel("Betrag brutto", { exact: true }).fill("178,00");
   await dialog.getByLabel("Lieferant / Händler", { exact: true }).fill("Hotel Hafen");
-  await dialog.getByLabel("Frühstück im Preis enthalten", { exact: true }).check();
+  await dialog.getByRole("checkbox", { name: "Frühstück im Preis enthalten", exact: true }).check();
   await shot(page, "03-expense-dialog");
   await dialog.getByRole("button", { name: "Speichern" }).click();
   await expect(page.getByText("Hotel Hafen")).toBeVisible();

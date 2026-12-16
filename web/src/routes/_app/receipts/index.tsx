@@ -20,17 +20,20 @@ import {
 } from "@/api/gen/@tanstack/react-query.gen";
 import type { Receipt } from "@/api/gen/types.gen";
 import { PageHeader } from "@/components/common";
+import { EmptyState } from "@/components/empty-state";
 import { Hint } from "@/components/hint";
+import { Message } from "@/components/message";
 import { ReceiptCapture, ReceiptFilePicker, useUploadReceipts } from "@/components/receipt-capture";
 import { ReceiptFolders } from "@/components/receipt-folders";
 import { ReceiptReading } from "@/components/receipt-reading";
+import { ResponsiveDialogContent } from "@/components/responsive-dialog";
 import { SelfIssuedDialog } from "@/components/self-issued";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Alert, EmptyState, Skeleton } from "@/components/ui/misc";
-import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { invalidate } from "@/lib/api";
 import { formatDate, formatWeekday } from "@/lib/format";
 import { useReceipts } from "@/lib/receipts";
@@ -107,34 +110,34 @@ function Receipts() {
       ) : (
         <Tabs defaultValue={inbox.length || !confirmed.length ? "inbox" : "confirmed"}>
           <TabsList>
-            <TabsTab value="inbox">
+            <TabsTrigger value="inbox">
               {m.inbox()}
-              {inbox.length ? <Badge variant="primary">{inbox.length}</Badge> : null}
-            </TabsTab>
-            <TabsTab value="confirmed">{m.confirmed()}</TabsTab>
-            <TabsTab value="void">{m.voided()}</TabsTab>
+              {inbox.length ? <Badge>{inbox.length}</Badge> : null}
+            </TabsTrigger>
+            <TabsTrigger value="confirmed">{m.confirmed()}</TabsTrigger>
+            <TabsTrigger value="void">{m.voided()}</TabsTrigger>
           </TabsList>
-          <TabsPanel value="inbox" className="pt-4">
+          <TabsContent value="inbox">
             {inbox.length ? (
               <Grid receipts={inbox} onOpen={setOpen} />
             ) : (
               <EmptyState icon={InboxIcon} title={m.inbox_empty()} text={m.inbox_empty_text()} />
             )}
-          </TabsPanel>
-          <TabsPanel value="confirmed" className="pt-4">
+          </TabsContent>
+          <TabsContent value="confirmed">
             {confirmed.length ? (
               <Grid receipts={confirmed} onOpen={setOpen} />
             ) : (
               <EmptyState icon={ReceiptIcon} title={m.no_confirmed()} />
             )}
-          </TabsPanel>
-          <TabsPanel value="void" className="pt-4">
+          </TabsContent>
+          <TabsContent value="void">
             {voided.length ? (
               <Grid receipts={voided} onOpen={setOpen} />
             ) : (
               <p className="text-sm text-muted-foreground">{m.no_voided()}</p>
             )}
-          </TabsPanel>
+          </TabsContent>
         </Tabs>
       )}
       <Dialog open={!!focus} onOpenChange={(o) => !o && setOpen()}>
@@ -229,15 +232,15 @@ function ReceiptDialog({ receipt, onClose }: { receipt?: Receipt; onClose: () =>
   });
   if (!receipt?.status) {
     return (
-      <DialogContent title={m.receipt()}>
+      <ResponsiveDialogContent title={m.receipt()}>
         <Skeleton className="h-80" />
-      </DialogContent>
+      </ResponsiveDialogContent>
     );
   }
   const r = receipt;
   const isPDF = r.mime === "application/pdf";
   return (
-    <DialogContent
+    <ResponsiveDialogContent
       title={r.number ? `${m.receipt()} ${r.number}` : m.check_receipt()}
       description={r.filename}
       wide
@@ -288,7 +291,7 @@ function ReceiptDialog({ receipt, onClose }: { receipt?: Receipt; onClose: () =>
               {isPDF ? m.open_pdf({ pages: String(r.pages) }) : m.open_original()}
             </a>
           ) : null}
-          {r.duplicate ? <Alert variant="warning">{m.duplicate_text()}</Alert> : null}
+          {r.duplicate ? <Message variant="warning">{m.duplicate_text()}</Message> : null}
           <ReceiptReading receipt={r} />
           {r.status === "inbox" ? (
             <>
@@ -347,10 +350,10 @@ function ReceiptDialog({ receipt, onClose }: { receipt?: Receipt; onClose: () =>
               </div>
             </details>
           ) : null}
-          {r.status === "void" ? <Alert>{m.voided_reason({ reason: r.voidReason ?? "" })}</Alert> : null}
+          {r.status === "void" ? <Message>{m.voided_reason({ reason: r.voidReason ?? "" })}</Message> : null}
           <p className="break-all font-mono text-[10px] text-muted-foreground">SHA-256 {r.sha256}</p>
         </div>
       </div>
-    </DialogContent>
+    </ResponsiveDialogContent>
   );
 }

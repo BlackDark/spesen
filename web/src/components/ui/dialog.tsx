@@ -1,61 +1,90 @@
-import { Dialog as Base } from "@base-ui/react/dialog";
+import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { XIcon } from "lucide-react";
 import type * as React from "react";
-import { useRef } from "react";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
-export const Dialog = Base.Root;
+function Dialog({ ...props }: DialogPrimitive.Root.Props) {
+  return <DialogPrimitive.Root data-slot="dialog" {...props} />;
+}
 
-/**
- * Bottom sheet on phones, centred dialog from sm upwards. Mark the field to
- * focus first with data-initial-focus; autoFocus would run before the dialog
- * records which element gets focus back on close.
- */
-export function DialogContent({
-  title,
-  description,
-  className,
-  children,
-  wide,
-}: {
-  title: React.ReactNode;
-  description?: React.ReactNode;
-  className?: string;
-  children: React.ReactNode;
-  wide?: boolean;
-}) {
-  const popup = useRef<HTMLDivElement>(null);
+function DialogPortal({ ...props }: DialogPrimitive.Portal.Props) {
+  return <DialogPrimitive.Portal data-slot="dialog-portal" {...props} />;
+}
+
+function DialogOverlay({ className, ...props }: DialogPrimitive.Backdrop.Props) {
   return (
-    <Base.Portal>
-      <Base.Backdrop className="fixed inset-0 z-50 bg-black/40 transition-opacity data-[ending-style]:opacity-0 data-[starting-style]:opacity-0" />
-      <Base.Popup
-        ref={popup}
-        initialFocus={() => popup.current?.querySelector<HTMLElement>("[data-initial-focus]") ?? true}
-        className={cn(
-          "fixed z-50 flex max-h-[92dvh] flex-col overflow-hidden border bg-popover text-popover-foreground shadow-xl outline-none transition-all",
-          "inset-x-0 bottom-0 rounded-t-2xl data-[ending-style]:translate-y-8 data-[starting-style]:translate-y-8 data-[ending-style]:opacity-0 data-[starting-style]:opacity-0",
-          "sm:inset-auto sm:top-1/2 sm:left-1/2 sm:w-[calc(100vw-2rem)] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl sm:data-[starting-style]:translate-y-[-48%]",
-          wide ? "sm:max-w-3xl" : "sm:max-w-lg",
-          className,
-        )}
-      >
-        <div className="flex items-start justify-between gap-4 border-b px-5 py-4">
-          <div className="grid gap-1">
-            <Base.Title className="text-base font-semibold">{title}</Base.Title>
-            {description ? (
-              <Base.Description className="text-sm text-muted-foreground">{description}</Base.Description>
-            ) : null}
-          </div>
-          <Base.Close
-            className="-m-2 rounded-md p-2 text-muted-foreground hover:bg-accent"
-            aria-label={m.close()}
-          >
-            <XIcon className="size-4" />
-          </Base.Close>
-        </div>
-        <div className="overflow-y-auto px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">{children}</div>
-      </Base.Popup>
-    </Base.Portal>
+    <DialogPrimitive.Backdrop
+      data-slot="dialog-overlay"
+      className={cn(
+        "fixed inset-0 isolate z-50 bg-black/10 duration-100 supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
+        className,
+      )}
+      {...props}
+    />
   );
 }
+
+function DialogContent({
+  className,
+  children,
+  showCloseButton = true,
+  ...props
+}: DialogPrimitive.Popup.Props & {
+  showCloseButton?: boolean;
+}) {
+  return (
+    <DialogPortal>
+      <DialogOverlay />
+      <DialogPrimitive.Popup
+        data-slot="dialog-content"
+        className={cn(
+          "fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl bg-popover p-4 text-sm text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+          className,
+        )}
+        {...props}
+      >
+        {children}
+        {showCloseButton && (
+          <DialogPrimitive.Close
+            data-slot="dialog-close"
+            render={<Button variant="ghost" className="absolute top-2 right-2" size="icon" />}
+          >
+            <XIcon />
+            <span className="sr-only">{m.close()}</span>
+          </DialogPrimitive.Close>
+        )}
+      </DialogPrimitive.Popup>
+    </DialogPortal>
+  );
+}
+
+function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
+  return <div data-slot="dialog-header" className={cn("flex flex-col gap-2", className)} {...props} />;
+}
+
+function DialogTitle({ className, ...props }: DialogPrimitive.Title.Props) {
+  return (
+    <DialogPrimitive.Title
+      data-slot="dialog-title"
+      className={cn("text-base leading-none font-medium", className)}
+      {...props}
+    />
+  );
+}
+
+function DialogDescription({ className, ...props }: DialogPrimitive.Description.Props) {
+  return (
+    <DialogPrimitive.Description
+      data-slot="dialog-description"
+      className={cn(
+        "text-sm text-muted-foreground *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+export { Dialog, DialogContent, DialogDescription, DialogHeader, DialogOverlay, DialogPortal, DialogTitle };

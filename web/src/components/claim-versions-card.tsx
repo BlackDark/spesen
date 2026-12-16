@@ -14,7 +14,7 @@ export function ClaimVersionsCard({ claim }: { claim: Claim }) {
         <CardTitle>{m.versions()}</CardTitle>
         <CardDescription>{m.versions_hint()}</CardDescription>
       </CardHeader>
-      <CardContent className="pt-2">
+      <CardContent>
         <ul className="divide-y">
           {claim.versions.map((v) => (
             <li key={v.version} className="grid gap-1.5 py-3 sm:grid-cols-[1fr_auto] sm:items-center">

@@ -17,11 +17,15 @@ import {
   unlockClaimMutation,
 } from "@/api/gen/@tanstack/react-query.gen";
 import type { Preview } from "@/api/gen/types.gen";
+import { FormField } from "@/components/form-field";
+import { Message } from "@/components/message";
+import { ResponsiveDialogContent } from "@/components/responsive-dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { Checkbox, Field, Input, Textarea } from "@/components/ui/input";
-import { Alert } from "@/components/ui/misc";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Dialog } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { errorText } from "@/lib/api";
 import { formatDate, todayISO } from "@/lib/format";
 import { m } from "@/paraglide/messages";
@@ -70,7 +74,7 @@ export function ClaimActionsCard({ p, onDone }: { p: Preview; onDone: () => void
           <>
             {p.warnings.length ? (
               <label className="flex items-start gap-2 text-sm">
-                <Checkbox className="mt-0.5" checked={ack} onChange={(e) => setAck(e.target.checked)} />
+                <Checkbox className="mt-0.5" checked={ack} onCheckedChange={setAck} />
                 {m.acknowledge_warnings({ count: String(p.warnings.length) })}
               </label>
             ) : null}
@@ -122,7 +126,7 @@ export function ClaimActionsCard({ p, onDone }: { p: Preview; onDone: () => void
         ) : null}
         {c.status === "paid" ? (
           <>
-            <Alert title={m.paid_on({ date: formatDate(c.paidAt) })}>{c.paidNote}</Alert>
+            <Message title={m.paid_on({ date: formatDate(c.paidAt) })}>{c.paidNote}</Message>
             <Button variant="ghost" onClick={() => setDialog("unpaid")}>
               <Undo2Icon />
               {m.undo_paid()}
@@ -133,7 +137,7 @@ export function ClaimActionsCard({ p, onDone }: { p: Preview; onDone: () => void
 
       <Dialog open={dialog !== null} onOpenChange={(o) => !o && close()}>
         {dialog === "unlock" || dialog === "unpaid" ? (
-          <DialogContent
+          <ResponsiveDialogContent
             title={dialog === "unlock" ? m.unlock_for_correction() : m.undo_paid()}
             description={dialog === "unlock" ? m.unlock_hint() : undefined}
           >
@@ -144,15 +148,15 @@ export function ClaimActionsCard({ p, onDone }: { p: Preview; onDone: () => void
                 (dialog === "unlock" ? unlock : unpaid).mutate({ path: { id }, body: { reason } });
               }}
             >
-              <Field label={m.reason()}>
+              <FormField label={m.reason()}>
                 <Textarea value={reason} onChange={(e) => setReason(e.target.value)} required rows={3} />
-              </Field>
+              </FormField>
               <Button type="submit">{m.confirm()}</Button>
             </form>
-          </DialogContent>
+          </ResponsiveDialogContent>
         ) : null}
         {dialog === "paid" ? (
-          <DialogContent title={m.mark_paid()} description={m.mark_paid_hint()}>
+          <ResponsiveDialogContent title={m.mark_paid()} description={m.mark_paid_hint()}>
             <form
               className="grid gap-3"
               onSubmit={(e) => {
@@ -160,15 +164,15 @@ export function ClaimActionsCard({ p, onDone }: { p: Preview; onDone: () => void
                 paid.mutate({ path: { id }, body: { date: paidDate, note: reason || undefined } });
               }}
             >
-              <Field label={m.payment_date()}>
+              <FormField label={m.payment_date()}>
                 <Input type="date" value={paidDate} onChange={(e) => setPaidDate(e.target.value)} required />
-              </Field>
-              <Field label={m.note_optional()}>
+              </FormField>
+              <FormField label={m.note_optional()}>
                 <Input value={reason} onChange={(e) => setReason(e.target.value)} />
-              </Field>
+              </FormField>
               <Button type="submit">{m.mark_paid()}</Button>
             </form>
-          </DialogContent>
+          </ResponsiveDialogContent>
         ) : null}
       </Dialog>
     </Card>

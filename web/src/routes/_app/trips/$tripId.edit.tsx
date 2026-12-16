@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { getTripOptions, updateTripMutation } from "@/api/gen/@tanstack/react-query.gen";
 import { BackLink, PageHeader } from "@/components/common";
 import { TripForm } from "@/components/trip-form";
-import { Skeleton } from "@/components/ui/misc";
+import { Skeleton } from "@/components/ui/skeleton";
 import { invalidate } from "@/lib/api";
 import { m } from "@/paraglide/messages";
 

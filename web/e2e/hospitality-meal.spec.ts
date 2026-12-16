@@ -23,7 +23,7 @@ test("A34 the user's own meal at a hospitality reduces the allowance", async ({ 
   await dialog.getByLabel("Ort / Restaurant").fill("Gasthaus, Hamburg");
   await dialog.getByLabel("Teilnehmer", { exact: true }).fill("User\nKundin");
   await dialog.getByLabel("Deine eigene Mahlzeit").selectOption("dinner");
-  await dialog.getByLabel("Angaben sind vollständig und richtig").check();
+  await dialog.getByRole("checkbox", { name: "Angaben sind vollständig und richtig" }).check();
   await shot(page, "hospitality-meal");
   await dialog.getByRole("button", { name: "Speichern" }).click();
   await expect(dialog).toHaveCount(0);
@@ -31,5 +31,5 @@ test("A34 the user's own meal at a hospitality reduces the allowance", async ({ 
   await expect(page.getByText("2,80 €").first()).toBeVisible();
   await page.getByRole("link", { name: "Bearbeiten" }).click();
   await expect(page.getByText("aus Bewirtung vorgeschlagen")).toBeVisible();
-  await expect(page.getByLabel("Abendessen").first()).toBeChecked();
+  await expect(page.getByRole("checkbox", { name: "Abendessen" }).first()).toBeChecked();
 });

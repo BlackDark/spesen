@@ -3,6 +3,7 @@ import { ChevronDownIcon, InfoIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { listLocationsOptions, listTripsOptions } from "@/api/gen/@tanstack/react-query.gen";
 import type { DayDto, TripInput } from "@/api/gen/types.gen";
+import { FormField } from "@/components/form-field";
 import { ItineraryCard } from "@/components/itinerary-card";
 import { LodgingCard } from "@/components/lodging-card";
 import { MileageCard } from "@/components/mileage-card";
@@ -10,7 +11,9 @@ import { ProvidedMealsCard } from "@/components/provided-meals-card";
 import { ScheduleCard } from "@/components/schedule-card";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Checkbox, Field, Input, Label } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { datesBetween, formatWeekday } from "@/lib/format";
 import { specialDays } from "@/lib/schedule";
 import { type TripFormState, toFormState, toTripInput } from "@/lib/trip-form";
@@ -75,7 +78,7 @@ export function TripForm({
           <CardTitle>{m.trip_basics()}</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
-          <Field label={m.trip_purpose()} htmlFor="purpose" className="sm:col-span-2">
+          <FormField label={m.trip_purpose()} htmlFor="purpose" className="sm:col-span-2">
             <Input
               id="purpose"
               value={s.purpose}
@@ -83,19 +86,19 @@ export function TripForm({
               required
               placeholder={m.trip_purpose_placeholder()}
             />
-          </Field>
-          <Field label={m.trip_destination()} htmlFor="destination">
+          </FormField>
+          <FormField label={m.trip_destination()} htmlFor="destination">
             <Input
               id="destination"
               value={s.destination}
               onChange={(e) => set("destination", e.target.value)}
               placeholder={m.trip_destination_placeholder()}
             />
-          </Field>
-          <Field label={m.trip_project()} htmlFor="project">
+          </FormField>
+          <FormField label={m.trip_project()} htmlFor="project">
             <Input id="project" value={s.project} onChange={(e) => set("project", e.target.value)} />
-          </Field>
-          <Field
+          </FormField>
+          <FormField
             label={m.work_location()}
             htmlFor="workLocation"
             hint={m.work_location_hint()}
@@ -108,7 +111,7 @@ export function TripForm({
               onChange={(e) => set("workLocation", e.target.value)}
               maxLength={200}
             />
-          </Field>
+          </FormField>
           <datalist id="work-locations">
             {workLocations.map((name) => (
               <option key={name} value={name} />
@@ -116,7 +119,7 @@ export function TripForm({
           </datalist>
           <div className="grid gap-2 sm:col-span-2">
             <div className="grid grid-cols-[1fr_7rem] gap-2 sm:grid-cols-[1fr_8rem_1fr_8rem]">
-              <Field label={m.trip_departure()} htmlFor="startDate">
+              <FormField label={m.trip_departure()} htmlFor="startDate">
                 <Input
                   id="startDate"
                   type="date"
@@ -130,8 +133,8 @@ export function TripForm({
                   }
                   required
                 />
-              </Field>
-              <Field label={m.time()} htmlFor="startTime">
+              </FormField>
+              <FormField label={m.time()} htmlFor="startTime">
                 <Input
                   id="startTime"
                   type="time"
@@ -139,8 +142,8 @@ export function TripForm({
                   onChange={(e) => set("startTime", e.target.value)}
                   required
                 />
-              </Field>
-              <Field label={m.trip_return()} htmlFor="endDate">
+              </FormField>
+              <FormField label={m.trip_return()} htmlFor="endDate">
                 <Input
                   id="endDate"
                   type="date"
@@ -149,8 +152,8 @@ export function TripForm({
                   onChange={(e) => set("endDate", e.target.value)}
                   required
                 />
-              </Field>
-              <Field label={m.time()} htmlFor="endTime">
+              </FormField>
+              <FormField label={m.time()} htmlFor="endTime">
                 <Input
                   id="endTime"
                   type="time"
@@ -158,7 +161,7 @@ export function TripForm({
                   onChange={(e) => set("endTime", e.target.value)}
                   required
                 />
-              </Field>
+              </FormField>
             </div>
             <p className="flex gap-1.5 text-xs text-muted-foreground">
               <InfoIcon className="mt-0.5 size-3.5 shrink-0" />
@@ -166,13 +169,13 @@ export function TripForm({
             </p>
           </div>
           <label className="flex items-center gap-2 text-sm sm:col-span-2">
-            <Checkbox checked={s.foreign} onChange={(e) => set("foreign", e.target.checked)} />
+            <Checkbox checked={s.foreign} onCheckedChange={(checked) => set("foreign", checked)} />
             {m.trip_foreign()}
           </label>
           <label className="flex items-center gap-2 text-sm sm:col-span-2">
             <Checkbox
               checked={s.crossesDateLine}
-              onChange={(e) => set("crossesDateLine", e.target.checked)}
+              onCheckedChange={(checked) => set("crossesDateLine", checked)}
             />
             {m.trip_crosses_date_line()}
           </label>
@@ -219,13 +222,13 @@ export function TripForm({
           <ChevronDownIcon className="size-4 transition-transform group-open:rotate-180" />
         </summary>
         <div className="grid gap-4 border-t px-4 py-4 sm:px-5">
-          <Field label={m.notes()} htmlFor="notes">
+          <FormField label={m.notes()} htmlFor="notes">
             <Input id="notes" value={s.notes} onChange={(e) => set("notes", e.target.value)} />
-          </Field>
-          <Field label={m.time_zone()} htmlFor="tz" hint={m.time_zone_hint()}>
+          </FormField>
+          <FormField label={m.time_zone()} htmlFor="tz" hint={m.time_zone_hint()}>
             <Input id="tz" value={s.tz} onChange={(e) => set("tz", e.target.value)} required />
-          </Field>
-          <Field
+          </FormField>
+          <FormField
             label={m.three_month_assessment()}
             htmlFor="threeMonthAssessment"
             hint={m.three_month_assessment_hint()}
@@ -236,7 +239,7 @@ export function TripForm({
               onChange={(e) => set("threeMonthAssessment", e.target.value)}
               maxLength={500}
             />
-          </Field>
+          </FormField>
           {range.length > 0 && !tooLong ? (
             <div className="grid gap-2">
               <Label>{m.exclude_days()}</Label>
@@ -246,7 +249,7 @@ export function TripForm({
                   <label className="flex items-center gap-2 text-sm">
                     <Checkbox
                       checked={!!day(d).excluded}
-                      onChange={(e) => setDay(d, { excluded: e.target.checked })}
+                      onCheckedChange={(checked) => setDay(d, { excluded: checked })}
                     />
                     {formatWeekday(d)}
                   </label>

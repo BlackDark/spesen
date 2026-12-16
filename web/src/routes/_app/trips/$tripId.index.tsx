@@ -6,12 +6,18 @@ import { deleteTripMutation, getTripOptions } from "@/api/gen/@tanstack/react-qu
 import { BackLink, costTypeLabel, Money, PageHeader, Row } from "@/components/common";
 import { IssueList } from "@/components/issues";
 import { nightKinds } from "@/components/lodging-card";
+import { Message } from "@/components/message";
 import { TripAllowancesCard } from "@/components/trip-allowances-card";
 import { TripExpensesCard } from "@/components/trip-expenses-card";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu";
-import { Alert, Skeleton } from "@/components/ui/misc";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Skeleton } from "@/components/ui/skeleton";
 import { invalidate } from "@/lib/api";
 import { formatCents, formatLocalDateTime, formatWeekday } from "@/lib/format";
 import { m } from "@/paraglide/messages";
@@ -33,7 +39,7 @@ function TripPage() {
     },
   });
   if (isLoading) return <Skeleton className="h-96" />;
-  if (error || !data) return <Alert variant="error">{m.not_found()}</Alert>;
+  if (error || !data) return <Message variant="error">{m.not_found()}</Message>;
   const { trip, result } = data;
   const t = result.totals;
   const expenseName = (expenseId?: number) => {
@@ -59,37 +65,37 @@ function TripPage() {
                 <PencilIcon />
                 {m.edit()}
               </Link>
-              <Menu>
-                <MenuTrigger
+              <DropdownMenu>
+                <DropdownMenuTrigger
                   className={buttonVariants({ variant: "ghost", size: "icon" })}
                   aria-label={m.more_actions()}
                 >
                   <MoreHorizontalIcon />
-                </MenuTrigger>
-                <MenuContent>
-                  <MenuItem
-                    className="text-destructive"
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-auto min-w-44">
+                  <DropdownMenuItem
+                    variant="destructive"
                     onClick={() => {
                       if (confirm(m.confirm_delete_trip())) del.mutate({ path: { id } });
                     }}
                   >
                     <Trash2Icon />
                     {m.delete()}
-                  </MenuItem>
-                </MenuContent>
-              </Menu>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </>
           )
         }
       />
 
       {trip.locked ? (
-        <Alert className="mb-4" title={m.trip_locked({ claim: trip.claimLabel ?? "" })}>
+        <Message className="mb-4" title={m.trip_locked({ claim: trip.claimLabel ?? "" })}>
           <span className="inline-flex items-center gap-1">
             <LockIcon className="size-3.5" />
             {m.trip_locked_text()}
           </span>
-        </Alert>
+        </Message>
       ) : null}
 
       <div className="grid gap-4 lg:grid-cols-[1fr_20rem]">
@@ -116,7 +122,7 @@ function TripPage() {
               <CardHeader>
                 <CardTitle>{m.lodging_title()}</CardTitle>
               </CardHeader>
-              <CardContent className="grid gap-1 pt-2">
+              <CardContent className="grid gap-1">
                 {result.nights.map((n) => (
                   <div
                     key={n.date}
@@ -145,7 +151,7 @@ function TripPage() {
               <CardHeader>
                 <CardTitle>{m.mileage_title()}</CardTitle>
               </CardHeader>
-              <CardContent className="grid gap-1 pt-2">
+              <CardContent className="grid gap-1">
                 {result.journeys.map((j) => (
                   <div
                     key={j.journeyId}
@@ -171,7 +177,7 @@ function TripPage() {
               <Money cents={t.total} />
             </p>
           </CardHeader>
-          <CardContent className="divide-y pt-2">
+          <CardContent className="divide-y">
             <Row label={m.meals_allowance()}>
               <Money cents={t.meals} />
             </Row>

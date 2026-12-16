@@ -1,6 +1,8 @@
 import type { DayDto, LocationOption } from "@/api/gen/types.gen";
+import { FormField } from "@/components/form-field";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Field, Input, Select } from "@/components/ui/input";
+import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
 import { formatWeekday } from "@/lib/format";
 import { m } from "@/paraglide/messages";
 
@@ -35,8 +37,8 @@ export function ScheduleCard({
           return (
             <fieldset key={day.date} className="grid gap-2 rounded-lg border p-3 sm:grid-cols-2">
               <legend className="px-1 text-sm font-medium">{formatWeekday(day.date)}</legend>
-              <Field label={m.country()} htmlFor={`country-${day.date}`}>
-                <Select
+              <FormField label={m.country()} htmlFor={`country-${day.date}`}>
+                <NativeSelect
                   id={`country-${day.date}`}
                   value={day.overrideCountry ?? ""}
                   onChange={(e) => selectCountry(e.target.value)}
@@ -48,10 +50,10 @@ export function ScheduleCard({
                       {label}
                     </option>
                   ))}
-                </Select>
-              </Field>
-              <Field label={m.city_optional()} htmlFor={`city-${day.date}`}>
-                <Select
+                </NativeSelect>
+              </FormField>
+              <FormField label={m.city_optional()} htmlFor={`city-${day.date}`}>
+                <NativeSelect
                   id={`city-${day.date}`}
                   value={day.overrideCity ?? ""}
                   onChange={(e) => onChange(day.date, { overrideCity: e.target.value })}
@@ -63,13 +65,13 @@ export function ScheduleCard({
                       {c.city}
                     </option>
                   ))}
-                </Select>
-              </Field>
+                </NativeSelect>
+              </FormField>
               {day.overrideCountry ? (
                 <>
                   {special.has(day.date) ? (
-                    <Field label={m.schedule_day_type()} htmlFor={`type-${day.date}`}>
-                      <Select
+                    <FormField label={m.schedule_day_type()} htmlFor={`type-${day.date}`}>
+                      <NativeSelect
                         id={`type-${day.date}`}
                         value={day.dayType ?? ""}
                         onChange={(e) =>
@@ -81,17 +83,17 @@ export function ScheduleCard({
                         <option value="full">{m.day_full()}</option>
                         <option value="partial">{m.day_partial()}</option>
                         <option value="none">{m.day_none()}</option>
-                      </Select>
-                    </Field>
+                      </NativeSelect>
+                    </FormField>
                   ) : null}
-                  <Field label={m.reason()} htmlFor={`reason-${day.date}`}>
+                  <FormField label={m.reason()} htmlFor={`reason-${day.date}`}>
                     <Input
                       id={`reason-${day.date}`}
                       value={day.overrideReason ?? ""}
                       onChange={(e) => onChange(day.date, { overrideReason: e.target.value })}
                       required
                     />
-                  </Field>
+                  </FormField>
                 </>
               ) : null}
             </fieldset>

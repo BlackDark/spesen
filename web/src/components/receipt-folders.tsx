@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { listReceiptFoldersOptions } from "@/api/gen/@tanstack/react-query.gen";
 import type { WatchedFolder } from "@/api/gen/types.gen";
-import { Alert } from "@/components/ui/misc";
+import { Message } from "@/components/message";
 import { errorText } from "@/lib/api";
 import { formatTimestamp } from "@/lib/format";
 import { m } from "@/paraglide/messages";
@@ -19,20 +19,20 @@ function ReceiptFolder({ folder: { name, lastRun, error, rejected } }: { folder:
         {m.folder_notice({ folder: name, time: formatTimestamp(lastRun) })}
       </p>
       {error ? (
-        <Alert variant="warning" title={m.folder_error({ folder: name })}>
+        <Message variant="warning" title={m.folder_error({ folder: name })}>
           <p className="break-words whitespace-pre-line">{error}</p>
-        </Alert>
+        </Message>
       ) : null}
       {rejected.length ? (
-        <Alert variant="warning" title={m.folder_rejected({ folder: name })}>
-          <ul>
+        <Message variant="warning" title={m.folder_rejected({ folder: name })}>
+          <ul className="list-disc pl-4">
             {rejected.map((r) => (
               <li key={r.at + r.filename} className="break-words">
                 {r.filename}: {errorText(r.reason)}
               </li>
             ))}
           </ul>
-        </Alert>
+        </Message>
       ) : null}
     </div>
   );

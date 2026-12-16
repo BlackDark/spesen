@@ -1,4 +1,6 @@
-import { Field, Input, Label } from "@/components/ui/input";
+import { FormField } from "@/components/form-field";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { m } from "@/paraglide/messages";
 
 export type Fx = { mode: "rate" | "debit"; rate: string; date: string; debit: string };
@@ -28,7 +30,7 @@ export function FxFields({
       </div>
       {value.mode === "rate" ? (
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label={m.fx_rate({ currency })} hint={m.fx_rate_hint()}>
+          <FormField label={m.fx_rate({ currency })} hint={m.fx_rate_hint()}>
             <Input
               inputMode="decimal"
               value={value.rate}
@@ -36,20 +38,20 @@ export function FxFields({
               placeholder="1,1650"
               required
             />
-          </Field>
-          <Field label={m.fx_date()}>
+          </FormField>
+          <FormField label={m.fx_date()}>
             <Input type="date" value={value.date} onChange={(e) => set({ date: e.target.value })} />
-          </Field>
+          </FormField>
         </div>
       ) : (
-        <Field label={m.fx_debit()} hint={m.fx_debit_hint()}>
+        <FormField label={m.fx_debit()} hint={m.fx_debit_hint()}>
           <Input
             inputMode="decimal"
             value={value.debit}
             onChange={(e) => set({ debit: e.target.value })}
             required
           />
-        </Field>
+        </FormField>
       )}
     </div>
   );

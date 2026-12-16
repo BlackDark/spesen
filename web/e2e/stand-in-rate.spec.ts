@@ -9,7 +9,7 @@ test("A35 a country missing from the BMF table uses Luxembourg's rate", async ({
   await page.locator("#startTime").fill("08:00");
   await page.getByLabel("Rückkehr", { exact: true }).fill("2026-05-06");
   await page.locator("#endTime").fill("18:00");
-  await page.getByLabel("Auslandsreise (Ortswechsel erfassen)").check();
+  await page.getByRole("checkbox", { name: "Auslandsreise (Ortswechsel erfassen)" }).check();
   await page.getByRole("button", { name: "Ortswechsel hinzufügen" }).click();
   await page.getByLabel(/^Land/).selectOption({ label: "Libyen" });
   const nights = page.getByLabel(/^Nacht nach/);

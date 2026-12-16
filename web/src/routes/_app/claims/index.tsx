@@ -11,13 +11,16 @@ import {
   listClaimsOptions,
 } from "@/api/gen/@tanstack/react-query.gen";
 import { ClaimStatusBadge, Money, PageHeader } from "@/components/common";
+import { EmptyState } from "@/components/empty-state";
+import { FormField } from "@/components/form-field";
 import { PeriodPicker } from "@/components/period-picker";
+import { ResponsiveDialogContent } from "@/components/responsive-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { Field, Input } from "@/components/ui/input";
-import { EmptyState, Skeleton } from "@/components/ui/misc";
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import { invalidate } from "@/lib/api";
 import { formatDate, parseAmount, quarterOf, todayISO } from "@/lib/format";
 import { m } from "@/paraglide/messages";
@@ -52,7 +55,7 @@ function Claims() {
           action={newButton}
         />
       ) : (
-        <Card className="divide-y overflow-hidden">
+        <Card className="gap-0 divide-y py-0">
           {data.map((c) => (
             <Link
               key={c.id}
@@ -96,7 +99,7 @@ function NewClaimDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
   });
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent title={m.new_claim()} description={m.new_claim_hint()}>
+      <ResponsiveDialogContent title={m.new_claim()} description={m.new_claim_hint()}>
         <form
           className="grid gap-4"
           onSubmit={(e) => {
@@ -108,15 +111,15 @@ function NewClaimDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
         >
           <PeriodPicker value={period} onChange={setPeriod} today={today} />
           <div className="grid grid-cols-2 gap-3">
-            <Field label={m.from()}>
+            <FormField label={m.from()}>
               <Input
                 type="date"
                 value={period.start}
                 onChange={(e) => setPeriod({ ...period, start: e.target.value })}
                 required
               />
-            </Field>
-            <Field label={m.to()}>
+            </FormField>
+            <FormField label={m.to()}>
               <Input
                 type="date"
                 value={period.end}
@@ -124,20 +127,20 @@ function NewClaimDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
                 onChange={(e) => setPeriod({ ...period, end: e.target.value })}
                 required
               />
-            </Field>
+            </FormField>
           </div>
-          <Field label={m.claim_title_optional()}>
+          <FormField label={m.claim_title_optional()}>
             <Input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder={m.claim_title_placeholder()}
             />
-          </Field>
+          </FormField>
           <Button type="submit" disabled={create.isPending}>
             {m.create_claim()}
           </Button>
         </form>
-      </DialogContent>
+      </ResponsiveDialogContent>
     </Dialog>
   );
 }
@@ -158,17 +161,17 @@ function Advances() {
   const del = useMutation({ ...deleteAdvanceMutation(), onSuccess: refresh });
   return (
     <Card className="mt-6">
-      <CardHeader className="flex-row items-start justify-between gap-3">
-        <div className="grid gap-1">
-          <CardTitle>{m.advances()}</CardTitle>
-          <CardDescription>{m.advances_hint()}</CardDescription>
-        </div>
-        <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
-          <PiggyBankIcon />
-          {m.add_advance()}
-        </Button>
+      <CardHeader>
+        <CardTitle>{m.advances()}</CardTitle>
+        <CardDescription>{m.advances_hint()}</CardDescription>
+        <CardAction>
+          <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
+            <PiggyBankIcon />
+            {m.add_advance()}
+          </Button>
+        </CardAction>
       </CardHeader>
-      <CardContent className="pt-2">
+      <CardContent>
         {data.length === 0 ? (
           <p className="text-sm text-muted-foreground">{m.no_advances()}</p>
         ) : (
@@ -203,7 +206,7 @@ function Advances() {
         )}
       </CardContent>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent title={m.add_advance()} description={m.advances_hint()}>
+        <ResponsiveDialogContent title={m.add_advance()} description={m.advances_hint()}>
           <form
             className="grid gap-3"
             onSubmit={(e) => {
@@ -214,31 +217,31 @@ function Advances() {
             }}
           >
             <div className="grid grid-cols-2 gap-3">
-              <Field label={m.date()}>
+              <FormField label={m.date()}>
                 <Input
                   type="date"
                   value={f.date}
                   onChange={(e) => setF({ ...f, date: e.target.value })}
                   required
                 />
-              </Field>
-              <Field label={m.amount()}>
+              </FormField>
+              <FormField label={m.amount()}>
                 <Input
                   inputMode="decimal"
                   value={f.amount}
                   onChange={(e) => setF({ ...f, amount: e.target.value })}
                   required
                 />
-              </Field>
+              </FormField>
             </div>
-            <Field label={m.note_optional()}>
+            <FormField label={m.note_optional()}>
               <Input value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} />
-            </Field>
+            </FormField>
             <Button type="submit" disabled={create.isPending}>
               {m.save()}
             </Button>
           </form>
-        </DialogContent>
+        </ResponsiveDialogContent>
       </Dialog>
     </Card>
   );

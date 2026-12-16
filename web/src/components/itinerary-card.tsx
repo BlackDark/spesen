@@ -1,8 +1,11 @@
 import { PlusIcon, Trash2Icon } from "lucide-react";
 import type { LocationOption, StopDto } from "@/api/gen/types.gen";
+import { FormField } from "@/components/form-field";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Checkbox, Field, Input, Select } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
 import { m } from "@/paraglide/messages";
 
 export function ItineraryCard({
@@ -38,7 +41,7 @@ export function ItineraryCard({
               key={i}
               className="grid gap-2 rounded-lg border p-3 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end"
             >
-              <Field label={m.stop_arrival()}>
+              <FormField label={m.stop_arrival()}>
                 <Input
                   type="datetime-local"
                   value={st.arrival}
@@ -47,9 +50,9 @@ export function ItineraryCard({
                   onChange={(e) => update({ arrival: e.target.value })}
                   required
                 />
-              </Field>
-              <Field label={m.country()}>
-                <Select
+              </FormField>
+              <FormField label={m.country()}>
+                <NativeSelect
                   value={st.country}
                   onChange={(e) => update({ country: e.target.value, city: "" })}
                   required
@@ -61,10 +64,10 @@ export function ItineraryCard({
                       {label}
                     </option>
                   ))}
-                </Select>
-              </Field>
-              <Field label={m.city_optional()}>
-                <Select
+                </NativeSelect>
+              </FormField>
+              <FormField label={m.city_optional()}>
+                <NativeSelect
                   value={st.city ?? ""}
                   onChange={(e) => update({ city: e.target.value })}
                   disabled={!cities.length}
@@ -75,13 +78,13 @@ export function ItineraryCard({
                       {c.city}
                     </option>
                   ))}
-                </Select>
-              </Field>
+                </NativeSelect>
+              </FormField>
               <div className="flex items-center justify-between gap-3 sm:justify-end">
                 <label className="flex items-center gap-2 text-sm">
                   <Checkbox
                     checked={st.business ?? true}
-                    onChange={(e) => update({ business: e.target.checked })}
+                    onCheckedChange={(checked) => update({ business: checked })}
                   />
                   {m.stop_business()}
                 </label>

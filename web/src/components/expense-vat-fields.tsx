@@ -1,7 +1,9 @@
 import { ChevronDownIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import type { VatPortion } from "@/api/gen/types.gen";
+import { FormField } from "@/components/form-field";
 import { Button } from "@/components/ui/button";
-import { Field, Input, Select } from "@/components/ui/input";
+import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
 import { exponentOf, minorToInput } from "@/lib/format";
 import { m } from "@/paraglide/messages";
 
@@ -37,20 +39,20 @@ export function VatFields({
         <p className="text-xs text-muted-foreground">{m.vat_hint()}</p>
         {rows.map((r, i) => (
           <div key={i} className="grid grid-cols-[6rem_1fr_auto] items-end gap-2">
-            <Field label={m.vat_rate()}>
-              <Select value={r.rate} onChange={(e) => update(i, { rate: e.target.value })}>
+            <FormField label={m.vat_rate()}>
+              <NativeSelect value={r.rate} onChange={(e) => update(i, { rate: e.target.value })}>
                 <option value="19">19 %</option>
                 <option value="7">7 %</option>
                 <option value="0">0 %</option>
-              </Select>
-            </Field>
-            <Field label={m.vat_gross_part()}>
+              </NativeSelect>
+            </FormField>
+            <FormField label={m.vat_gross_part()}>
               <Input
                 inputMode="decimal"
                 value={r.amount}
                 onChange={(e) => update(i, { amount: e.target.value })}
               />
-            </Field>
+            </FormField>
             <Button
               variant="ghost"
               size="icon"

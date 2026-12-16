@@ -3,9 +3,10 @@ import { KeyRoundIcon, LinkIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { changePasswordMutation, listAuditOptions } from "@/api/gen/@tanstack/react-query.gen";
+import { FormField } from "@/components/form-field";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Field, Input } from "@/components/ui/input";
+import { Input } from "@/components/ui/input";
 import { useSession, useUser } from "@/lib/session";
 import { m } from "@/paraglide/messages";
 
@@ -48,15 +49,15 @@ export function SecurityCard() {
               change.mutate({ body: pw });
             }}
           >
-            <Field label={m.current_password()}>
+            <FormField label={m.current_password()}>
               <Input
                 type="password"
                 autoComplete="current-password"
                 value={pw.current}
                 onChange={(e) => setPw({ ...pw, current: e.target.value })}
               />
-            </Field>
-            <Field label={m.new_password()}>
+            </FormField>
+            <FormField label={m.new_password()}>
               <Input
                 type="password"
                 autoComplete="new-password"
@@ -65,7 +66,7 @@ export function SecurityCard() {
                 onChange={(e) => setPw({ ...pw, next: e.target.value })}
                 required
               />
-            </Field>
+            </FormField>
             <Button type="submit" variant="outline" disabled={change.isPending}>
               <KeyRoundIcon />
               {m.change_password()}

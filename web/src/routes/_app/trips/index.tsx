@@ -3,12 +3,13 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronRightIcon, LockIcon, MapIcon, PlusIcon } from "lucide-react";
 import { listTripsOptions } from "@/api/gen/@tanstack/react-query.gen";
 import { Money, PageHeader } from "@/components/common";
+import { EmptyState } from "@/components/empty-state";
 import { Hint } from "@/components/hint";
 import { IssueCounts } from "@/components/issues";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { EmptyState, Skeleton } from "@/components/ui/misc";
+import { Skeleton } from "@/components/ui/skeleton";
 import { formatRange } from "@/lib/format";
 import { m } from "@/paraglide/messages";
 
@@ -30,7 +31,7 @@ function Trips() {
       ) : !data?.length ? (
         <EmptyState icon={MapIcon} title={m.no_trips()} text={m.no_trips_text()} action={newButton} />
       ) : (
-        <Card className="divide-y overflow-hidden">
+        <Card className="gap-0 divide-y py-0">
           {data.map((t) => (
             <Link
               key={t.id}
@@ -57,7 +58,7 @@ function Trips() {
                   ) : t.claimLabel ? (
                     <Badge variant="outline">{t.claimLabel}</Badge>
                   ) : (
-                    <Badge variant="default">{m.not_claimed()}</Badge>
+                    <Badge variant="secondary">{m.not_claimed()}</Badge>
                   )}
                   <IssueCounts issues={t.issues} />
                 </div>

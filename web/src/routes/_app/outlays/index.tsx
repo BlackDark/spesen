@@ -5,6 +5,7 @@ import { useState } from "react";
 import { listOutlaysOptions } from "@/api/gen/@tanstack/react-query.gen";
 import type { OutlayListItem } from "@/api/gen/types.gen";
 import { costTypeLabel, Money, PageHeader } from "@/components/common";
+import { EmptyState } from "@/components/empty-state";
 import { ExpenseDialog } from "@/components/expense-dialog";
 import { Hint } from "@/components/hint";
 import { IssueCounts } from "@/components/issues";
@@ -12,7 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Item } from "@/components/ui/item";
-import { EmptyState, Skeleton } from "@/components/ui/misc";
+import { Skeleton } from "@/components/ui/skeleton";
 import { formatDate, formatMinor } from "@/lib/format";
 import { m } from "@/paraglide/messages";
 
@@ -46,7 +47,7 @@ function Outlays() {
       ) : !data?.length ? (
         <EmptyState icon={WalletIcon} title={m.no_outlays()} text={m.no_outlays_text()} action={newButton} />
       ) : (
-        <Card className="divide-y overflow-hidden">
+        <Card className="gap-0 divide-y py-0">
           {data.map((o) => (
             <Item
               key={o.id}
@@ -68,10 +69,10 @@ function Outlays() {
                   ) : o.claimId ? (
                     <Badge variant="outline">{m.in_claim()}</Badge>
                   ) : (
-                    <Badge>{m.not_claimed()}</Badge>
+                    <Badge variant="secondary">{m.not_claimed()}</Badge>
                   )}
                   {o.receipts.length ? (
-                    <Badge variant="default">
+                    <Badge variant="secondary">
                       <ReceiptIcon className="size-3" />
                       {o.receipts.map((r) => r.number || m.receipt_unconfirmed()).join(", ")}
                     </Badge>
