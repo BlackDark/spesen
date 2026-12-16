@@ -1,13 +1,19 @@
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDownIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
 import { getEmployerOptions } from "@/api/gen/@tanstack/react-query.gen";
-import type { Expense, ExpenseInput, Hospitality, Suggestion, VatPortion } from "@/api/gen/types.gen";
+import type { Expense, ExpenseInput, Suggestion, VatPortion } from "@/api/gen/types.gen";
 import { costTypeLabel } from "@/components/common";
+import { type Fx, FxFields } from "@/components/expense-fx-fields";
+import {
+  HospitalityFields,
+  toHospitality,
+  toHospitalityEntry,
+} from "@/components/expense-hospitality-fields";
+import { toVatRows, VatFields, type VatRow } from "@/components/expense-vat-fields";
 import { ReceiptPicker } from "@/components/receipt-picker";
 import { FilledFromReceipt, hasValues } from "@/components/receipt-reading";
 import { Button } from "@/components/ui/button";
-import { Checkbox, Field, Input, Label, Select, Textarea } from "@/components/ui/input";
+import { Checkbox, Field, Input, Label, Select } from "@/components/ui/input";
 import { Alert } from "@/components/ui/misc";
 import { exponentOf, formatWeekday, minorToInput, parseAmount, todayISO } from "@/lib/format";
 import { useReceipts } from "@/lib/receipts";
@@ -36,14 +42,6 @@ const currencies = [
 /** Invoices up to this amount need not name a recipient (C17). */
 const SMALL_INVOICE_CENTS = 250_00;
 
-type VatRow = { rate: string; amount: string };
-
-const toVatRows = (portions: VatPortion[], currency: string): VatRow[] =>
-  portions.map((v) => ({
-    rate: String(v.rateBp / 100),
-    amount: minorToInput(v.grossMinor, exponentOf(currency)),
-  }));
-
 export function ExpenseForm({
   tripId,
   nights = [],
@@ -69,10 +67,12 @@ export function ExpenseForm({
   const [amount, setAmount] = useState(
     expense ? minorToInput(expense.grossMinor, exponentOf(expense.currency)) : "",
   );
-  const [fxMode, setFxMode] = useState<"rate" | "debit">(expense?.eurDebit != null ? "debit" : "rate");
-  const [fxRate, setFxRate] = useState(expense?.fxRate ?? "");
-  const [fxDate, setFxDate] = useState(expense?.fxDate ?? "");
-  const [debit, setDebit] = useState(minorToInput(expense?.eurDebit));
+  const [fx, setFx] = useState<Fx>({
+    mode: expense?.eurDebit != null ? "debit" : "rate",
+    rate: expense?.fxRate ?? "",
+    date: expense?.fxDate ?? "",
+    debit: minorToInput(expense?.eurDebit),
+  });
   const [supplier, setSupplier] = useState(expense?.supplier ?? "");
   const [description, setDescription] = useState(expense?.description ?? "");
   const [covered, setCovered] = useState<string[]>(expense?.nights ?? nights);
@@ -80,13 +80,7 @@ export function ExpenseForm({
   const [fuel, setFuel] = useState(expense?.fuel ?? false);
   const [receiptIds, setReceiptIds] = useState<number[]>(expense?.receiptIds ?? []);
   const [vatRows, setVatRows] = useState<VatRow[]>(toVatRows(expense?.vat ?? [], expense?.currency ?? "EUR"));
-  const h = expense?.hospitality;
-  const [occasion, setOccasion] = useState(h?.occasion ?? "");
-  const [place, setPlace] = useState(h?.place ?? "");
-  const [participants, setParticipants] = useState((h?.participants ?? []).join("\n"));
-  const [external, setExternal] = useState(String(h?.externalCount ?? 1));
-  const [ownMeal, setOwnMeal] = useState<NonNullable<Hospitality["ownMeal"]> | "">(h?.ownMeal ?? "");
-  const [confirmed, setConfirmed] = useState(h?.confirmed ?? false);
+  const [hospitality, setHospitality] = useState(() => toHospitalityEntry(expense?.hospitality));
   const [chosenRecipient, setRecipient] = useState<Recipient | "unchecked">(expense?.recipient);
   const [error, setError] = useState<string | null>(null);
   const [filledFrom, setFilledFrom] = useState<Suggestion | null>(null);
@@ -128,8 +122,8 @@ export function ExpenseForm({
     if (vat.length && vat.reduce((a, v) => a + v.grossMinor, 0) !== gross)
       return setError(m.vat_sum_mismatch());
     let eurDebit: number | undefined;
-    if (currency !== "EUR" && fxMode === "debit") {
-      eurDebit = parseAmount(debit) ?? undefined;
+    if (currency !== "EUR" && fx.mode === "debit") {
+      eurDebit = parseAmount(fx.debit) ?? undefined;
       if (!eurDebit) return setError(m.amount_invalid());
     }
     setError(null);
@@ -142,28 +136,15 @@ export function ExpenseForm({
       description: description || undefined,
       currency,
       grossMinor: gross,
-      fxRate: currency !== "EUR" && fxMode === "rate" ? fxRate : undefined,
-      fxDate: currency !== "EUR" && fxDate ? fxDate : undefined,
+      fxRate: currency !== "EUR" && fx.mode === "rate" ? fx.rate : undefined,
+      fxDate: currency !== "EUR" && fx.date ? fx.date : undefined,
       eurDebit,
       vatUnknown: vat.length === 0,
       vat,
       nights: costType === "lodging" ? covered : undefined,
       includesBreakfast: costType === "lodging" ? breakfast : undefined,
       fuel: costType === "transport" ? fuel : undefined,
-      hospitality:
-        costType === "hospitality"
-          ? {
-              occasion,
-              place,
-              participants: participants
-                .split("\n")
-                .map((p) => p.trim())
-                .filter(Boolean),
-              externalCount: Number(external) || 0,
-              confirmed,
-              ownMeal: ownMeal || undefined,
-            }
-          : undefined,
+      hospitality: costType === "hospitality" ? toHospitality(hospitality) : undefined,
       recipient: recipient === "unchecked" ? undefined : recipient,
       receiptIds,
       version: expense?.version,
@@ -270,41 +251,7 @@ export function ExpenseForm({
         </Field>
       ) : null}
 
-      {currency !== "EUR" ? (
-        <div className="grid gap-3 rounded-lg border p-3">
-          <Label>{m.fx_title()}</Label>
-          <div className="flex gap-4 text-sm">
-            <label className="flex items-center gap-2">
-              <input type="radio" checked={fxMode === "rate"} onChange={() => setFxMode("rate")} />
-              {m.fx_rate_mode()}
-            </label>
-            <label className="flex items-center gap-2">
-              <input type="radio" checked={fxMode === "debit"} onChange={() => setFxMode("debit")} />
-              {m.fx_debit_mode()}
-            </label>
-          </div>
-          {fxMode === "rate" ? (
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Field label={m.fx_rate({ currency })} hint={m.fx_rate_hint()}>
-                <Input
-                  inputMode="decimal"
-                  value={fxRate}
-                  onChange={(e) => setFxRate(e.target.value)}
-                  placeholder="1,1650"
-                  required
-                />
-              </Field>
-              <Field label={m.fx_date()}>
-                <Input type="date" value={fxDate} onChange={(e) => setFxDate(e.target.value)} />
-              </Field>
-            </div>
-          ) : (
-            <Field label={m.fx_debit()} hint={m.fx_debit_hint()}>
-              <Input inputMode="decimal" value={debit} onChange={(e) => setDebit(e.target.value)} required />
-            </Field>
-          )}
-        </div>
-      ) : null}
+      {currency !== "EUR" ? <FxFields currency={currency} value={fx} onChange={setFx} /> : null}
 
       {costType === "lodging" && nights.length ? (
         <div className="grid gap-2 rounded-lg border p-3">
@@ -341,109 +288,10 @@ export function ExpenseForm({
       ) : null}
 
       {costType === "hospitality" ? (
-        <div className="grid gap-3 rounded-lg border p-3 sm:grid-cols-2">
-          <Field label={m.hosp_occasion()}>
-            <Input value={occasion} onChange={(e) => setOccasion(e.target.value)} required />
-          </Field>
-          <Field label={m.hosp_place()}>
-            <Input value={place} onChange={(e) => setPlace(e.target.value)} required />
-          </Field>
-          <Field label={m.hosp_participants()} hint={m.hosp_participants_hint()} className="sm:col-span-2">
-            <Textarea
-              value={participants}
-              onChange={(e) => setParticipants(e.target.value)}
-              required
-              rows={3}
-            />
-          </Field>
-          <Field label={m.hosp_external()} className="content-start">
-            <Input
-              type="number"
-              min={1}
-              value={external}
-              onChange={(e) => setExternal(e.target.value)}
-              required
-            />
-          </Field>
-          <Field label={m.hosp_own_meal()} htmlFor="ownMeal" hint={m.hosp_own_meal_hint()}>
-            <Select
-              id="ownMeal"
-              value={ownMeal}
-              onChange={(e) => setOwnMeal(e.target.value as typeof ownMeal)}
-              required
-            >
-              <option value="" disabled>
-                {m.choose()}
-              </option>
-              <option value="breakfast">{m.breakfast()}</option>
-              <option value="lunch">{m.lunch()}</option>
-              <option value="dinner">{m.dinner()}</option>
-              <option value="none">{m.hosp_own_meal_none()}</option>
-            </Select>
-          </Field>
-          <label className="flex items-center gap-2 self-end pb-2 text-sm sm:col-span-2">
-            <Checkbox checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} required />
-            {m.hosp_confirm()}
-          </label>
-        </div>
+        <HospitalityFields value={hospitality} onChange={setHospitality} />
       ) : null}
 
-      <details className="group rounded-lg border" open={vatRows.length > 0}>
-        <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-2.5 text-sm font-medium">
-          {m.vat_title()}
-          <span className="flex items-center gap-2 text-xs font-normal text-muted-foreground">
-            {vatRows.length ? m.vat_n_rates({ count: String(vatRows.length) }) : m.vat_unknown()}
-            <ChevronDownIcon className="size-4 transition-transform group-open:rotate-180" />
-          </span>
-        </summary>
-        <div className="grid gap-2 border-t p-3">
-          <p className="text-xs text-muted-foreground">{m.vat_hint()}</p>
-          {vatRows.map((r, i) => (
-            <div key={i} className="grid grid-cols-[6rem_1fr_auto] items-end gap-2">
-              <Field label={m.vat_rate()}>
-                <Select
-                  value={r.rate}
-                  onChange={(e) =>
-                    setVatRows(vatRows.map((x, j) => (j === i ? { ...x, rate: e.target.value } : x)))
-                  }
-                >
-                  <option value="19">19 %</option>
-                  <option value="7">7 %</option>
-                  <option value="0">0 %</option>
-                </Select>
-              </Field>
-              <Field label={m.vat_gross_part()}>
-                <Input
-                  inputMode="decimal"
-                  value={r.amount}
-                  onChange={(e) =>
-                    setVatRows(vatRows.map((x, j) => (j === i ? { ...x, amount: e.target.value } : x)))
-                  }
-                />
-              </Field>
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label={m.remove()}
-                onClick={() => setVatRows(vatRows.filter((_, j) => j !== i))}
-              >
-                <Trash2Icon />
-              </Button>
-            </div>
-          ))}
-          <Button
-            variant="outline"
-            size="sm"
-            className="justify-self-start"
-            onClick={() =>
-              setVatRows([...vatRows, { rate: "19", amount: vatRows.length === 0 ? amount : "" }])
-            }
-          >
-            <PlusIcon />
-            {m.vat_add()}
-          </Button>
-        </div>
-      </details>
+      <VatFields rows={vatRows} grossAmount={amount} onChange={setVatRows} />
 
       {error ? <Alert variant="error">{error}</Alert> : null}
       <Button type="submit" size="lg" disabled={pending}>
