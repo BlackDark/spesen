@@ -45,7 +45,7 @@ the variable name. Invalid combinations stop the server at startup with a list o
 1. Start the container with `SPESEN_SETUP_TOKEN` (or read `/data/setup-token`).
 2. Open the URL, enter the token and create your account. You land on the settings page:
    enter your employer and your details (they appear on every claim).
-3. Optional: link Pocket ID under *Settings → Sign-in* (see below).
+3. Optional: link Pocket ID under *Settings → Security* (see below).
 
 OIDC only (`SPESEN_PASSWORD_LOGIN=false`): there is no setup page. Set
 `SPESEN_OIDC_ADMIN_GROUPS` and log in with a member of that group; the group grants the admin role
@@ -56,7 +56,7 @@ on every login.
 1. In Pocket ID create an OIDC client "Spesen" with callback URL
    `https://<your-host>/auth/oidc/callback`. Pocket ID clients use PKCE; Spesen always sends it.
 2. Set `SPESEN_OIDC_ISSUER`, `SPESEN_OIDC_CLIENT_ID` and `SPESEN_OIDC_CLIENT_SECRET(_FILE)`.
-3. Log in with your password once and click *Settings → Sign-in → Link*. From then on the
+3. Log in with your password once and click *Link* under *Settings → Security*. From then on the
    *Log in with Pocket ID* button signs you in. The identity is bound to issuer and subject,
    never to the email address.
 4. For additional users either create accounts as admin and let them link, or set
@@ -94,7 +94,7 @@ succeeded.
 
 ## Receipt reading
 
-With a provider configured, every newly uploaded receipt of every user is sent to it. The values it finds are offered in new expenses and count only once the user saves them. Except with a local model, receipts leave your server: check the provider's terms first, since free tiers may use the data for training. Photos are sent as a re-encoded JPEG without GPS and other metadata, PDFs unchanged. Users see the provider and model on the receipts page.
+With a provider configured, every newly uploaded receipt of every user is sent to it. The values it finds are offered in new expenses and count only once the user saves them. Except with a local model, receipts leave your server: check the provider's terms first, since free tiers may use the data for training. Photos are sent as a re-encoded JPEG without GPS and other metadata, PDFs unchanged. Users see the provider and model on the receipts page and under *Settings → Integrations*.
 
 | Provider | Settings |
 | --- | --- |
@@ -111,7 +111,7 @@ Spesen can watch a folder in Nextcloud, ownCloud or on a NAS, for example the ta
 
 A file younger than a minute is left for the next check, so an upload in progress is not read. If the server reports no date, the file waits until a later check finds it unchanged. A file the account already has is moved without a second receipt.
 
-The account's user sees the folder, the last check, errors and rejected files on the receipts page. Problems that concern no user, such as an unknown `SPESEN_WEBDAV_ACCOUNT`, are only in the log.
+The account's user sees the folder, the last check, errors and rejected files on the receipts page and under *Settings → Integrations*. Problems that concern no user, such as an unknown `SPESEN_WEBDAV_ACCOUNT`, are only in the log.
 
 - Nextcloud: `SPESEN_WEBDAV_URL=https://<host>/remote.php/dav/files/<user>/<folder>`, with an app password.
 - Bitrix24: `SPESEN_WEBDAV_URL=https://<portal>.bitrix24.de/company/personal/user/<id>/disk/path/<folder>`, with an application password if two-factor login is on.

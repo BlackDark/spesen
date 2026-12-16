@@ -60,6 +60,10 @@ Block submission for invalid trip chronology, invalid ownership, inconsistent mo
 
 Warn about duplicate evidence, potentially ineligible invoice recipient, repeated attendance at a work location, provided meals without an allowance, unusually expensive meals, fuel plus private mileage and expenses outside the travel period. Acknowledgements are tied to the current input revision and stored in the submitted snapshot. Warnings do not certify tax eligibility.
 
+## Settings
+
+Settings are divided into profile (with the employer), security (with the audit trail) and integrations. Each section has its own address. Integrations shows every user whether receipt reading and the import of a folder into their account are set up, with the provider and model or the folder's state. Both are configured on the server, not in the interface.
+
 ## Receipt reading
 
 An operator can connect an LLM provider that reads uploaded receipts ([ADR 0008](adr/0008-llm-suggests-receipt-values.md)). It is off by default and no Core function depends on it. Each new upload is read once; the user can start the reading of an older receipt and repeat a failed one. Found values fill the fields of a new expense that the user has not entered, with a request to check them and a list of uncertain fields. Reading never saves an expense, confirms a receipt or changes an original. Users see which provider and model receive their receipts. Logs name the receipt ID, provider and outcome, never receipt content.

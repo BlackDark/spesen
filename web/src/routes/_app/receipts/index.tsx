@@ -98,7 +98,9 @@ function Receipts() {
           {m.reading_notice({ reader: session.receiptReader })}
         </p>
       ) : null}
-      <ReceiptFolders />
+      <div className="mb-4 grid gap-4 empty:hidden">
+        <ReceiptFolders />
+      </div>
       {isLoading ? (
         <Skeleton className="h-60" />
       ) : (
