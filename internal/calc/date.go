@@ -1,6 +1,7 @@
 package calc
 
 import (
+	"cmp"
 	"fmt"
 	"time"
 )
@@ -48,14 +49,7 @@ func (d Date) Before(o Date) bool { return d.Compare(o) < 0 }
 
 // Compare returns -1, 0 or 1.
 func (d Date) Compare(o Date) int {
-	switch {
-	case d.Y != o.Y:
-		return sign(d.Y - o.Y)
-	case d.M != o.M:
-		return sign(int(d.M) - int(o.M))
-	default:
-		return sign(d.D - o.D)
-	}
+	return cmp.Or(cmp.Compare(d.Y, o.Y), cmp.Compare(d.M, o.M), cmp.Compare(d.D, o.D))
 }
 
 // Midnight returns the instant the date starts in loc.
@@ -74,16 +68,6 @@ func (d *Date) UnmarshalText(b []byte) error {
 	}
 	*d = p
 	return nil
-}
-
-func sign(n int) int {
-	switch {
-	case n < 0:
-		return -1
-	case n > 0:
-		return 1
-	}
-	return 0
 }
 
 // datesBetween lists every date from a to b inclusive.
