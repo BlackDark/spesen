@@ -27,17 +27,27 @@ func Load(ctx context.Context, db *sql.DB) (*Table, error) {
 	if err := t.loadCountries(ctx, db); err != nil {
 		return nil, err
 	}
-	rows, err := db.QueryContext(ctx, `SELECT year, country, city, full_day, partial, lodging, source, revision, reason FROM meal_rates WHERE active = 1`)
-	if err != nil {
+	if err := t.loadMealRates(ctx, db); err != nil {
 		return nil, err
 	}
+	if err := t.loadMileageRates(ctx, db); err != nil {
+		return nil, err
+	}
+	return t, nil
+}
+
+func (t *Table) loadMealRates(ctx context.Context, db *sql.DB) error {
+	rows, err := db.QueryContext(ctx, `SELECT year, country, city, full_day, partial, lodging, source, revision, reason FROM meal_rates WHERE active = 1`)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
 	for rows.Next() {
 		var m calc.MealRate
 		var loc calc.Location
 		var reason string
 		if err := rows.Scan(&m.Ref.Year, &loc.Country, &loc.City, &m.Full, &m.Partial, &m.Lodging, &m.Ref.Source, &m.Ref.Revision, &reason); err != nil {
-			rows.Close()
-			return nil, err
+			return err
 		}
 		m.Ref.Provisional = reason == "" && m.Ref.Source == provisionalSource(m.Ref.Year)
 		if reason != "" {
@@ -46,10 +56,13 @@ func Load(ctx context.Context, db *sql.DB) (*Table, error) {
 		m.Ref.Location, m.Ref.Table = loc, "meal_rates"
 		t.meal[key(m.Ref.Year, loc)] = m
 	}
-	rows.Close()
-	rows, err = db.QueryContext(ctx, `SELECT vehicle, valid_from, cents_per_km, source, revision FROM mileage_rates WHERE active = 1 ORDER BY valid_from`)
+	return rows.Err()
+}
+
+func (t *Table) loadMileageRates(ctx context.Context, db *sql.DB) error {
+	rows, err := db.QueryContext(ctx, `SELECT vehicle, valid_from, cents_per_km, source, revision FROM mileage_rates WHERE active = 1 ORDER BY valid_from`)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	defer rows.Close()
 	for rows.Next() {
@@ -57,16 +70,16 @@ func Load(ctx context.Context, db *sql.DB) (*Table, error) {
 		var from string
 		var m calc.MileageRate
 		if err := rows.Scan(&v, &from, &m.CentsPerKm, &m.Ref.Source, &m.Ref.Revision); err != nil {
-			return nil, err
+			return err
 		}
 		d, err := calc.ParseDate(from)
 		if err != nil {
-			return nil, err
+			return err
 		}
 		m.Ref.Table = "mileage_rates"
 		t.mileage[v] = append(t.mileage[v], mileageRow{d, m})
 	}
-	return t, rows.Err()
+	return rows.Err()
 }
 
 func (t *Table) loadCountries(ctx context.Context, db *sql.DB) error {

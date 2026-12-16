@@ -8,7 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"io/fs"
 	"slices"
 	"strconv"
 	"strings"
@@ -202,7 +201,7 @@ func seedDomestic(ctx context.Context, tx *sql.Tx, now string) error {
 		if stored {
 			continue
 		}
-		if err := insert(ctx, tx, Row{Year: year, Country: "DE", Label: "Deutschland", Full: d.full, Partial: d.partial, Lodging: d.lodging}, sourceDomestic, now); err != nil {
+		if err := insert(ctx, tx, Row{Year: year, Country: "DE", Label: "Deutschland", Full: d.full, Partial: d.partial, Lodging: d.lodging}, sourceDomestic, 1, now); err != nil {
 			return err
 		}
 	}
@@ -223,7 +222,7 @@ func seedForeign(ctx context.Context, tx *sql.Tx, countries map[string]string, n
 			return fmt.Errorf("foreign-rates-%d.csv: %w", year, err)
 		}
 		for _, r := range rows {
-			if err := insert(ctx, tx, r, foreignSource(year), now); err != nil {
+			if err := insert(ctx, tx, r, foreignSource(year), 1, now); err != nil {
 				return err
 			}
 		}
@@ -254,35 +253,26 @@ func exists(ctx context.Context, tx *sql.Tx, query string, args ...any) (bool, e
 }
 
 func readForeign(year int, countries map[string]string) ([]Row, error) {
-	f, err := fs.ReadFile(data.Files, fmt.Sprintf("foreign-rates-%d.csv", year))
+	f, err := data.Files.Open(fmt.Sprintf("foreign-rates-%d.csv", year))
 	if err != nil {
 		return nil, err
 	}
-	return ParseForeign(strings.NewReader(string(f)), year, countries)
+	defer f.Close()
+	return ParseForeign(f, year, countries)
 }
 
-func insert(ctx context.Context, tx *sql.Tx, r Row, source, now string) error {
-	_, err := tx.ExecContext(ctx, `INSERT INTO meal_rates(year, country, city, label, full_day, partial, lodging, source, revision, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`,
-		r.Year, r.Country, r.City, r.Label, r.Full, r.Partial, r.Lodging, source, now)
+func insert(ctx context.Context, tx *sql.Tx, r Row, source string, revision int, now string) error {
+	_, err := tx.ExecContext(ctx, `INSERT INTO meal_rates(year, country, city, label, full_day, partial, lodging, source, revision, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		r.Year, r.Country, r.City, r.Label, r.Full, r.Partial, r.Lodging, source, revision, now)
 	return err
 }
 
 // Import validates a further year's CSV and stores it as a new revision.
 func Import(ctx context.Context, db *sql.DB, year int, r io.Reader, source string) (int, error) {
-	var countries = map[string]string{}
-	rows, err := db.QueryContext(ctx, `SELECT bmf_name, iso FROM countries`)
+	countries, err := countryCodes(ctx, db)
 	if err != nil {
 		return 0, err
 	}
-	for rows.Next() {
-		var name, iso string
-		if err := rows.Scan(&name, &iso); err != nil {
-			rows.Close()
-			return 0, err
-		}
-		countries[name] = iso
-	}
-	rows.Close()
 	parsed, err := ParseForeign(r, year, countries)
 	if err != nil {
 		return 0, err
@@ -301,8 +291,7 @@ func Import(ctx context.Context, db *sql.DB, year int, r io.Reader, source strin
 		return 0, err
 	}
 	for _, p := range parsed {
-		if _, err := tx.ExecContext(ctx, `INSERT INTO meal_rates(year, country, city, label, full_day, partial, lodging, source, revision, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			p.Year, p.Country, p.City, p.Label, p.Full, p.Partial, p.Lodging, source, rev, now); err != nil {
+		if err := insert(ctx, tx, p, source, rev, now); err != nil {
 			return 0, err
 		}
 	}
@@ -310,6 +299,24 @@ func Import(ctx context.Context, db *sql.DB, year int, r io.Reader, source strin
 		return 0, err
 	}
 	return len(parsed), tx.Commit()
+}
+
+// countryCodes maps the stored BMF country names to ISO codes.
+func countryCodes(ctx context.Context, db *sql.DB) (map[string]string, error) {
+	rows, err := db.QueryContext(ctx, `SELECT bmf_name, iso FROM countries`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]string{}
+	for rows.Next() {
+		var name, iso string
+		if err := rows.Scan(&name, &iso); err != nil {
+			return nil, err
+		}
+		out[name] = iso
+	}
+	return out, rows.Err()
 }
 
 func hasDomestic(rows []Row) bool {
