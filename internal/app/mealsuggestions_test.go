@@ -32,8 +32,7 @@ func providedMeals(t *testing.T, a *App, u *User, tripID int64) string {
 func TestA34MealSuggestions(t *testing.T) {
 	a := newTestApp(t)
 	ctx := context.Background()
-	u := must(a.Setup(ctx, "tok", "tok", "user-a", "User A", "correct horse battery"))
-	must(a.SaveEmployer(ctx, u, EmployerInput{Name: "Example Company"}))
+	u := newUser(t, a)
 	trip := must(a.CreateTrip(ctx, u, TripInput{
 		Purpose: "Kundentermin", Start: "2026-04-13T08:00", StartTZ: "Europe/Berlin", End: "2026-04-15T18:00", EndTZ: "Europe/Berlin",
 		Nights: []NightDTO{{Date: "2026-04-13", Kind: "private_actual"}, {Date: "2026-04-14", Kind: "private_actual"}},
@@ -96,8 +95,7 @@ func TestA34MealSuggestions(t *testing.T) {
 func TestDeletedExpenseKeepsMealsTheUserEntered(t *testing.T) {
 	a := newTestApp(t)
 	ctx := context.Background()
-	u := must(a.Setup(ctx, "tok", "tok", "user-a", "User A", "correct horse battery"))
-	must(a.SaveEmployer(ctx, u, EmployerInput{Name: "Example Company"}))
+	u := newUser(t, a)
 	trip := must(a.CreateTrip(ctx, u, TripInput{Purpose: "Messe", Start: "2026-04-13T08:00", StartTZ: "Europe/Berlin", End: "2026-04-13T20:00", EndTZ: "Europe/Berlin",
 		Days: []DayDTO{{Date: "2026-04-13", Lunch: true}}}))
 	e := must(a.CreateExpense(ctx, u, ExpenseInput{TripID: &trip.ID, Date: "2026-04-13", CostType: "hospitality", Payer: "employer", Currency: "EUR", GrossMinor: 5000, VATUnknown: true,

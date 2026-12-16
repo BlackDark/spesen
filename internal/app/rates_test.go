@@ -33,7 +33,7 @@ func TestA28OverrideAffectsDraftsOnly(t *testing.T) {
 	submitted, _ := submit(t, a, u, claimFor(t, a, u, "2026-05-04", first).ID)
 
 	old := domesticRate(t, a, u, 2026)
-	change := RateOverride{Amounts: rates.Amounts{Full: 3000, Partial: 1500, Lodging: 2000}, Reason: "Gesetzesänderung"}
+	change := RateOverride{Full: 3000, Partial: 1500, Lodging: 2000, Reason: "Gesetzesänderung"}
 	if err := a.OverrideRate(ctx, u, old.ID, change); err != nil {
 		t.Fatal(err)
 	}
@@ -68,7 +68,7 @@ func TestA28ImportReplacesOverrides(t *testing.T) {
 	a := newTestApp(t)
 	ctx := context.Background()
 	u := newUser(t, a)
-	change := RateOverride{Amounts: rates.Amounts{Full: 3000, Partial: 1500, Lodging: 2000}, Reason: "Vorläufig"}
+	change := RateOverride{Full: 3000, Partial: 1500, Lodging: 2000, Reason: "Vorläufig"}
 	if err := a.OverrideRate(ctx, u, domesticRate(t, a, u, 2026).ID, change); err != nil {
 		t.Fatal(err)
 	}

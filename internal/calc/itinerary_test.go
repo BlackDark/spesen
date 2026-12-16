@@ -6,16 +6,6 @@ import (
 	"time"
 )
 
-func countIssues(r *Result, code string) int {
-	n := 0
-	for _, i := range r.Issues {
-		if i.Code == code {
-			n++
-		}
-	}
-	return n
-}
-
 func schedule(t *Trip, date string, typ DayType, country string) {
 	in := t.Days[MustDate(date)]
 	in.DayType, in.LocationOverride, in.OverrideReason = typ, &Location{Country: country}, "confirmed"
@@ -32,7 +22,7 @@ func TestA16DayBetweenNightsInTransitNeedsSchedule(t *testing.T) {
 	}
 
 	r := run(t, Input{Trips: []Trip{longFlight()}})
-	eq(t, "one unresolved day", countIssues(r, "itinerary.unresolved"), 1)
+	eq(t, "one unresolved day", len(issuesFor(r, "itinerary.unresolved")), 1)
 	for _, i := range r.Issues {
 		if i.Code == "itinerary.unresolved" {
 			eq(t, "severity", i.Severity, Blocker)
@@ -75,7 +65,7 @@ func TestA16DateLineNeedsEveryDay(t *testing.T) {
 	tr.CrossesDateLine = true
 	tr.Nights[MustDate("2026-03-02")] = NightEmployer
 	tr.Nights[MustDate("2026-03-03")] = NightEmployer
-	eq(t, "every day unresolved", countIssues(run(t, Input{Trips: []Trip{tr}}), "itinerary.unresolved"), 3)
+	eq(t, "every day unresolved", len(issuesFor(run(t, Input{Trips: []Trip{tr}}), "itinerary.unresolved")), 3)
 
 	schedule(&tr, "2026-03-02", DayPartial, "DE")
 	schedule(&tr, "2026-03-03", DayNone, "XF")

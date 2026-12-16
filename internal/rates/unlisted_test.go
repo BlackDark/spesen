@@ -2,27 +2,18 @@ package rates
 
 import (
 	"context"
-	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 
 	"github.com/blackdark/spesen/internal/calc"
-	"github.com/blackdark/spesen/internal/db"
 	"github.com/blackdark/spesen/internal/money"
 )
 
 func seededTable(t *testing.T) *Table {
 	t.Helper()
 	ctx := context.Background()
-	conn, err := db.Open(ctx, filepath.Join(t.TempDir(), "spesen.db"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { conn.Close() })
-	if err := Seed(ctx, conn); err != nil {
-		t.Fatal(err)
-	}
+	conn := seededDB(t)
 	table, err := Load(ctx, conn)
 	if err != nil {
 		t.Fatal(err)

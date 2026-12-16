@@ -1,7 +1,6 @@
 package app
 
 import (
-	"archive/zip"
 	"bytes"
 	"context"
 	"crypto/sha256"
@@ -10,7 +9,6 @@ import (
 	"image/color"
 	"image/draw"
 	"image/png"
-	"io"
 	"log/slog"
 	"os"
 	"os/exec"
@@ -54,7 +52,7 @@ func openTestApp(t *testing.T, dir string, store storage.Store) *App {
 	if err := export.ExtractFonts(fontDir); err != nil {
 		t.Fatal(err)
 	}
-	a, err := New(ctx, conn, Config{DataDir: filepath.Join(dir, "data"), Store: store, Typst: typstBin(t), FontDir: fontDir, MaxUploadBytes: 25 << 20, MaxPixels: 40_000_000, MaxPDFPages: 50}, slog.New(slog.NewTextHandler(testLogWriter(), nil)))
+	a, err := New(ctx, conn, Config{DataDir: filepath.Join(dir, "data"), Store: store, Typst: typstBin(t), FontDir: fontDir, MaxUploadBytes: 25 << 20, MaxPixels: 40_000_000, MaxPDFPages: 50}, slog.New(slog.DiscardHandler))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -75,7 +73,7 @@ func syntheticReceipt(n byte) []byte {
 	img := image.NewRGBA(image.Rect(0, 0, 420, 640))
 	draw.Draw(img, img.Bounds(), &image.Uniform{color.White}, image.Point{}, draw.Src)
 	gray := &image.Uniform{color.RGBA{60, 60, 60, 255}}
-	for i := 0; i < 14; i++ {
+	for i := range 14 {
 		w := 120 + (int(n)*37+i*53)%220
 		draw.Draw(img, image.Rect(30, 40+i*38, 30+w, 52+i*38), gray, image.Point{}, draw.Src)
 	}
@@ -113,11 +111,10 @@ func TestF01FirstWorkingFlow(t *testing.T) {
 		Start: "2026-04-13T08:00", StartTZ: "Europe/Berlin", End: "2026-04-15T18:00", EndTZ: "Europe/Berlin",
 		Nights: []NightDTO{{Date: "2026-04-13", Kind: "private_actual"}, {Date: "2026-04-14", Kind: "private_actual"}},
 	}))
-	hotel := must(a.CreateExpense(ctx, u, ExpenseInput{
+	must(a.CreateExpense(ctx, u, ExpenseInput{
 		TripID: &trip.ID, Date: "2026-04-15", CostType: "lodging", Payer: "user", Supplier: "Hotel Hafen", Currency: "EUR", GrossMinor: 17800,
 		VATUnknown: true, Nights: []string{"2026-04-13", "2026-04-14"}, IncludesBreakfast: true, ReceiptIDs: []int64{receipt(t, a, u, "hotel.png", 1)},
 	}))
-	_ = hotel
 	trip = must(a.GetTrip(ctx, u, trip.ID))
 	breakfasts := 0
 	for _, d := range trip.Days {
@@ -151,9 +148,6 @@ func TestF01FirstWorkingFlow(t *testing.T) {
 	pdf1, _ := must2(a.VersionFile(ctx, u, claim.ID, 1, "pdf"))
 	zip1, _ := must2(a.VersionFile(ctx, u, claim.ID, 1, "zip"))
 	checkZip(t, zip1, 3)
-	if err := os.WriteFile(filepath.Join(os.TempDir(), "spesen-f01-v1.pdf"), pdf1, 0o644); err != nil {
-		t.Log(err)
-	}
 
 	// Submitted data is locked server-side.
 	if _, err := a.UpdateExpense(ctx, u, software.ID, software.ExpenseInput); err != ErrLocked {
@@ -187,10 +181,6 @@ func TestF01FirstWorkingFlow(t *testing.T) {
 		t.Fatal("unlock while paid must fail")
 	}
 	must(a.UndoPaid(ctx, u, claim.ID, "Zahlung storniert"))
-	pdf2, _ := must2(a.VersionFile(ctx, u, claim.ID, 2, "pdf"))
-	if err := os.WriteFile(filepath.Join(os.TempDir(), "spesen-f01-v2.pdf"), pdf2, 0o644); err != nil {
-		t.Log(err)
-	}
 
 	// A27: backup, restore into a clean location and verify by checksum.
 	restored := filepath.Join(t.TempDir(), "restore")
@@ -238,16 +228,7 @@ func must2[A, B any](a A, b B, err error) (A, B) {
 
 func checkZip(t *testing.T, b []byte, evidence int) {
 	t.Helper()
-	zr, err := zip.NewReader(bytes.NewReader(b), int64(len(b)))
-	if err != nil {
-		t.Fatal(err)
-	}
-	files := map[string][]byte{}
-	for _, f := range zr.File {
-		r, _ := f.Open()
-		data, _ := io.ReadAll(r)
-		files[f.Name] = data
-	}
+	files := unzip(t, b)
 	manifest := string(files["manifest-sha256.txt"])
 	n := 0
 	for name, data := range files {
@@ -270,11 +251,4 @@ func checkZip(t *testing.T, b []byte, evidence int) {
 			t.Errorf("zip misses %s", want)
 		}
 	}
-}
-
-func testLogWriter() io.Writer {
-	if os.Getenv("SPESEN_TEST_LOG") != "" {
-		return os.Stderr
-	}
-	return io.Discard
 }
