@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
   BanIcon,
@@ -16,12 +16,12 @@ import { toast } from "sonner";
 import {
   confirmReceiptMutation,
   deleteReceiptMutation,
-  listReceiptsOptions,
   voidReceiptMutation,
 } from "@/api/gen/@tanstack/react-query.gen";
 import type { Receipt } from "@/api/gen/types.gen";
 import { PageHeader } from "@/components/common";
 import { ReceiptCapture, ReceiptFilePicker, useUploadReceipts } from "@/components/receipt-capture";
+import { ReceiptReading } from "@/components/receipt-reading";
 import { SelfIssuedDialog } from "@/components/self-issued";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -30,6 +30,8 @@ import { Input } from "@/components/ui/input";
 import { Alert, EmptyState, Skeleton } from "@/components/ui/misc";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs";
 import { formatDate, formatWeekday } from "@/lib/format";
+import { useReceipts } from "@/lib/receipts";
+import { useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
@@ -43,7 +45,8 @@ export const Route = createFileRoute("/_app/receipts/")({
 function Receipts() {
   const { focus } = Route.useSearch();
   const navigate = useNavigate();
-  const { data = [], isLoading } = useQuery(listReceiptsOptions({ query: {} }));
+  const { data = [], isLoading } = useReceipts();
+  const { data: session } = useSession();
   const upload = useUploadReceipts();
   const [dragging, setDragging] = useState(false);
   const inbox = data.filter((r) => r.status === "inbox");
@@ -88,6 +91,11 @@ function Receipts() {
         <UploadIcon className="size-4" />
         {m.drop_hint()}
       </p>
+      {session?.receiptReader ? (
+        <p className="mb-4 text-sm text-muted-foreground">
+          {m.reading_notice({ reader: session.receiptReader })}
+        </p>
+      ) : null}
       {isLoading ? (
         <Skeleton className="h-60" />
       ) : (
@@ -269,6 +277,7 @@ function ReceiptDialog({ receipt, onClose }: { receipt?: Receipt; onClose: () =>
             </a>
           ) : null}
           {r.duplicate ? <Alert variant="warning">{m.duplicate_text()}</Alert> : null}
+          <ReceiptReading receipt={r} />
           {r.status === "inbox" ? (
             <>
               <p className="text-sm text-muted-foreground">{m.confirm_receipt_text()}</p>

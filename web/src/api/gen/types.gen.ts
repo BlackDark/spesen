@@ -526,10 +526,15 @@ export type Receipt = {
     note: string;
     number: string;
     pages: number;
+    /**
+     * state of the automatic reading; absent when the receipt was not read
+     */
+    reading?: 'pending' | 'done' | 'failed';
     selfIssued?: SelfIssued;
     sha256: string;
     size: number;
     status: 'inbox' | 'confirmed' | 'void';
+    suggestion?: Suggestion;
     voidReason?: string;
 };
 
@@ -563,6 +568,10 @@ export type SessionInfo = {
     oidcLabel: string;
     passwordEnabled: boolean;
     /**
+     * provider and model that new receipts are sent to; absent when reading is off or nobody is logged in
+     */
+    receiptReader?: string;
+    /**
      * absent when not logged in
      */
     user?: User;
@@ -590,6 +599,22 @@ export type StopDto = {
 export type SubmitInput = {
     acknowledgeWarnings?: boolean;
     revision: string;
+};
+
+export type Suggestion = {
+    costType?: 'transport' | 'meals' | 'lodging' | 'incidental' | 'hospitality' | 'tools_equipment' | 'software_services' | 'other_outlay';
+    currency?: string;
+    date?: string;
+    /**
+     * gross amount in minor units of the currency
+     */
+    grossMinor?: number;
+    supplier?: string;
+    /**
+     * fields the reader had to guess
+     */
+    uncertain?: Array<'date' | 'supplier' | 'amount' | 'costType' | 'vat'>;
+    vat?: Array<VatPortion>;
 };
 
 export type Suggestions = {
@@ -1918,6 +1943,33 @@ export type GetReceiptPreviewResponses = {
 };
 
 export type GetReceiptPreviewResponse = GetReceiptPreviewResponses[keyof GetReceiptPreviewResponses];
+
+export type ReadReceiptData = {
+    body?: never;
+    path: {
+        id: number;
+    };
+    query?: never;
+    url: '/api/receipts/{id}/read';
+};
+
+export type ReadReceiptErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ReadReceiptError = ReadReceiptErrors[keyof ReadReceiptErrors];
+
+export type ReadReceiptResponses = {
+    /**
+     * OK
+     */
+    200: Receipt;
+};
+
+export type ReadReceiptResponse = ReadReceiptResponses[keyof ReadReceiptResponses];
 
 export type VoidReceiptData = {
     body: ReasonBody;

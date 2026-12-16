@@ -36,11 +36,18 @@ export default defineConfig({
       dependencies: ["desktop"],
     },
   ],
-  webServer: {
-    command: `sh e2e/serve.sh ${port}`,
-    url: `http://127.0.0.1:${port}/healthz`,
-    reuseExistingServer: false,
-    timeout: 120_000,
-    stdout: "pipe",
-  },
+  webServer: [
+    {
+      command: `node e2e/reader.mjs ${port + 1}`,
+      port: port + 1,
+      reuseExistingServer: false,
+    },
+    {
+      command: `sh e2e/serve.sh ${port}`,
+      url: `http://127.0.0.1:${port}/healthz`,
+      reuseExistingServer: false,
+      timeout: 120_000,
+      stdout: "pipe",
+    },
+  ],
 });

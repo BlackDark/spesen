@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/blackdark/spesen/internal/api"
+	"github.com/blackdark/spesen/internal/extract"
 	"github.com/blackdark/spesen/internal/storage"
 )
 
@@ -26,6 +27,7 @@ type Config struct {
 	PasswordLogin  bool
 	OIDC           *api.OIDCConfig
 	S3             *storage.S3Config
+	Extract        *extract.Config // nil turns receipt reading off
 	Typst          string
 	MaxUploadBytes int64
 	MaxPixels      int64
@@ -101,6 +103,9 @@ func LoadConfig() (*Config, error) {
 	if c.S3, err = s3Config(); err != nil {
 		errs = append(errs, err)
 	}
+	if c.Extract, err = extractConfig(); err != nil {
+		errs = append(errs, err)
+	}
 	if !c.PasswordLogin && c.OIDC == nil {
 		errs = append(errs, errors.New("enable at least one login mode (SPESEN_PASSWORD_LOGIN or SPESEN_OIDC_ISSUER)"))
 	}
@@ -149,6 +154,38 @@ func s3Config() (*storage.S3Config, error) {
 	} {
 		if required.value == "" {
 			errs = append(errs, fmt.Errorf("%s is required when S3 storage is configured", required.name))
+		}
+	}
+	return &c, errors.Join(errs...)
+}
+
+// extractConfig returns nil when no provider is configured. Receipts are only
+// sent to a provider the operator names.
+func extractConfig() (*extract.Config, error) {
+	key, err := secret("SPESEN_EXTRACT_API_KEY")
+	if err != nil {
+		return nil, err
+	}
+	c := extract.Config{Provider: env("SPESEN_EXTRACT_PROVIDER", ""), APIKey: key, Model: env("SPESEN_EXTRACT_MODEL", ""), BaseURL: env("SPESEN_EXTRACT_BASE_URL", "")}
+	if c == (extract.Config{}) {
+		return nil, nil
+	}
+	var errs []error
+	switch c.Provider {
+	case "claude", "gemini":
+		if c.APIKey == "" {
+			errs = append(errs, fmt.Errorf("SPESEN_EXTRACT_API_KEY is required for %s", c.Provider))
+		}
+	case "openai":
+		if c.Model == "" {
+			errs = append(errs, errors.New("SPESEN_EXTRACT_MODEL is required for openai"))
+		}
+	default:
+		errs = append(errs, errors.New("SPESEN_EXTRACT_PROVIDER must be claude, gemini or openai"))
+	}
+	if c.BaseURL != "" {
+		if u, err := url.Parse(c.BaseURL); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+			errs = append(errs, errors.New("SPESEN_EXTRACT_BASE_URL must be an absolute http(s) URL"))
 		}
 	}
 	return &c, errors.Join(errs...)

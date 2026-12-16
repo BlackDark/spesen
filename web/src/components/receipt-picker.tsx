@@ -1,21 +1,29 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CheckIcon, ExternalLinkIcon, FileIcon, PlusIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { confirmReceiptMutation, listReceiptsOptions } from "@/api/gen/@tanstack/react-query.gen";
+import { confirmReceiptMutation } from "@/api/gen/@tanstack/react-query.gen";
 import type { Receipt } from "@/api/gen/types.gen";
 import { ReceiptCapture, ReceiptFilePicker } from "@/components/receipt-capture";
+import { ReadingPending } from "@/components/receipt-reading";
 import { SelfIssuedDialog } from "@/components/self-issued";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/input";
 import { Alert } from "@/components/ui/misc";
 import { formatDate } from "@/lib/format";
+import { useReceipts } from "@/lib/receipts";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
 /** Lets the user attach existing inbox/confirmed receipts or capture new ones. */
-export function ReceiptPicker({ selected, onChange }: { selected: number[]; onChange: (ids: number[]) => void }) {
-  const { data: receipts = [] } = useQuery(listReceiptsOptions({ query: {} }));
+export function ReceiptPicker({
+  selected,
+  onChange,
+}: {
+  selected: number[];
+  onChange: (ids: number[]) => void;
+}) {
+  const { data: receipts = [] } = useReceipts();
   const usable = receipts.filter((r) => r.status !== "void");
   const chosen = usable.filter((r) => selected.includes(r.id));
   const available = usable.filter((r) => !selected.includes(r.id) && r.expenses.length === 0);
@@ -50,6 +58,7 @@ export function ReceiptPicker({ selected, onChange }: { selected: number[]; onCh
         <ReceiptFilePicker onUploaded={add} />
         <SelfIssuedDialog onCreated={(id) => add([id])} />
       </div>
+      {chosen.some((r) => r.reading === "pending") ? <ReadingPending /> : null}
       {pending.length > 0 ? (
         <div className="grid gap-2">
           <p className="text-sm text-muted-foreground">{m.confirm_receipt_text()}</p>

@@ -7,6 +7,24 @@ export function formatCents(cents: number | undefined | null, currency = "EUR"):
   return new Intl.NumberFormat(intlLocale(), { style: "currency", currency }).format((cents ?? 0) / 100);
 }
 
+const exponents: Record<string, number> = {
+  JPY: 0,
+  KRW: 0,
+  ISK: 0,
+  CLP: 0,
+  VND: 0,
+  BHD: 3,
+  KWD: 3,
+  OMR: 3,
+  JOD: 3,
+  TND: 3,
+};
+
+/** Number of decimals of a currency's minor unit. */
+export function exponentOf(currency: string) {
+  return exponents[currency] ?? 2;
+}
+
 /** Formats an amount in minor units of any currency. */
 export function formatMinor(minor: number, currency: string, exponent = 2): string {
   return new Intl.NumberFormat(intlLocale(), {

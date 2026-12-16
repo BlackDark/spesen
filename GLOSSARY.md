@@ -162,6 +162,15 @@ _German_: Belegnummer
 The exact file the user uploaded. For a paper receipt, the uploaded capture, not the paper.
 _German_: Originaldatei
 
+**Receipt reading**:
+Automatic reading of a receipt by a configured model.
+_German_: Belegerkennung
+_Avoid_: OCR
+
+**Suggestion**:
+The values a receipt reading found. The user checks and saves them in an expense.
+_German_: Vorschlag
+
 **Archived receipt**:
 A confirmed receipt kept immutably, including its original files. Previews and export images are derivatives of it.
 _German_: Archivbeleg

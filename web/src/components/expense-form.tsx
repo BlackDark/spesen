@@ -1,28 +1,18 @@
 import { ChevronDownIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
-import type { Expense, ExpenseInput, VatPortion } from "@/api/gen/types.gen";
+import type { Expense, ExpenseInput, Suggestion, VatPortion } from "@/api/gen/types.gen";
 import { costTypeLabel } from "@/components/common";
 import { ReceiptPicker } from "@/components/receipt-picker";
+import { FilledFromReceipt, hasValues } from "@/components/receipt-reading";
 import { Button } from "@/components/ui/button";
 import { Checkbox, Field, Input, Label, Select, Textarea } from "@/components/ui/input";
 import { Alert } from "@/components/ui/misc";
-import { formatWeekday, minorToInput, parseAmount, todayISO } from "@/lib/format";
+import { exponentOf, formatWeekday, minorToInput, parseAmount, todayISO } from "@/lib/format";
+import { useReceipts } from "@/lib/receipts";
 import { m } from "@/paraglide/messages";
 
 const travelTypes = ["transport", "lodging", "meals", "incidental", "hospitality"] as const;
 const outlayTypes = ["tools_equipment", "software_services", "other_outlay"] as const;
-const exponents: Record<string, number> = {
-  JPY: 0,
-  KRW: 0,
-  ISK: 0,
-  CLP: 0,
-  VND: 0,
-  BHD: 3,
-  KWD: 3,
-  OMR: 3,
-  JOD: 3,
-  TND: 3,
-};
 const currencies = [
   "EUR",
   "USD",
@@ -40,11 +30,13 @@ const currencies = [
   "AUD",
 ];
 
-export function exponentOf(currency: string) {
-  return exponents[currency] ?? 2;
-}
-
 type VatRow = { rate: string; amount: string };
+
+const toVatRows = (portions: VatPortion[], currency: string): VatRow[] =>
+  portions.map((v) => ({
+    rate: String(v.rateBp / 100),
+    amount: minorToInput(v.grossMinor, exponentOf(currency)),
+  }));
 
 export function ExpenseForm({
   tripId,
@@ -63,7 +55,8 @@ export function ExpenseForm({
 }) {
   const types = tripId ? travelTypes : outlayTypes;
   const [costType, setCostType] = useState<ExpenseInput["costType"]>(expense?.costType ?? types[0]);
-  const [date, setDate] = useState(expense?.date ?? tripRange?.start ?? todayISO());
+  const defaultDate = tripRange?.start ?? todayISO();
+  const [date, setDate] = useState(expense?.date ?? defaultDate);
   const [payer, setPayer] = useState<ExpenseInput["payer"]>(expense?.payer ?? "user");
   const [currency, setCurrency] = useState(expense?.currency ?? "EUR");
   const exp = exponentOf(currency);
@@ -80,12 +73,7 @@ export function ExpenseForm({
   const [breakfast, setBreakfast] = useState(expense?.includesBreakfast ?? false);
   const [fuel, setFuel] = useState(expense?.fuel ?? false);
   const [receiptIds, setReceiptIds] = useState<number[]>(expense?.receiptIds ?? []);
-  const [vatRows, setVatRows] = useState<VatRow[]>(
-    (expense?.vat ?? []).map((v) => ({
-      rate: String(v.rateBp / 100),
-      amount: minorToInput(v.grossMinor, exponentOf(expense?.currency ?? "EUR")),
-    })),
-  );
+  const [vatRows, setVatRows] = useState<VatRow[]>(toVatRows(expense?.vat ?? [], expense?.currency ?? "EUR"));
   const h = expense?.hospitality;
   const [occasion, setOccasion] = useState(h?.occasion ?? "");
   const [place, setPlace] = useState(h?.place ?? "");
@@ -93,6 +81,26 @@ export function ExpenseForm({
   const [external, setExternal] = useState(String(h?.externalCount ?? 1));
   const [confirmed, setConfirmed] = useState(h?.confirmed ?? false);
   const [error, setError] = useState<string | null>(null);
+  const [filledFrom, setFilledFrom] = useState<Suggestion | null>(null);
+  const { data: receipts = [] } = useReceipts();
+
+  /** Takes over suggested values where the user has not entered anything yet. */
+  const fill = (s: Suggestion) => {
+    if (s.date && date === defaultDate) setDate(s.date);
+    if (s.supplier && !supplier) setSupplier(s.supplier);
+    const suggestedType = types.find((t) => t === s.costType);
+    if (suggestedType && costType === types[0]) setCostType(suggestedType);
+    if (s.grossMinor && s.currency && currencies.includes(s.currency) && !amount) {
+      setCurrency(s.currency);
+      setAmount(minorToInput(s.grossMinor, exponentOf(s.currency)));
+      if (s.vat && !vatRows.length) setVatRows(toVatRows(s.vat, s.currency));
+    }
+  };
+  const suggestion = receipts.find((r) => receiptIds.includes(r.id) && hasValues(r.suggestion))?.suggestion;
+  if (!expense && !filledFrom && suggestion) {
+    setFilledFrom(suggestion);
+    fill(suggestion);
+  }
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -151,6 +159,7 @@ export function ExpenseForm({
   return (
     <form className="grid gap-4" onSubmit={submit}>
       <ReceiptPicker selected={receiptIds} onChange={setReceiptIds} />
+      {filledFrom ? <FilledFromReceipt suggestion={filledFrom} /> : null}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={m.cost_type()} htmlFor="costType">

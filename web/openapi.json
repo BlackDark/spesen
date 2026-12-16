@@ -1871,6 +1871,15 @@
             "format": "int64",
             "type": "integer"
           },
+          "reading": {
+            "description": "state of the automatic reading; absent when the receipt was not read",
+            "enum": [
+              "pending",
+              "done",
+              "failed"
+            ],
+            "type": "string"
+          },
           "selfIssued": {
             "$ref": "#/components/schemas/SelfIssued"
           },
@@ -1888,6 +1897,9 @@
               "void"
             ],
             "type": "string"
+          },
+          "suggestion": {
+            "$ref": "#/components/schemas/Suggestion"
           },
           "voidReason": {
             "type": "string"
@@ -2002,6 +2014,10 @@
           "passwordEnabled": {
             "type": "boolean"
           },
+          "receiptReader": {
+            "description": "provider and model that new receipts are sent to; absent when reading is off or nobody is logged in",
+            "type": "string"
+          },
           "user": {
             "$ref": "#/components/schemas/User",
             "description": "absent when not logged in"
@@ -2092,6 +2108,59 @@
         "required": [
           "revision"
         ],
+        "type": "object"
+      },
+      "Suggestion": {
+        "additionalProperties": false,
+        "properties": {
+          "costType": {
+            "enum": [
+              "transport",
+              "meals",
+              "lodging",
+              "incidental",
+              "hospitality",
+              "tools_equipment",
+              "software_services",
+              "other_outlay"
+            ],
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string"
+          },
+          "grossMinor": {
+            "description": "gross amount in minor units of the currency",
+            "format": "int64",
+            "type": "integer"
+          },
+          "supplier": {
+            "type": "string"
+          },
+          "uncertain": {
+            "description": "fields the reader had to guess",
+            "items": {
+              "enum": [
+                "date",
+                "supplier",
+                "amount",
+                "costType",
+                "vat"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "vat": {
+            "items": {
+              "$ref": "#/components/schemas/VATPortion"
+            },
+            "type": "array"
+          }
+        },
         "type": "object"
       },
       "Suggestions": {
@@ -4797,6 +4866,53 @@
           }
         ],
         "summary": "PNG preview of a page",
+        "tags": [
+          "receipts"
+        ]
+      }
+    },
+    "/api/receipts/{id}/read": {
+      "post": {
+        "operationId": "readReceipt",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Receipt"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Queue an unread receipt, or one whose reading failed, for automatic reading",
         "tags": [
           "receipts"
         ]

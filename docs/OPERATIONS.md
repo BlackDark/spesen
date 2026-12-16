@@ -26,6 +26,10 @@ the variable name. Invalid combinations stop the server at startup with a list o
 | `SPESEN_S3_ENDPOINT` | – | Stores originals and exports in a bucket, e.g. `https://s3.eu-central-1.amazonaws.com` (see [S3 storage](#s3-storage)). Setting any `SPESEN_S3_*` variable requires all of them. |
 | `SPESEN_S3_REGION` / `_BUCKET` | – | Region name expected by the provider and name of an existing bucket. |
 | `SPESEN_S3_ACCESS_KEY_ID` / `_SECRET_ACCESS_KEY` | – | Credentials. |
+| `SPESEN_EXTRACT_PROVIDER` | – | Turns on [receipt reading](#receipt-reading): `claude`, `gemini` or `openai` (any OpenAI-compatible API). Setting any other `SPESEN_EXTRACT_*` variable requires it. |
+| `SPESEN_EXTRACT_API_KEY` | – | API key. Required for `claude` and `gemini`. |
+| `SPESEN_EXTRACT_MODEL` | `claude-opus-5-5` / `gemini-flash-latest` | Model name. Required for `openai`. |
+| `SPESEN_EXTRACT_BASE_URL` | the provider's API | Other endpoint, e.g. `https://openrouter.ai/api/v1` or `http://ollama:11434/v1`. |
 | `SPESEN_TYPST` | `typst` | Typst binary (the image sets `/usr/local/bin/typst`). |
 | `SPESEN_MAX_UPLOAD_MB` | `25` | Upload limit per file (1–25). |
 | `SPESEN_MAX_MEGAPIXELS` | `40` | Image size limit (1–40). |
@@ -83,6 +87,19 @@ docker compose up -d
 
 Going back works the same way in the other direction. Delete the old copy only after `verify`
 succeeded.
+
+## Receipt reading
+
+With a provider configured, every newly uploaded receipt of every user is sent to it. The values it finds are offered in new expenses and count only once the user saves them. Except with a local model, receipts leave your server: check the provider's terms first, since free tiers may use the data for training. Photos are sent as a re-encoded JPEG without GPS and other metadata, PDFs unchanged. Users see the provider and model on the receipts page.
+
+| Provider | Settings |
+| --- | --- |
+| Claude | `SPESEN_EXTRACT_PROVIDER=claude`, `SPESEN_EXTRACT_API_KEY` |
+| Gemini | `SPESEN_EXTRACT_PROVIDER=gemini`, `SPESEN_EXTRACT_API_KEY` |
+| OpenRouter | `SPESEN_EXTRACT_PROVIDER=openai`, `SPESEN_EXTRACT_BASE_URL=https://openrouter.ai/api/v1`, `SPESEN_EXTRACT_API_KEY`, `SPESEN_EXTRACT_MODEL` |
+| Ollama | `SPESEN_EXTRACT_PROVIDER=openai`, `SPESEN_EXTRACT_BASE_URL=http://<host>:11434/v1`, `SPESEN_EXTRACT_MODEL` (a vision model) |
+
+The model must read images, and PDFs for PDF receipts. Rate limits and temporary errors are retried. If Claude declines a receipt, the API may answer with a fallback model. The log has one line per reading with the receipt ID, model, duration and error. Receipts uploaded before reading was turned on can be read one by one from the receipt dialog.
 
 ## Backup and restore
 

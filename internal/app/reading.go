@@ -1,0 +1,180 @@
+package app
+
+import (
+	"bytes"
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"image/jpeg"
+	"image/png"
+	"time"
+
+	"github.com/blackdark/spesen/internal/calc"
+)
+
+const (
+	readingTimeout    = 3 * time.Minute
+	readingRetryDelay = time.Minute
+
+	readingWidthPt   = 1200
+	readingMaxPixels = 7000 // providers reject images with an edge above 8000 pixels
+)
+
+// ReceiptReader suggests expense fields from a receipt file.
+type ReceiptReader interface {
+	// Label names the provider and model for users and logs.
+	Label() string
+	Read(ctx context.Context, mime string, data []byte) (*Suggestion, error)
+}
+
+// Suggestion holds the values a reader found on a receipt. Empty fields were
+// not found. It never changes an expense; the user saves the values.
+type Suggestion struct {
+	Date       string            `json:"date,omitempty"`
+	Supplier   string            `json:"supplier,omitempty"`
+	Currency   string            `json:"currency,omitempty"`
+	GrossMinor int64             `json:"grossMinor,omitempty" doc:"gross amount in minor units of the currency"`
+	CostType   calc.CostType     `json:"costType,omitempty" enum:"transport,meals,lodging,incidental,hospitality,tools_equipment,software_services,other_outlay"`
+	VAT        []calc.VATPortion `json:"vat,omitempty"`
+	Uncertain  []string          `json:"uncertain,omitempty" enum:"date,supplier,amount,costType,vat" doc:"fields the reader had to guess"`
+}
+
+type readingJob struct {
+	id        int64
+	key, mime string
+}
+
+func (a *App) wakeReading() {
+	select {
+	case a.readingWake <- struct{}{}:
+	default:
+	}
+}
+
+// RunReading reads queued receipts one at a time until ctx ends. The database
+// is the queue, so a receipt interrupted by a restart is read again.
+func (a *App) RunReading(ctx context.Context) {
+	if a.Cfg.Reader == nil {
+		return
+	}
+	for ctx.Err() == nil {
+		found, err := a.readNext(ctx)
+		if found && err == nil {
+			continue
+		}
+		var retry <-chan time.Time
+		if err != nil && ctx.Err() == nil {
+			a.Log.Error("receipt reading", "err", err)
+			retry = time.After(readingRetryDelay)
+		}
+		select {
+		case <-ctx.Done():
+		case <-a.readingWake:
+		case <-retry:
+		}
+	}
+}
+
+// readNext reads the oldest queued receipt; it reports false when none waits.
+func (a *App) readNext(ctx context.Context) (bool, error) {
+	var job readingJob
+	err := a.DB.QueryRowContext(ctx, `SELECT id, storage_key, mime FROM receipts WHERE reading_state = 'pending' AND status <> 'void' ORDER BY id LIMIT 1`).Scan(&job.id, &job.key, &job.mime)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	start := time.Now()
+	suggestion, readErr := a.readReceipt(ctx, job)
+	if ctx.Err() != nil {
+		return true, ctx.Err()
+	}
+	log := a.Log.With("receipt", job.id, "reader", a.Cfg.Reader.Label(), "took", time.Since(start).Round(time.Millisecond).String())
+	if readErr != nil {
+		log.Warn("receipt reading failed", "err", readErr)
+	} else {
+		log.Info("receipt read")
+	}
+	return true, a.saveReading(ctx, job, suggestion)
+}
+
+func (a *App) readReceipt(ctx context.Context, job readingJob) (*Suggestion, error) {
+	ctx, cancel := context.WithTimeout(ctx, readingTimeout)
+	defer cancel()
+	data, err := a.Files.Read(ctx, job.key)
+	if err != nil {
+		return nil, err
+	}
+	mime := job.mime
+	if mime != "application/pdf" {
+		if data, err = a.readingImage(ctx, mime, data); err != nil {
+			return nil, err
+		}
+		mime = "image/jpeg"
+	}
+	return a.Cfg.Reader.Read(ctx, mime, data)
+}
+
+// readingImage renders a photo upright, without metadata such as GPS and
+// within the providers' size limits.
+func (a *App) readingImage(ctx context.Context, mime string, data []byte) ([]byte, error) {
+	_, ext, _ := detectByMime(mime)
+	rendered, err := a.Typst.Preview(ctx, data, ext, 1, readingWidthPt)
+	if err != nil {
+		return nil, err
+	}
+	img, err := png.Decode(bytes.NewReader(rendered))
+	if err != nil {
+		return nil, err
+	}
+	if height := img.Bounds().Dy(); height > readingMaxPixels {
+		if rendered, err = a.Typst.Preview(ctx, data, ext, 1, max(1, readingWidthPt*readingMaxPixels/height)); err != nil {
+			return nil, err
+		}
+		if img, err = png.Decode(bytes.NewReader(rendered)); err != nil {
+			return nil, err
+		}
+	}
+	var out bytes.Buffer
+	if err := jpeg.Encode(&out, img, &jpeg.Options{Quality: 85}); err != nil {
+		return nil, err
+	}
+	return out.Bytes(), nil
+}
+
+// saveReading stores the result; a nil suggestion marks the reading failed.
+func (a *App) saveReading(ctx context.Context, job readingJob, s *Suggestion) error {
+	state, encoded := "failed", sql.NullString{}
+	if s != nil {
+		b, err := json.Marshal(s)
+		if err != nil {
+			return err
+		}
+		state, encoded = "done", sql.NullString{String: string(b), Valid: true}
+	}
+	// SQLite reuses the id of a deleted receipt; the storage key is unique.
+	_, err := a.DB.ExecContext(ctx, `UPDATE receipts SET reading_state = ?, suggestion_json = ? WHERE id = ? AND storage_key = ? AND reading_state = 'pending'`, state, encoded, job.id, job.key)
+	return err
+}
+
+// ReadReceipt queues a receipt that was not read yet or whose reading failed.
+// Repeating the request while it waits changes nothing.
+func (a *App) ReadReceipt(ctx context.Context, u *User, id int64) (*Receipt, error) {
+	if a.Cfg.Reader == nil {
+		return nil, Invalid("reading.off", "receipt reading is not configured")
+	}
+	r, err := a.GetReceipt(ctx, u, id)
+	if err != nil {
+		return nil, err
+	}
+	if r.Kind != "file" || r.Status == "void" || r.Reading == "done" {
+		return nil, Invalid("reading.not_possible", "this receipt cannot be read again")
+	}
+	if _, err := a.DB.ExecContext(ctx, `UPDATE receipts SET reading_state = 'pending' WHERE id = ? AND user_id = ? AND reading_state IN ('', 'failed')`, id, u.ID); err != nil {
+		return nil, err
+	}
+	a.wakeReading()
+	return a.GetReceipt(ctx, u, id)
+}

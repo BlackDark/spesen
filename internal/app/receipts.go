@@ -34,6 +34,8 @@ type Receipt struct {
 	CreatedAt   string       `json:"createdAt"`
 	ConfirmedAt string       `json:"confirmedAt,omitempty"`
 	Expenses    []ExpenseRef `json:"expenses"`
+	Reading     string       `json:"reading,omitempty" enum:"pending,done,failed" doc:"state of the automatic reading; absent when the receipt was not read"`
+	Suggestion  *Suggestion  `json:"suggestion,omitempty"`
 }
 
 // ExpenseRef is an expense a receipt supports.
@@ -119,10 +121,14 @@ func (a *App) Upload(ctx context.Context, u *User, filename string, data []byte,
 		return nil, err
 	}
 	name := sanitizeName(filename, ext)
+	reading := ""
+	if a.Cfg.Reader != nil {
+		reading = "pending"
+	}
 	var id int64
 	err = a.tx(ctx, func(tx *sql.Tx) error {
-		res, err := tx.ExecContext(ctx, `INSERT INTO receipts(user_id, kind, status, sha256, filename, mime, size, pages, storage_key, preview_key, note, created_at) VALUES (?, 'file', 'inbox', ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			u.ID, sum, name, mime, size, pages, key, previewKey, note, a.stamp())
+		res, err := tx.ExecContext(ctx, `INSERT INTO receipts(user_id, kind, status, sha256, filename, mime, size, pages, storage_key, preview_key, note, created_at, reading_state) VALUES (?, 'file', 'inbox', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			u.ID, sum, name, mime, size, pages, key, previewKey, note, a.stamp(), reading)
 		if err != nil {
 			return err
 		}
@@ -134,6 +140,7 @@ func (a *App) Upload(ctx context.Context, u *User, filename string, data []byte,
 		a.Files.Remove(ctx, previewKey)
 		return nil, err
 	}
+	a.wakeReading()
 	return a.GetReceipt(ctx, u, id)
 }
 
@@ -324,7 +331,7 @@ func (a *App) ListReceipts(ctx context.Context, u *User, status string) ([]*Rece
 }
 
 func (a *App) loadReceipts(ctx context.Context, userID int64, where string, args ...any) ([]*Receipt, error) {
-	rows, err := a.DB.QueryContext(ctx, `SELECT r.id, r.kind, r.status, coalesce(r.number, ''), r.filename, r.mime, r.size, r.pages, r.sha256, r.preview_key <> '', r.self_json, r.note, r.void_reason, r.created_at, coalesce(r.confirmed_at, ''),
+	rows, err := a.DB.QueryContext(ctx, `SELECT r.id, r.kind, r.status, coalesce(r.number, ''), r.filename, r.mime, r.size, r.pages, r.sha256, r.preview_key <> '', r.self_json, r.note, r.void_reason, r.created_at, coalesce(r.confirmed_at, ''), r.reading_state, r.suggestion_json,
 		(SELECT count(*) FROM receipts d WHERE d.user_id = r.user_id AND d.sha256 = r.sha256 AND d.sha256 <> '' AND d.id <> r.id AND d.status <> 'void') > 0
 		FROM receipts r WHERE r.user_id = ? AND `+where+` ORDER BY r.id DESC`, append([]any{userID}, args...)...)
 	if err != nil {
@@ -333,14 +340,21 @@ func (a *App) loadReceipts(ctx context.Context, userID int64, where string, args
 	var out []*Receipt
 	for rows.Next() {
 		r := &Receipt{}
-		var self sql.NullString
-		if err := rows.Scan(&r.ID, &r.Kind, &r.Status, &r.Number, &r.Filename, &r.Mime, &r.Size, &r.Pages, &r.SHA256, &r.HasPreview, &self, &r.Note, &r.VoidReason, &r.CreatedAt, &r.ConfirmedAt, &r.Duplicate); err != nil {
+		var self, suggestion sql.NullString
+		if err := rows.Scan(&r.ID, &r.Kind, &r.Status, &r.Number, &r.Filename, &r.Mime, &r.Size, &r.Pages, &r.SHA256, &r.HasPreview, &self, &r.Note, &r.VoidReason, &r.CreatedAt, &r.ConfirmedAt, &r.Reading, &suggestion, &r.Duplicate); err != nil {
 			rows.Close()
 			return nil, err
 		}
 		if self.Valid {
 			r.SelfIssued = &SelfIssued{}
 			_ = json.Unmarshal([]byte(self.String), r.SelfIssued)
+		}
+		if suggestion.Valid {
+			r.Suggestion = &Suggestion{}
+			_ = json.Unmarshal([]byte(suggestion.String), r.Suggestion)
+		}
+		if r.Reading == "pending" && a.Cfg.Reader == nil {
+			r.Reading = ""
 		}
 		out = append(out, r)
 	}
