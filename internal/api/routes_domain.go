@@ -112,8 +112,7 @@ func (s *Server) registerReceipts(api huma.API) {
 	tags := []string{"receipts"}
 	authed(s, api, huma.Operation{OperationID: "listReceipts", Method: http.MethodGet, Path: "/api/receipts", Tags: tags},
 		func(ctx context.Context, u *app.User, in *receiptListQuery) (*body[[]*app.Receipt], error) {
-			list, err := s.app.ListReceipts(ctx, u, in.Status)
-			return wrap(nonNilSlice(list), err)
+			return wrap(s.app.ListReceipts(ctx, u, in.Status))
 		})
 	authed(s, api, huma.Operation{OperationID: "uploadReceipt", Method: http.MethodPost, Path: "/api/receipts", Tags: tags, DefaultStatus: 201, MaxBodyBytes: 26 << 20,
 		Summary: "Upload an original receipt (JPEG, PNG or PDF) into the inbox"},
@@ -178,8 +177,7 @@ func (s *Server) registerClaims(api huma.API) {
 	tags := []string{"claims"}
 	authed(s, api, huma.Operation{OperationID: "listClaims", Method: http.MethodGet, Path: "/api/claims", Tags: tags},
 		func(ctx context.Context, u *app.User, _ *empty) (*body[[]*app.Claim], error) {
-			list, err := s.app.ListClaims(ctx, u)
-			return wrap(nonNilSlice(list), err)
+			return wrap(s.app.ListClaims(ctx, u))
 		})
 	authed(s, api, huma.Operation{OperationID: "createClaim", Method: http.MethodPost, Path: "/api/claims", Tags: tags, DefaultStatus: 201},
 		func(ctx context.Context, u *app.User, in *body[app.ClaimInput]) (*body[*app.Claim], error) {
@@ -272,11 +270,4 @@ func (s *Server) registerRates(api huma.API) {
 		func(ctx context.Context, u *app.User, in *idBody[app.RateOverride]) (*empty, error) {
 			return &empty{}, s.app.OverrideRate(ctx, u, in.ID, in.Body)
 		})
-}
-
-func nonNilSlice[T any](s []T) []T {
-	if s == nil {
-		return []T{}
-	}
-	return s
 }

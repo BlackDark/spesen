@@ -9,7 +9,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"strconv"
 	"sync"
 	"time"
 
@@ -176,20 +175,8 @@ type AuditEntry struct {
 
 // Audit lists the user's audit trail, newest first.
 func (a *App) Audit(ctx context.Context, userID int64, limit int) ([]AuditEntry, error) {
-	rows, err := a.DB.QueryContext(ctx, `SELECT id, entity, coalesce(entity_id, 0), action, reason, data_json, at FROM audit_log WHERE owner_id = ? ORDER BY id DESC LIMIT ?`, userID, limit)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	out := []AuditEntry{}
-	for rows.Next() {
-		var e AuditEntry
-		if err := rows.Scan(&e.ID, &e.Entity, &e.EntityID, &e.Action, &e.Reason, &e.Data, &e.At); err != nil {
-			return nil, err
-		}
-		out = append(out, e)
-	}
-	return out, rows.Err()
+	return queryAll(ctx, a.DB, func(rows *sql.Rows) (e AuditEntry, err error) {
+		err = rows.Scan(&e.ID, &e.Entity, &e.EntityID, &e.Action, &e.Reason, &e.Data, &e.At)
+		return e, err
+	}, `SELECT id, entity, coalesce(entity_id, 0), action, reason, data_json, at FROM audit_log WHERE owner_id = ? ORDER BY id DESC LIMIT ?`, userID, limit)
 }
-
-func formatInt(n int64) string { return strconv.FormatInt(n, 10) }

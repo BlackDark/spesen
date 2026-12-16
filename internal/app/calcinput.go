@@ -182,17 +182,3 @@ func frozenDays(ctx context.Context, q querier, userID int64) (map[int64]map[cal
 	}
 	return out, rows.Err()
 }
-
-// Overview is the calculation view of all the user's trips and outlays.
-type Overview struct {
-	Result *calc.Result `json:"result"`
-}
-
-// Calculate returns the current server-side calculation (C03).
-func (a *App) Calculate(ctx context.Context, u *User) (*calc.Result, error) {
-	ud, err := a.loadUserData(ctx, a.DB, u.ID)
-	if err != nil {
-		return nil, err
-	}
-	return calc.Compute(ud.input, a.Rates()), nil
-}

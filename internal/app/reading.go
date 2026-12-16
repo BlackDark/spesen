@@ -121,7 +121,7 @@ func (a *App) readReceipt(ctx context.Context, job readingJob) (*Suggestion, err
 // readingImage renders a photo upright, without metadata such as GPS and
 // within the providers' size limits.
 func (a *App) readingImage(ctx context.Context, mime string, data []byte) ([]byte, error) {
-	_, ext, _ := detectByMime(mime)
+	ext := extensionOf(mime)
 	rendered, err := a.Typst.Preview(ctx, data, ext, 1, readingWidthPt)
 	if err != nil {
 		return nil, err

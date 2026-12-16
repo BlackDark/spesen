@@ -159,20 +159,10 @@ func (a *App) ListUsers(ctx context.Context, actor *User) ([]AccountSummary, err
 	if !actor.Admin {
 		return nil, ErrForbidden
 	}
-	rows, err := a.DB.QueryContext(ctx, `SELECT id, coalesce(username, ''), name, is_admin OR oidc_admin, active, oidc_subject IS NOT NULL FROM users ORDER BY id`)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	out := []AccountSummary{}
-	for rows.Next() {
-		var s AccountSummary
-		if err := rows.Scan(&s.ID, &s.Username, &s.Name, &s.Admin, &s.Active, &s.OIDCLinked); err != nil {
-			return nil, err
-		}
-		out = append(out, s)
-	}
-	return out, rows.Err()
+	return queryAll(ctx, a.DB, func(rows *sql.Rows) (s AccountSummary, err error) {
+		err = rows.Scan(&s.ID, &s.Username, &s.Name, &s.Admin, &s.Active, &s.OIDCLinked)
+		return s, err
+	}, `SELECT id, coalesce(username, ''), name, is_admin OR oidc_admin, active, oidc_subject IS NOT NULL FROM users ORDER BY id`)
 }
 
 // SetActive activates or deactivates an account; deactivation ends its

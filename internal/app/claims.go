@@ -22,6 +22,19 @@ type ClaimInput struct {
 	PeriodEnd   string `json:"periodEnd" format:"date"`
 }
 
+func (in ClaimInput) validate() error {
+	if err := validDate(in.PeriodStart); err != nil {
+		return err
+	}
+	if err := validDate(in.PeriodEnd); err != nil {
+		return err
+	}
+	if in.PeriodEnd < in.PeriodStart {
+		return Invalid("claim.period_invalid", "period end is before start")
+	}
+	return nil
+}
+
 // ClaimVersion is a submitted, immutable version.
 type ClaimVersion struct {
 	Version      int    `json:"version"`
@@ -89,14 +102,8 @@ type Preview struct {
 
 // CreateClaim creates a draft and selects the suggested items.
 func (a *App) CreateClaim(ctx context.Context, u *User, in ClaimInput) (*Claim, error) {
-	if err := validDate(in.PeriodStart); err != nil {
+	if err := in.validate(); err != nil {
 		return nil, err
-	}
-	if err := validDate(in.PeriodEnd); err != nil {
-		return nil, err
-	}
-	if in.PeriodEnd < in.PeriodStart {
-		return nil, Invalid("claim.period_invalid", "period end is before start")
 	}
 	emp, err := requireEmployer(ctx, a.DB, u.ID)
 	if err != nil {
@@ -141,7 +148,7 @@ func (a *App) CreateClaim(ctx context.Context, u *User, in ClaimInput) (*Claim, 
 // suggestions lists unclaimed trips by local end date, unclaimed outlays by
 // expense date and advances dated no later than the period end.
 func (a *App) suggestions(ctx context.Context, q querier, userID, employerID int64, start, end string) (Suggestions, error) {
-	var s Suggestions
+	s := Suggestions{Trips: []*Trip{}, Outlays: []*Expense{}, Advances: []*Advance{}}
 	trips, err := a.loadTrips(ctx, q, userID, "t.claim_id IS NULL AND t.employer_id = ?", employerID)
 	if err != nil {
 		return s, err
@@ -157,7 +164,6 @@ func (a *App) suggestions(ctx context.Context, q querier, userID, employerID int
 	if s.Advances, err = a.loadAdvances(ctx, q, userID, "a.claim_id IS NULL AND a.employer_id = ? AND a.date <= ?", employerID, end); err != nil {
 		return s, err
 	}
-	s.Trips, s.Outlays = nonNil(s.Trips), nonNil(s.Outlays)
 	return s, nil
 }
 
@@ -168,55 +174,34 @@ func (a *App) ListClaims(ctx context.Context, u *User) ([]*Claim, error) {
 
 // GetClaim loads one owned claim.
 func (a *App) GetClaim(ctx context.Context, u *User, id int64) (*Claim, error) {
-	list, err := a.loadClaims(ctx, a.DB, u.ID, "id = ?", id)
-	if err != nil {
-		return nil, err
-	}
-	if len(list) == 0 {
-		return nil, ErrNotFound
-	}
-	return list[0], nil
+	return first(a.loadClaims(ctx, a.DB, u.ID, "id = ?", id))
 }
 
 func (a *App) loadClaims(ctx context.Context, q querier, userID int64, where string, args ...any) ([]*Claim, error) {
-	rows, err := q.QueryContext(ctx, `SELECT id, employer_id, title, period_start, period_end, status, coalesce(number, ''), current_version, coalesce(paid_at, ''), paid_note, version FROM claims WHERE user_id = ? AND `+where+` ORDER BY period_end DESC, id DESC`, append([]any{userID}, args...)...)
+	out, err := queryAll(ctx, q, func(rows *sql.Rows) (*Claim, error) {
+		c := &Claim{}
+		err := rows.Scan(&c.ID, &c.EmployerID, &c.Title, &c.PeriodStart, &c.PeriodEnd, &c.Status, &c.Number, &c.CurrentVersion, &c.PaidAt, &c.PaidNote, &c.Version)
+		return c, err
+	}, `SELECT id, employer_id, title, period_start, period_end, status, coalesce(number, ''), current_version, coalesce(paid_at, ''), paid_note, version FROM claims WHERE user_id = ? AND `+where+` ORDER BY period_end DESC, id DESC`, append([]any{userID}, args...)...)
 	if err != nil {
 		return nil, err
 	}
-	var out []*Claim
-	for rows.Next() {
-		c := &Claim{}
-		if err := rows.Scan(&c.ID, &c.EmployerID, &c.Title, &c.PeriodStart, &c.PeriodEnd, &c.Status, &c.Number, &c.CurrentVersion, &c.PaidAt, &c.PaidNote, &c.Version); err != nil {
-			rows.Close()
-			return nil, err
-		}
-		out = append(out, c)
-	}
-	rows.Close()
 	for _, c := range out {
-		if c.TripIDs, err = ids(ctx, q, `SELECT id FROM trips WHERE claim_id = ? ORDER BY start_at`, c.ID); err != nil {
+		if c.TripIDs, err = queryIDs(ctx, q, `SELECT id FROM trips WHERE claim_id = ? ORDER BY start_at`, c.ID); err != nil {
 			return nil, err
 		}
-		if c.OutlayIDs, err = ids(ctx, q, `SELECT id FROM expenses WHERE claim_id = ? ORDER BY date`, c.ID); err != nil {
+		if c.OutlayIDs, err = queryIDs(ctx, q, `SELECT id FROM expenses WHERE claim_id = ? ORDER BY date`, c.ID); err != nil {
 			return nil, err
 		}
-		if c.AdvanceIDs, err = ids(ctx, q, `SELECT id FROM advances WHERE claim_id = ? ORDER BY date`, c.ID); err != nil {
+		if c.AdvanceIDs, err = queryIDs(ctx, q, `SELECT id FROM advances WHERE claim_id = ? ORDER BY date`, c.ID); err != nil {
 			return nil, err
 		}
-		vrows, err := q.QueryContext(ctx, `SELECT version, submitted_at, payout, pdf_sha256, zip_sha256, coalesce(superseded_at, ''), unlock_reason FROM claim_versions WHERE claim_id = ? ORDER BY version DESC`, c.ID)
-		if err != nil {
+		if c.Versions, err = queryAll(ctx, q, func(rows *sql.Rows) (v ClaimVersion, err error) {
+			err = rows.Scan(&v.Version, &v.SubmittedAt, &v.Payout, &v.PDFSHA256, &v.ZipSHA256, &v.SupersededAt, &v.UnlockReason)
+			return v, err
+		}, `SELECT version, submitted_at, payout, pdf_sha256, zip_sha256, coalesce(superseded_at, ''), unlock_reason FROM claim_versions WHERE claim_id = ? ORDER BY version DESC`, c.ID); err != nil {
 			return nil, err
 		}
-		c.Versions = []ClaimVersion{}
-		for vrows.Next() {
-			var v ClaimVersion
-			if err := vrows.Scan(&v.Version, &v.SubmittedAt, &v.Payout, &v.PDFSHA256, &v.ZipSHA256, &v.SupersededAt, &v.UnlockReason); err != nil {
-				vrows.Close()
-				return nil, err
-			}
-			c.Versions = append(c.Versions, v)
-		}
-		vrows.Close()
 		if c.Status != "draft" && len(c.Versions) > 0 {
 			c.Payout = c.Versions[0].Payout
 		}
@@ -224,36 +209,16 @@ func (a *App) loadClaims(ctx context.Context, q querier, userID int64, where str
 	return out, nil
 }
 
-func ids(ctx context.Context, q querier, query string, args ...any) ([]int64, error) {
-	rows, err := q.QueryContext(ctx, query, args...)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	out := []int64{}
-	for rows.Next() {
-		var id int64
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		out = append(out, id)
-	}
-	return out, rows.Err()
-}
-
 // draftClaim loads a claim and requires it to be an editable draft.
 func (a *App) draftClaim(ctx context.Context, q querier, userID, id int64) (*Claim, error) {
-	list, err := a.loadClaims(ctx, q, userID, "id = ?", id)
+	c, err := first(a.loadClaims(ctx, q, userID, "id = ?", id))
 	if err != nil {
 		return nil, err
 	}
-	if len(list) == 0 {
-		return nil, ErrNotFound
-	}
-	if list[0].Status != "draft" {
+	if c.Status != "draft" {
 		return nil, ErrLocked
 	}
-	return list[0], nil
+	return c, nil
 }
 
 // ClaimItem identifies an item to add to or remove from a draft.
@@ -325,14 +290,8 @@ func (a *App) SetClaimItem(ctx context.Context, u *User, claimID int64, item Cla
 
 // UpdateClaim changes a draft's title or period.
 func (a *App) UpdateClaim(ctx context.Context, u *User, id int64, in ClaimInput) (*Claim, error) {
-	if err := validDate(in.PeriodStart); err != nil {
+	if err := in.validate(); err != nil {
 		return nil, err
-	}
-	if err := validDate(in.PeriodEnd); err != nil {
-		return nil, err
-	}
-	if in.PeriodEnd < in.PeriodStart {
-		return nil, Invalid("claim.period_invalid", "period end is before start")
 	}
 	err := a.tx(ctx, func(tx *sql.Tx) error {
 		if _, err := a.draftClaim(ctx, tx, u.ID, id); err != nil {
@@ -374,25 +333,21 @@ func (a *App) DeleteClaim(ctx context.Context, u *User, id int64) error {
 // PreviewClaim computes the claim with all of the user's trips so the daily
 // cap and frozen amounts apply (C07).
 func (a *App) PreviewClaim(ctx context.Context, u *User, id int64) (*Preview, error) {
-	p, _, err := a.preview(ctx, a.DB, u.ID, id)
-	return p, err
+	return a.preview(ctx, a.DB, u.ID, id)
 }
 
-func (a *App) preview(ctx context.Context, q querier, userID, id int64) (*Preview, *userData, error) {
-	list, err := a.loadClaims(ctx, q, userID, "id = ?", id)
+func (a *App) preview(ctx context.Context, q querier, userID, id int64) (*Preview, error) {
+	c, err := first(a.loadClaims(ctx, q, userID, "id = ?", id))
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
-	if len(list) == 0 {
-		return nil, nil, ErrNotFound
-	}
-	c := list[0]
 	ud, err := a.loadUserData(ctx, q, userID)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	res := calc.Compute(ud.input, a.Rates())
-	p := &Preview{Claim: c, Trips: []PreviewTrip{}, Outlays: []PreviewOutlay{}, Blockers: []calc.Issue{}, Warnings: []calc.Issue{}, Notices: []calc.Issue{}}
+	p := &Preview{Claim: c, Trips: []PreviewTrip{}, Outlays: []PreviewOutlay{}, Blockers: []calc.Issue{}, Warnings: []calc.Issue{}, Notices: []calc.Issue{},
+		Suggestions: Suggestions{Trips: []*Trip{}, Outlays: []*Expense{}, Advances: []*Advance{}}}
 	tripSet, expSet := map[int64]bool{}, map[int64]bool{}
 	for _, t := range ud.trips {
 		if slices.Contains(c.TripIDs, t.ID) {
@@ -411,7 +366,7 @@ func (a *App) preview(ctx context.Context, q querier, userID, id int64) (*Previe
 		}
 	}
 	if p.Advances, err = a.loadAdvances(ctx, q, userID, "a.claim_id = ?", id); err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	var adv []calc.Cents
 	for _, v := range p.Advances {
@@ -422,6 +377,17 @@ func (a *App) preview(ctx context.Context, q querier, userID, id int64) (*Previe
 	if len(c.TripIDs) == 0 && len(c.OutlayIDs) == 0 {
 		issues = append(issues, calc.Issue{Severity: calc.Warning, RuleID: calc.RuleTotals, Code: "claim.empty"})
 	}
+	p.addIssues(issues)
+	if c.Status == "draft" {
+		if p.Suggestions, err = a.suggestions(ctx, q, userID, c.EmployerID, c.PeriodStart, c.PeriodEnd); err != nil {
+			return nil, err
+		}
+	}
+	p.Revision, err = p.revision()
+	return p, err
+}
+
+func (p *Preview) addIssues(issues []calc.Issue) {
 	for _, is := range issues {
 		switch is.Severity {
 		case calc.Blocker:
@@ -432,12 +398,10 @@ func (a *App) preview(ctx context.Context, q querier, userID, id int64) (*Previe
 			p.Notices = append(p.Notices, is)
 		}
 	}
-	if c.Status == "draft" {
-		if p.Suggestions, err = a.suggestions(ctx, q, userID, c.EmployerID, c.PeriodStart, c.PeriodEnd); err != nil {
-			return nil, nil, err
-		}
-	}
-	p.Suggestions.Trips, p.Suggestions.Outlays, p.Suggestions.Advances = nonNil(p.Suggestions.Trips), nonNil(p.Suggestions.Outlays), nonNil(p.Suggestions.Advances)
+}
+
+// revision identifies the content the user reviews; suggestions do not count.
+func (p *Preview) revision() (string, error) {
 	rev, err := json.Marshal(struct {
 		C       *Claim
 		T       []PreviewTrip
@@ -445,13 +409,12 @@ func (a *App) preview(ctx context.Context, q querier, userID, id int64) (*Previe
 		A       []*Advance
 		Tot     calc.ClaimTotals
 		B, W, N []calc.Issue
-	}{c, p.Trips, p.Outlays, p.Advances, p.Totals, p.Blockers, p.Warnings, p.Notices})
+	}{p.Claim, p.Trips, p.Outlays, p.Advances, p.Totals, p.Blockers, p.Warnings, p.Notices})
 	if err != nil {
-		return nil, nil, err
+		return "", err
 	}
 	sum := sha256.Sum256(rev)
-	p.Revision = hex.EncodeToString(sum[:12])
-	return p, ud, nil
+	return hex.EncodeToString(sum[:12]), nil
 }
 
 // SubmitInput confirms the reviewed revision and acknowledges warnings.
@@ -470,7 +433,7 @@ type SubmitInput struct {
 func (a *App) SubmitClaim(ctx context.Context, u *User, id int64, in SubmitInput) (*Claim, error) {
 	var stored []string
 	err := a.tx(ctx, func(tx *sql.Tx) error {
-		p, ud, err := a.preview(ctx, tx, u.ID, id)
+		p, err := a.preview(ctx, tx, u.ID, id)
 		if err != nil {
 			return err
 		}
@@ -513,7 +476,7 @@ func (a *App) SubmitClaim(ctx context.Context, u *User, id int64, in SubmitInput
 		if len(c.Versions) > 0 {
 			previousReason = c.Versions[0].UnlockReason
 		}
-		snap, err := a.buildSnapshot(ctx, tx, p, ud, user, emp, number, version, previousReason, in.AcknowledgeWarnings)
+		snap, err := a.buildSnapshot(ctx, tx, p, user, emp, number, version, previousReason, in.AcknowledgeWarnings)
 		if err != nil {
 			return err
 		}
@@ -599,7 +562,7 @@ func countryNames(ctx context.Context, q querier) (map[string]string, error) {
 	return out, rows.Err()
 }
 
-func (a *App) buildSnapshot(ctx context.Context, q querier, p *Preview, ud *userData, u *User, emp export.Party, number string, version int, previousReason string, ack bool) (*export.Snapshot, error) {
+func (a *App) buildSnapshot(ctx context.Context, q querier, p *Preview, u *User, emp export.Party, number string, version int, previousReason string, ack bool) (*export.Snapshot, error) {
 	now := a.stamp()
 	s := &export.Snapshot{
 		SchemaVersion: export.SchemaVersion, App: "spesen", Locale: u.Locale,
@@ -693,24 +656,11 @@ func (a *App) buildSnapshot(ctx context.Context, q querier, p *Preview, ud *user
 			r.SelfIssued = si
 		}
 		if r.Kind == "file" {
-			_, ext, _ := detectByMime(r.Mime)
-			r.ZipPath = "evidence/" + r.Number + ext
+			r.ZipPath = "evidence/" + r.Number + extensionOf(r.Mime)
 		}
 		s.Receipts = append(s.Receipts, r)
 	}
 	return s, nil
-}
-
-func detectByMime(m string) (string, string, bool) {
-	switch m {
-	case "image/jpeg":
-		return m, ".jpg", true
-	case "image/png":
-		return m, ".png", true
-	case "application/pdf":
-		return m, ".pdf", true
-	}
-	return m, "", false
 }
 
 // UnlockClaim returns a submitted claim to draft for correction (P15). The
@@ -820,19 +770,16 @@ func (a *App) recoverSubmissions(ctx context.Context) error {
 	if _, err := a.Files.Staging(""); err != nil {
 		return err
 	}
-	referenced := map[string]bool{}
-	rows, err := a.DB.QueryContext(ctx, `SELECT pdf_key, zip_key FROM claim_versions`)
+	keys, err := queryAll(ctx, a.DB, func(rows *sql.Rows) (keys [2]string, err error) {
+		err = rows.Scan(&keys[0], &keys[1])
+		return keys, err
+	}, `SELECT pdf_key, zip_key FROM claim_versions`)
 	if err != nil {
 		return err
 	}
-	for rows.Next() {
-		var p, z string
-		if err := rows.Scan(&p, &z); err != nil {
-			rows.Close()
-			return err
-		}
-		referenced[p], referenced[z] = true, true
+	referenced := map[string]bool{}
+	for _, k := range keys {
+		referenced[k[0]], referenced[k[1]] = true, true
 	}
-	rows.Close()
 	return a.Files.Sweep("exports", referenced, a.Log)
 }

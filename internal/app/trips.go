@@ -180,12 +180,6 @@ func tripLocked(ctx context.Context, q querier, tripID int64) (bool, error) {
 	return status.Valid && status.String != "draft", nil
 }
 
-type querier interface {
-	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
-	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
-	ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error)
-}
-
 // CreateTrip records a new trip for the user's employer.
 func (a *App) CreateTrip(ctx context.Context, u *User, in TripInput) (*Trip, error) {
 	start, end, err := in.normalize()
@@ -353,14 +347,7 @@ func writeTripChildren(ctx context.Context, tx *sql.Tx, id int64, in TripInput) 
 
 // GetTrip loads one owned trip.
 func (a *App) GetTrip(ctx context.Context, u *User, id int64) (*Trip, error) {
-	trips, err := a.loadTrips(ctx, a.DB, u.ID, "t.id = ?", id)
-	if err != nil {
-		return nil, err
-	}
-	if len(trips) == 0 {
-		return nil, ErrNotFound
-	}
-	return trips[0], nil
+	return first(a.loadTrips(ctx, a.DB, u.ID, "t.id = ?", id))
 }
 
 // ListTrips lists the user's trips, newest first.
@@ -369,31 +356,29 @@ func (a *App) ListTrips(ctx context.Context, u *User) ([]*Trip, error) {
 }
 
 func (a *App) loadTrips(ctx context.Context, q querier, userID int64, where string, args ...any) ([]*Trip, error) {
-	rows, err := q.QueryContext(ctx, `SELECT t.id, t.employer_id, t.claim_id, coalesce(c.number, c.title, ''), coalesce(c.status, ''), t.purpose, t.destination, t.start_at, t.start_tz, t.end_at, t.end_tz, t.project, t.notes, t.crosses_date_line, t.work_location, t.three_month_assessment, t.version
+	out, err := queryAll(ctx, q, scanTrip, `SELECT t.id, t.employer_id, t.claim_id, coalesce(c.number, c.title, ''), coalesce(c.status, ''), t.purpose, t.destination, t.start_at, t.start_tz, t.end_at, t.end_tz, t.project, t.notes, t.crosses_date_line, t.work_location, t.three_month_assessment, t.version
 		FROM trips t LEFT JOIN claims c ON c.id = t.claim_id WHERE t.user_id = ? AND `+where+` ORDER BY t.start_at DESC`, append([]any{userID}, args...)...)
 	if err != nil {
 		return nil, err
 	}
-	var out []*Trip
-	for rows.Next() {
-		t := &Trip{}
-		var startAt, endAt, status string
-		if err := rows.Scan(&t.ID, &t.EmployerID, &t.ClaimID, &t.ClaimLabel, &status, &t.Purpose, &t.Destination, &startAt, &t.StartTZ, &endAt, &t.EndTZ, &t.Project, &t.Notes, &t.CrossesDateLine, &t.WorkLocation, &t.ThreeMonthAssessment, &t.Version); err != nil {
-			rows.Close()
-			return nil, err
-		}
-		t.Locked = status == "submitted" || status == "paid"
-		t.Start, t.StartDate = localString(startAt, t.StartTZ)
-		t.End, t.EndDate = localString(endAt, t.EndTZ)
-		out = append(out, t)
-	}
-	rows.Close()
 	for _, t := range out {
 		if err := loadTripChildren(ctx, q, t); err != nil {
 			return nil, err
 		}
 	}
 	return out, nil
+}
+
+func scanTrip(rows *sql.Rows) (*Trip, error) {
+	t := &Trip{}
+	var startAt, endAt, status string
+	if err := rows.Scan(&t.ID, &t.EmployerID, &t.ClaimID, &t.ClaimLabel, &status, &t.Purpose, &t.Destination, &startAt, &t.StartTZ, &endAt, &t.EndTZ, &t.Project, &t.Notes, &t.CrossesDateLine, &t.WorkLocation, &t.ThreeMonthAssessment, &t.Version); err != nil {
+		return nil, err
+	}
+	t.Locked = status == "submitted" || status == "paid"
+	t.Start, t.StartDate = localString(startAt, t.StartTZ)
+	t.End, t.EndDate = localString(endAt, t.EndTZ)
+	return t, nil
 }
 
 func localString(utc, tz string) (string, string) {
@@ -405,60 +390,30 @@ func localString(utc, tz string) (string, string) {
 	return t.Format(LocalTime), t.Format(time.DateOnly)
 }
 
-func loadTripChildren(ctx context.Context, q querier, t *Trip) error {
-	t.Stops, t.Days, t.Nights, t.Journeys = []StopDTO{}, []DayDTO{}, []NightDTO{}, []JourneyDTO{}
-	rows, err := q.QueryContext(ctx, `SELECT arrival_at, tz, country, city, business FROM trip_stops WHERE trip_id = ? ORDER BY arrival_at`, t.ID)
-	if err != nil {
-		return err
-	}
-	for rows.Next() {
-		var s StopDTO
+func loadTripChildren(ctx context.Context, q querier, t *Trip) (err error) {
+	if t.Stops, err = queryAll(ctx, q, func(rows *sql.Rows) (s StopDTO, err error) {
 		var at string
-		if err := rows.Scan(&at, &s.TZ, &s.Country, &s.City, &s.Business); err != nil {
-			rows.Close()
-			return err
-		}
+		err = rows.Scan(&at, &s.TZ, &s.Country, &s.City, &s.Business)
 		s.Arrival, _ = localString(at, s.TZ)
-		t.Stops = append(t.Stops, s)
-	}
-	rows.Close()
-	rows, err = q.QueryContext(ctx, `SELECT date, breakfast, lunch, dinner, contrib_breakfast, contrib_lunch, contrib_dinner, breakfast_origin, lunch_origin, dinner_origin, coalesce(override_country, ''), coalesce(override_city, ''), override_reason, day_type, excluded, exclude_reason FROM trip_days WHERE trip_id = ? ORDER BY date`, t.ID)
-	if err != nil {
+		return s, err
+	}, `SELECT arrival_at, tz, country, city, business FROM trip_stops WHERE trip_id = ? ORDER BY arrival_at`, t.ID); err != nil {
 		return err
 	}
-	for rows.Next() {
-		var d DayDTO
-		if err := rows.Scan(&d.Date, &d.Breakfast, &d.Lunch, &d.Dinner, &d.ContribBreakfast, &d.ContribLunch, &d.ContribDinner, &d.BreakfastOrigin, &d.LunchOrigin, &d.DinnerOrigin, &d.OverrideCountry, &d.OverrideCity, &d.OverrideReason, &d.DayType, &d.Excluded, &d.ExcludeReason); err != nil {
-			rows.Close()
-			return err
-		}
-		t.Days = append(t.Days, d)
-	}
-	rows.Close()
-	rows, err = q.QueryContext(ctx, `SELECT date, kind FROM trip_nights WHERE trip_id = ? ORDER BY date`, t.ID)
-	if err != nil {
+	if t.Days, err = queryAll(ctx, q, func(rows *sql.Rows) (d DayDTO, err error) {
+		err = rows.Scan(&d.Date, &d.Breakfast, &d.Lunch, &d.Dinner, &d.ContribBreakfast, &d.ContribLunch, &d.ContribDinner, &d.BreakfastOrigin, &d.LunchOrigin, &d.DinnerOrigin, &d.OverrideCountry, &d.OverrideCity, &d.OverrideReason, &d.DayType, &d.Excluded, &d.ExcludeReason)
+		return d, err
+	}, `SELECT date, breakfast, lunch, dinner, contrib_breakfast, contrib_lunch, contrib_dinner, breakfast_origin, lunch_origin, dinner_origin, coalesce(override_country, ''), coalesce(override_city, ''), override_reason, day_type, excluded, exclude_reason FROM trip_days WHERE trip_id = ? ORDER BY date`, t.ID); err != nil {
 		return err
 	}
-	for rows.Next() {
-		var n NightDTO
-		if err := rows.Scan(&n.Date, &n.Kind); err != nil {
-			rows.Close()
-			return err
-		}
-		t.Nights = append(t.Nights, n)
-	}
-	rows.Close()
-	rows, err = q.QueryContext(ctx, `SELECT date, vehicle, distance_m, description FROM journeys WHERE trip_id = ? ORDER BY date, id`, t.ID)
-	if err != nil {
+	if t.Nights, err = queryAll(ctx, q, func(rows *sql.Rows) (n NightDTO, err error) {
+		err = rows.Scan(&n.Date, &n.Kind)
+		return n, err
+	}, `SELECT date, kind FROM trip_nights WHERE trip_id = ? ORDER BY date`, t.ID); err != nil {
 		return err
 	}
-	defer rows.Close()
-	for rows.Next() {
-		var j JourneyDTO
-		if err := rows.Scan(&j.Date, &j.Vehicle, &j.DistanceMeters, &j.Description); err != nil {
-			return err
-		}
-		t.Journeys = append(t.Journeys, j)
-	}
-	return rows.Err()
+	t.Journeys, err = queryAll(ctx, q, func(rows *sql.Rows) (j JourneyDTO, err error) {
+		err = rows.Scan(&j.Date, &j.Vehicle, &j.DistanceMeters, &j.Description)
+		return j, err
+	}, `SELECT date, vehicle, distance_m, description FROM journeys WHERE trip_id = ? ORDER BY date, id`, t.ID)
+	return err
 }

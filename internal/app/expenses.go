@@ -115,6 +115,15 @@ func expenseLocked(ctx context.Context, q querier, id int64) (bool, error) {
 	return status.Valid && status.String != "draft", nil
 }
 
+// requireUnlocked returns ErrLocked for an expense of a submitted claim.
+func requireUnlocked(ctx context.Context, q querier, id int64) error {
+	locked, err := expenseLocked(ctx, q, id)
+	if err == nil && locked {
+		return ErrLocked
+	}
+	return err
+}
+
 // CreateExpense records a trip expense or standalone outlay.
 func (a *App) CreateExpense(ctx context.Context, u *User, in ExpenseInput) (*Expense, error) {
 	if err := in.normalize(); err != nil {
@@ -171,10 +180,7 @@ func (a *App) UpdateExpense(ctx context.Context, u *User, id int64, in ExpenseIn
 		return nil, err
 	}
 	err = a.tx(ctx, func(tx *sql.Tx) error {
-		if locked, err := expenseLocked(ctx, tx, id); err != nil || locked {
-			if err == nil {
-				err = ErrLocked
-			}
+		if err := requireUnlocked(ctx, tx, id); err != nil {
 			return err
 		}
 		vat, nights, hosp := expenseJSON(in)
@@ -273,14 +279,7 @@ func nullStr(s string) any {
 
 // GetExpense loads one owned expense.
 func (a *App) GetExpense(ctx context.Context, u *User, id int64) (*Expense, error) {
-	list, err := a.loadExpenses(ctx, a.DB, u.ID, "e.id = ?", id)
-	if err != nil {
-		return nil, err
-	}
-	if len(list) == 0 {
-		return nil, ErrNotFound
-	}
-	return list[0], nil
+	return first(a.loadExpenses(ctx, a.DB, u.ID, "e.id = ?", id))
 }
 
 // ListOutlays lists standalone outlays.
@@ -294,31 +293,12 @@ func (a *App) TripExpenses(ctx context.Context, u *User, tripID int64) ([]*Expen
 }
 
 func (a *App) loadExpenses(ctx context.Context, q querier, userID int64, where string, args ...any) ([]*Expense, error) {
-	rows, err := q.QueryContext(ctx, `SELECT e.id, e.employer_id, e.trip_id, e.claim_id, coalesce(ct.status, cs.status, ''), e.date, e.cost_type, e.payer, e.supplier, e.description, e.currency, e.gross_minor, e.fx_rate, coalesce(e.fx_date, ''), e.eur_debit, e.vat_unknown, e.vat_json, e.nights_json, e.includes_breakfast, e.fuel, e.hospitality_json, e.recipient, e.version
+	out, err := queryAll(ctx, q, scanExpense, `SELECT e.id, e.employer_id, e.trip_id, e.claim_id, coalesce(ct.status, cs.status, ''), e.date, e.cost_type, e.payer, e.supplier, e.description, e.currency, e.gross_minor, e.fx_rate, coalesce(e.fx_date, ''), e.eur_debit, e.vat_unknown, e.vat_json, e.nights_json, e.includes_breakfast, e.fuel, e.hospitality_json, e.recipient, e.version
 		FROM expenses e LEFT JOIN trips t ON t.id = e.trip_id LEFT JOIN claims ct ON ct.id = t.claim_id LEFT JOIN claims cs ON cs.id = e.claim_id
 		WHERE e.user_id = ? AND `+where+` ORDER BY e.date DESC, e.id DESC`, append([]any{userID}, args...)...)
 	if err != nil {
 		return nil, err
 	}
-	var out []*Expense
-	for rows.Next() {
-		e := &Expense{}
-		var status, vat, nights string
-		var hosp sql.NullString
-		if err := rows.Scan(&e.ID, &e.EmployerID, &e.TripID, &e.ClaimID, &status, &e.Date, &e.CostType, &e.Payer, &e.Supplier, &e.Description, &e.Currency, &e.GrossMinor, &e.FXRate, &e.FXDate, &e.EURDebit, &e.VATUnknown, &vat, &nights, &e.IncludesBreakfast, &e.Fuel, &hosp, &e.Recipient, &e.Version); err != nil {
-			rows.Close()
-			return nil, err
-		}
-		e.Locked = status == "submitted" || status == "paid"
-		_ = json.Unmarshal([]byte(vat), &e.VAT)
-		_ = json.Unmarshal([]byte(nights), &e.Nights)
-		if hosp.Valid {
-			e.Hospitality = &calc.Hospitality{}
-			_ = json.Unmarshal([]byte(hosp.String), e.Hospitality)
-		}
-		out = append(out, e)
-	}
-	rows.Close()
 	for _, e := range out {
 		refs, err := receiptRefs(ctx, q, e.ID)
 		if err != nil {
@@ -333,21 +313,26 @@ func (a *App) loadExpenses(ctx context.Context, q querier, userID int64, where s
 	return out, nil
 }
 
-func receiptRefs(ctx context.Context, q querier, expenseID int64) ([]ReceiptRef, error) {
-	rows, err := q.QueryContext(ctx, `SELECT r.id, coalesce(r.number, ''), r.status, r.kind, r.filename FROM receipt_links l JOIN receipts r ON r.id = l.receipt_id WHERE l.expense_id = ? ORDER BY r.id`, expenseID)
-	if err != nil {
+func scanExpense(rows *sql.Rows) (*Expense, error) {
+	e := &Expense{}
+	var status, vat, nights string
+	var hosp sql.NullString
+	if err := rows.Scan(&e.ID, &e.EmployerID, &e.TripID, &e.ClaimID, &status, &e.Date, &e.CostType, &e.Payer, &e.Supplier, &e.Description, &e.Currency, &e.GrossMinor, &e.FXRate, &e.FXDate, &e.EURDebit, &e.VATUnknown, &vat, &nights, &e.IncludesBreakfast, &e.Fuel, &hosp, &e.Recipient, &e.Version); err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	out := []ReceiptRef{}
-	for rows.Next() {
-		var r ReceiptRef
-		if err := rows.Scan(&r.ID, &r.Number, &r.Status, &r.Kind, &r.Name); err != nil {
-			return nil, err
-		}
-		out = append(out, r)
+	e.Locked = status == "submitted" || status == "paid"
+	_ = json.Unmarshal([]byte(vat), &e.VAT)
+	_ = json.Unmarshal([]byte(nights), &e.Nights)
+	if hosp.Valid {
+		e.Hospitality = &calc.Hospitality{}
+		_ = json.Unmarshal([]byte(hosp.String), e.Hospitality)
 	}
-	return out, rows.Err()
+	return e, nil
 }
 
-func itoa64(n int64) string { return formatInt(n) }
+func receiptRefs(ctx context.Context, q querier, expenseID int64) ([]ReceiptRef, error) {
+	return queryAll(ctx, q, func(rows *sql.Rows) (r ReceiptRef, err error) {
+		err = rows.Scan(&r.ID, &r.Number, &r.Status, &r.Kind, &r.Name)
+		return r, err
+	}, `SELECT r.id, coalesce(r.number, ''), r.status, r.kind, r.filename FROM receipt_links l JOIN receipts r ON r.id = l.receipt_id WHERE l.expense_id = ? ORDER BY r.id`, expenseID)
+}

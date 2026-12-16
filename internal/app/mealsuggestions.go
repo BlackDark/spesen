@@ -87,9 +87,9 @@ func (a *App) suggestMeals(ctx context.Context, tx *sql.Tx, userID, expenseID in
 // mealOrigin names the expense a suggested meal comes from.
 func mealOrigin(t calc.CostType, expenseID int64) string {
 	if t == calc.CostLodging {
-		return "hotel:" + itoa64(expenseID)
+		return fmt.Sprintf("hotel:%d", expenseID)
 	}
-	return "hospitality:" + itoa64(expenseID)
+	return fmt.Sprintf("hospitality:%d", expenseID)
 }
 
 func tripDates(ctx context.Context, tx *sql.Tx, tripID int64) (first, last string, err error) {
