@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.1](https://github.com/BlackDark/spesen/compare/v0.7.0...v0.7.1) (2026-12-16)
+
+
+### Refactoring
+
+* tidy backend, web app, tests and docs ([#159](https://github.com/BlackDark/spesen/issues/159)) ([61366f2](https://github.com/BlackDark/spesen/commit/61366f2194f50db88f324b57437d67a37abfea9e))
+
 ## [0.7.0](https://github.com/BlackDark/spesen/compare/v0.6.0...v0.7.0) (2026-12-16)
 
 
