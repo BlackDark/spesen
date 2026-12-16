@@ -15,6 +15,7 @@ import {
 import type * as React from "react";
 import { logoutMutation } from "@/api/gen/@tanstack/react-query.gen";
 import { ReceiptCapture } from "@/components/receipt-capture";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -102,14 +103,14 @@ export function AppShell() {
             <SettingsIcon className="size-4.5" />
             {m.nav_settings()}
           </Link>
-          <button
-            type="button"
+          <Button
+            variant="ghost"
             onClick={() => logout.mutate({})}
-            className="flex items-center gap-3 rounded-lg px-3 py-2 text-left text-sm text-muted-foreground hover:bg-accent"
+            className="h-auto justify-start gap-3 border-0 px-3 py-2 font-normal text-muted-foreground hover:bg-accent"
           >
             <LogOutIcon className="size-4.5" />
             {m.logout()}
-          </button>
+          </Button>
           <div className="flex items-center justify-between gap-2 px-3 pt-2 text-xs text-muted-foreground">
             <span className="truncate">{user.name}</span>
             <VersionLink version={session?.version} />

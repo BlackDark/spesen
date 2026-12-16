@@ -10,6 +10,7 @@ import type { Issue, Preview } from "@/api/gen/types.gen";
 import { ClaimActionsCard } from "@/components/claim-actions-card";
 import { ClaimItems } from "@/components/claim-items";
 import { ClaimVersionsCard } from "@/components/claim-versions-card";
+import { CollapsibleSection } from "@/components/collapsible-section";
 import { BackLink, ClaimStatusBadge, costTypeLabel, Money, PageHeader, Row } from "@/components/common";
 import { IssueAlerts, IssueList } from "@/components/issues";
 import { Message } from "@/components/message";
@@ -135,12 +136,9 @@ function IssuesCard({ p }: { p: Preview }) {
     <div className="grid gap-3">
       <IssueAlerts issues={[...p.blockers, ...p.warnings]} subject={subject} />
       {p.notices.length ? (
-        <details className="rounded-lg border px-3 py-2 text-sm">
-          <summary className="cursor-pointer text-muted-foreground">
-            {m.notices_title({ count: String(p.notices.length) })}
-          </summary>
-          <IssueList issues={p.notices} subject={subject} className="mt-2" />
-        </details>
+        <CollapsibleSection title={m.notices_title({ count: String(p.notices.length) })}>
+          <IssueList issues={p.notices} subject={subject} />
+        </CollapsibleSection>
       ) : null}
     </div>
   );

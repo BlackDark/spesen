@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { ChevronDownIcon, InfoIcon } from "lucide-react";
+import { InfoIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { listLocationsOptions, listTripsOptions } from "@/api/gen/@tanstack/react-query.gen";
 import type { DayDto, TripInput } from "@/api/gen/types.gen";
+import { CollapsibleSection } from "@/components/collapsible-section";
 import { FormField } from "@/components/form-field";
 import { ItineraryCard } from "@/components/itinerary-card";
 import { LodgingCard } from "@/components/lodging-card";
@@ -216,12 +217,8 @@ export function TripForm({
         onChange={(journeys) => set("journeys", journeys)}
       />
 
-      <details className="group rounded-xl border bg-card">
-        <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-medium sm:px-5">
-          {m.advanced()}
-          <ChevronDownIcon className="size-4 transition-transform group-open:rotate-180" />
-        </summary>
-        <div className="grid gap-4 border-t px-4 py-4 sm:px-5">
+      <CollapsibleSection variant="card" title={m.advanced()}>
+        <div className="grid gap-4">
           <FormField label={m.notes()} htmlFor="notes">
             <Input id="notes" value={s.notes} onChange={(e) => set("notes", e.target.value)} />
           </FormField>
@@ -266,7 +263,7 @@ export function TripForm({
             </div>
           ) : null}
         </div>
-      </details>
+      </CollapsibleSection>
 
       <div className="sticky bottom-20 z-10 flex justify-end md:bottom-4">
         <Button type="submit" size="lg" disabled={pending} className="shadow-lg">

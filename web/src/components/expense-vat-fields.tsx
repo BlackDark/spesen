@@ -1,5 +1,6 @@
-import { ChevronDownIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { PlusIcon, Trash2Icon } from "lucide-react";
 import type { VatPortion } from "@/api/gen/types.gen";
+import { CollapsibleSection } from "@/components/collapsible-section";
 import { FormField } from "@/components/form-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,15 +28,12 @@ export function VatFields({
   const update = (i: number, patch: Partial<VatRow>) =>
     onChange(rows.map((x, j) => (j === i ? { ...x, ...patch } : x)));
   return (
-    <details className="group rounded-lg border" open={rows.length > 0}>
-      <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-2.5 text-sm font-medium">
-        {m.vat_title()}
-        <span className="flex items-center gap-2 text-xs font-normal text-muted-foreground">
-          {rows.length ? m.vat_n_rates({ count: String(rows.length) }) : m.vat_unknown()}
-          <ChevronDownIcon className="size-4 transition-transform group-open:rotate-180" />
-        </span>
-      </summary>
-      <div className="grid gap-2 border-t p-3">
+    <CollapsibleSection
+      title={m.vat_title()}
+      detail={rows.length ? m.vat_n_rates({ count: String(rows.length) }) : m.vat_unknown()}
+      expanded={rows.length > 0}
+    >
+      <div className="grid gap-2">
         <p className="text-xs text-muted-foreground">{m.vat_hint()}</p>
         {rows.map((r, i) => (
           <div key={i} className="grid grid-cols-[6rem_1fr_auto] items-end gap-2">
@@ -73,6 +71,6 @@ export function VatFields({
           {m.vat_add()}
         </Button>
       </div>
-    </details>
+    </CollapsibleSection>
   );
 }

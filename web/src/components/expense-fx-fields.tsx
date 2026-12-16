@@ -1,6 +1,7 @@
 import { FormField } from "@/components/form-field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { m } from "@/paraglide/messages";
 
 export type Fx = { mode: "rate" | "debit"; rate: string; date: string; debit: string };
@@ -18,16 +19,21 @@ export function FxFields({
   return (
     <div className="grid gap-3 rounded-lg border p-3">
       <Label>{m.fx_title()}</Label>
-      <div className="flex gap-4 text-sm">
-        <label className="flex items-center gap-2">
-          <input type="radio" checked={value.mode === "rate"} onChange={() => set({ mode: "rate" })} />
+      <RadioGroup
+        aria-label={m.fx_title()}
+        value={value.mode}
+        onValueChange={(mode: Fx["mode"]) => set({ mode })}
+        className="flex flex-wrap gap-4"
+      >
+        <Label className="font-normal">
+          <RadioGroupItem value="rate" />
           {m.fx_rate_mode()}
-        </label>
-        <label className="flex items-center gap-2">
-          <input type="radio" checked={value.mode === "debit"} onChange={() => set({ mode: "debit" })} />
+        </Label>
+        <Label className="font-normal">
+          <RadioGroupItem value="debit" />
           {m.fx_debit_mode()}
-        </label>
-      </div>
+        </Label>
+      </RadioGroup>
       {value.mode === "rate" ? (
         <div className="grid gap-3 sm:grid-cols-2">
           <FormField label={m.fx_rate({ currency })} hint={m.fx_rate_hint()}>
