@@ -20,6 +20,8 @@ test("mobile layout and receipt capture", async ({ page }) => {
     await shot(page, name);
   }
   await expect(page.getByRole("link", { name: "Importe" })).toBeInViewport({ ratio: 1 });
+  const bottomNav = page.getByRole("navigation", { name: "Hauptnavigation" });
+  expect(await bottomNav.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
 
   // Capture via the camera button in the bottom bar, then confirm in the inbox.
   await page.goto("/");

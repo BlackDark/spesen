@@ -23,7 +23,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { sessionQuery, useSession, useUser } from "@/lib/session";
-import { cn } from "@/lib/utils";
 import { versionLinkInfo } from "@/lib/version";
 import { m } from "@/paraglide/messages";
 
@@ -160,17 +159,21 @@ export function AppShell() {
       {/* Mobile bottom navigation */}
       <nav
         aria-label={m.nav_main()}
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-[1fr_auto_1fr] border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
       >
-        {nav.slice(0, 2).map((item) => (
-          <MobileNavLink key={item.to} item={item} />
-        ))}
+        <div className="flex">
+          {nav.slice(0, 2).map((item) => (
+            <MobileNavLink key={item.to} item={item} />
+          ))}
+        </div>
         <div className="flex items-center justify-center">
           <ReceiptCapture iconOnly />
         </div>
-        {[nav[2]!, nav[4]!].map((item) => (
-          <MobileNavLink key={item.to} item={item} />
-        ))}
+        <div className="flex">
+          {[nav[2]!, nav[4]!].map((item) => (
+            <MobileNavLink key={item.to} item={item} />
+          ))}
+        </div>
       </nav>
     </div>
   );
@@ -181,9 +184,7 @@ function MobileNavLink({ item }: { item: NavItem }) {
     <Link
       to={item.to}
       activeOptions={{ exact: item.exact }}
-      className={cn(
-        "flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium text-muted-foreground data-[status=active]:text-primary",
-      )}
+      className="flex flex-auto flex-col items-center gap-0.5 py-2 text-[11px] font-medium text-muted-foreground data-[status=active]:text-primary"
     >
       <item.icon className="size-5" />
       {item.label()}
