@@ -12,11 +12,11 @@ Columns: `jahr`, `land`, `ort`, `vma_24h_eur`, `vma_an_abreise_8h_eur`, `ueberna
 
 The values were extracted from the annual BMF foreign-travel letters of 2023-11-21 (2024), 2024-12-02 (2025) and 2025-12-05 (2026):
 
-- [2024 letter, archived IHK mirror](https://www.ihk-muenchen.de/ihk/documents/Recht-Steuern/Steuerrecht/Einkommensteuer/2023-11-21-steuerliche-behandlung-reisekosten-reisekostenverguetungen-2024.pdf)
-- [Official 2025 letter](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Lohnsteuer/2024-12-02-steuerliche-behandlung-reisekosten-2025.pdf?__blob=publicationFile)
-- [Official 2026 guidance](https://lsth.bundesfinanzministerium.de/lsth/2026/B-Anhaenge/Anhang-25/I/inhalt.html)
+- [2024 letter, copy of the Bavarian State Tax Office](https://www.lfst.bayern.de/fileadmin/RESSOURCEN/INFORMATIONEN/Steuerinfos/Weitere_Themen/Auslandssachverhalte/Auslandsreisekosten-2024.pdf)
+- [Official 2025 letter](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Lohnsteuer/2024-12-02-steuerliche-behandlung-reisekosten-2025.pdf?__blob=publicationFile) ([copy](https://www.lfst.bayern.de/fileadmin/RESSOURCEN/INFORMATIONEN/Steuerinfos/Weitere_Themen/Auslandssachverhalte/Auslandsreisekosten-2025.pdf))
+- [Official 2026 guidance](https://lsth.bundesfinanzministerium.de/lsth/2026/B-Anhaenge/Anhang-25/I/inhalt.html) ([copy of the letter](https://www.ihk-muenchen.de/ihk/documents/Recht-Steuern/Steuerrecht/Einkommensteuer/2025-12-05-steuerliche-behandlung-reisekosten-2026.pdf))
 
-Seeding and `import-rates` check the header, the year, that every country has an ISO code, that each country/city key is unique and that amounts are nonnegative whole EUR. An error names the row. Every stored rate keeps its source and revision; a missing year or location blocks the calculation. The amounts have not been compared value by value with the BMF letters; that audit is tracked in [#45](https://github.com/BlackDark/spesen/issues/45).
+Seeding and `import-rates` check the header, the year, that every country has an ISO code, that each country/city key is unique and that amounts are nonnegative whole EUR. An error names the row. Every stored rate keeps its source and revision; a missing year or location blocks the calculation. On 2026-12-16 every row was compared with the copies of the three letters linked above: all 661 rows match.
 
 Domestic and mileage rates are not in these files. They are seeded in `internal/rates` and described in [CALCULATION_RULES.md](../docs/CALCULATION_RULES.md).
 
