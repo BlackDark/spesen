@@ -39,7 +39,7 @@ Keep ownership explicit and enforce it server-side, including list filters and n
 
 Use optimistic concurrency for editable records. The claim preview returns a revision hash of inputs and results; submission is refused when it changed, so warnings are acknowledged for exactly what was shown ([ADR 0002](adr/0002-single-connection-sqlite-transactional-submission.md)). Couple financial mutations and audit events in the same transaction. Keep rate provenance and claim snapshots independent of later edits to master data. Serialize the final daily-allocation check with submission so two requests cannot spend the same daily entitlement.
 
-Persist submission work and recover it after restart. Files and SQLite do not share a transaction: stage files, verify checksums, commit their publication with the snapshot/version, and recover or clean up unpublished staging files. Define retry identity and failure behavior before implementing submission. Broad background-job infrastructure is optional; durable submission behavior is required.
+Persist submission work and recover it after restart. Files and SQLite do not share a transaction: stage files, verify checksums, commit their publication with the snapshot/version, and recover or clean up unpublished staging files. [ADR 0002](adr/0002-single-connection-sqlite-transactional-submission.md) records how. Broad background-job infrastructure is optional; durable submission behavior is required.
 
 Use portable SQL where practical. Postgres support, dual-engine code generation, event sourcing and a generic repository framework are outside Core.
 
@@ -63,4 +63,4 @@ Provide documented environment configuration, startup validation and an example 
 
 For Core backup, stop/quiesce writes or use a documented consistent snapshot procedure covering both SQLite and referenced files. Restore into a clean location and verify a known submitted claim and its checksums. A copy of a live SQLite main file alone is not a complete backup.
 
-CI must check generation drift, formatting/types, backend and relevant frontend tests, critical E2E flows, migrations, both target builds and container startup. Keep release publishing separate from Core completion. Add dependency update automation and production security scans when preparing a release.
+CI must check generation drift, formatting/types, backend and relevant frontend tests, critical E2E flows, migrations, both target builds and container startup. Production security scans are still to be added.
