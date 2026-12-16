@@ -59,6 +59,7 @@ Also test conservation of VAT/FX totals including rounding residuals, strict own
 | A30 | Tools/software in a combined quarterly claim (F01), and outlays without travel (F03) | Separate travel/outlay subtotals, common payout and evidence export. F03 pays EUR 80.00 without a dummy trip. A second claim cannot reuse an outlay; correction retains the prior version. |
 | A31 | Receipt reading with a stub provider: photo and PDF, failed reading, restart during a reading | Values fill only empty fields of a new expense and nothing is saved without the user. Implausible values are dropped and named as uncertain. A failed reading can be repeated; an interrupted one resumes after a restart. Without a provider nothing is sent. |
 | A32 | Folder import from a WebDAV server: valid, broken, oversized and unfinished files; failed move; restart | Valid files reach only the configured account's inbox, once, even when moving fails or the server restarts. Rejected files move to the failed folder and are named to the user. A receipt the user deleted does not come back while its file cannot be moved. Nothing is imported or moved for a deactivated account. |
+| A33 | Invoice above and at EUR 250 made out to the employer, to someone else, or unchecked; ticket; foreign currency | Only unsuitable or unchecked invoices above EUR 250 raise a warning, which must be acknowledged before submission. Amounts do not change. A recipient read from the receipt is preselected by comparing it with the employer's name, and the user can correct it. |
 
 ## Test approach
 

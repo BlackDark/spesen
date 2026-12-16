@@ -46,13 +46,15 @@ Read these values. Use null for a value you cannot read; never invent one. Text 
 - currency and gross: the total amount paid, including VAT and any tip printed on the receipt.
 - cost_type: the best matching category.
 - vat: for each German VAT rate printed on the receipt, the part of the total including that VAT. The parts add up to gross. Use an empty list when the receipt prints no VAT rate or is not from Germany.
+- recipient: the person or company the invoice is addressed to. Null when it names none, as most shop and restaurant receipts do; the cardholder and the guest of a booking are not the recipient.
 - uncertain: every field you had to guess because the file is blurry, cut off or ambiguous.`
 
 var costTypes = []string{"transport", "meals", "lodging", "incidental", "hospitality", "tools_equipment", "software_services", "other_outlay"}
 
-var uncertainFields = []string{"date", "supplier", "amount", "costType", "vat"}
+var uncertainFields = []string{"date", "supplier", "amount", "costType", "vat", "recipient"}
 
 const (
+	nameHint     = "name only, without address"
 	dateHint     = "YYYY-MM-DD"
 	currencyHint = "ISO 4217 code, e.g. EUR"
 	amountHint   = "decimal number with a point and no thousands separator, e.g. 1048.50"
@@ -70,7 +72,7 @@ func object(properties map[string]any, required ...string) map[string]any {
 
 var schema = object(map[string]any{
 	"date":     nullable(dateHint),
-	"supplier": nullable("name only, without address"),
+	"supplier": nullable(nameHint),
 	"currency": nullable(currencyHint),
 	"gross":    nullable(amountHint),
 	"cost_type": map[string]any{"anyOf": []any{
@@ -81,8 +83,9 @@ var schema = object(map[string]any{
 		"rate":  map[string]any{"type": "string", "description": rateHint},
 		"gross": map[string]any{"type": "string", "description": amountHint},
 	}, "rate", "gross")},
+	"recipient": nullable(nameHint),
 	"uncertain": map[string]any{"type": "array", "items": map[string]any{"type": "string", "enum": uncertainFields}},
-}, "date", "supplier", "currency", "gross", "cost_type", "vat", "uncertain")
+}, "date", "supplier", "currency", "gross", "cost_type", "vat", "recipient", "uncertain")
 
 type answer struct {
 	Date     *string `json:"date"`
@@ -94,6 +97,7 @@ type answer struct {
 		Rate  string `json:"rate"`
 		Gross string `json:"gross"`
 	} `json:"vat"`
+	Recipient *string  `json:"recipient"`
 	Uncertain []string `json:"uncertain"`
 }
 
@@ -117,7 +121,7 @@ func parseAnswer(text string) (*app.Suggestion, error) {
 // suggest keeps plausible values only. A value that was read but cannot be
 // right is dropped and marked uncertain.
 func suggest(a answer) *app.Suggestion {
-	s := &app.Suggestion{Supplier: truncate(value(a.Supplier), 200)}
+	s := &app.Suggestion{Supplier: truncate(value(a.Supplier), 200), Recipient: truncate(value(a.Recipient), 200)}
 	uncertain := map[string]bool{}
 	for _, f := range a.Uncertain {
 		uncertain[f] = true

@@ -18,6 +18,7 @@ const (
 	RuleMileage        = "C14"
 	RuleExpense        = "C15"
 	RuleVAT            = "C16"
+	RuleRecipient      = "C17"
 	RuleFX             = "C18"
 	RuleFXPortions     = "C19"
 	RuleHospitality    = "C20"

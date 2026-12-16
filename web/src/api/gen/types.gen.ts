@@ -272,6 +272,10 @@ export type Expense = {
     payer: 'user' | 'employer';
     receiptIds?: Array<number>;
     receipts: Array<ReceiptRef>;
+    /**
+     * whom the invoice names; absent when unchecked
+     */
+    recipient?: 'employer' | 'other';
     supplier?: string;
     tripId?: number;
     vat?: Array<VatPortion>;
@@ -306,6 +310,10 @@ export type ExpenseInput = {
     nights?: Array<string>;
     payer: 'user' | 'employer';
     receiptIds?: Array<number>;
+    /**
+     * whom the invoice names; absent when unchecked
+     */
+    recipient?: 'employer' | 'other';
     supplier?: string;
     tripId?: number;
     vat?: Array<VatPortion>;
@@ -436,6 +444,10 @@ export type OutlayListItem = {
     payer: 'user' | 'employer';
     receiptIds?: Array<number>;
     receipts: Array<ReceiptRef>;
+    /**
+     * whom the invoice names; absent when unchecked
+     */
+    recipient?: 'employer' | 'other';
     result: ExpenseResult;
     supplier?: string;
     tripId?: number;
@@ -623,11 +635,15 @@ export type Suggestion = {
      * gross amount in minor units of the currency
      */
     grossMinor?: number;
+    /**
+     * whom the invoice is addressed to
+     */
+    recipient?: string;
     supplier?: string;
     /**
      * fields the reader had to guess
      */
-    uncertain?: Array<'date' | 'supplier' | 'amount' | 'costType' | 'vat'>;
+    uncertain?: Array<'date' | 'supplier' | 'amount' | 'costType' | 'vat' | 'recipient'>;
     vat?: Array<VatPortion>;
 };
 

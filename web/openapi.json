@@ -918,6 +918,14 @@
             },
             "type": "array"
           },
+          "recipient": {
+            "description": "whom the invoice names; absent when unchecked",
+            "enum": [
+              "employer",
+              "other"
+            ],
+            "type": "string"
+          },
           "supplier": {
             "maxLength": 200,
             "type": "string"
@@ -1030,6 +1038,14 @@
               "type": "integer"
             },
             "type": "array"
+          },
+          "recipient": {
+            "description": "whom the invoice names; absent when unchecked",
+            "enum": [
+              "employer",
+              "other"
+            ],
+            "type": "string"
           },
           "supplier": {
             "maxLength": 200,
@@ -1511,6 +1527,14 @@
               "$ref": "#/components/schemas/ReceiptRef"
             },
             "type": "array"
+          },
+          "recipient": {
+            "description": "whom the invoice names; absent when unchecked",
+            "enum": [
+              "employer",
+              "other"
+            ],
+            "type": "string"
           },
           "result": {
             "$ref": "#/components/schemas/ExpenseResult"
@@ -2180,6 +2204,10 @@
             "format": "int64",
             "type": "integer"
           },
+          "recipient": {
+            "description": "whom the invoice is addressed to",
+            "type": "string"
+          },
           "supplier": {
             "type": "string"
           },
@@ -2191,7 +2219,8 @@
                 "supplier",
                 "amount",
                 "costType",
-                "vat"
+                "vat",
+                "recipient"
               ],
               "type": "string"
             },

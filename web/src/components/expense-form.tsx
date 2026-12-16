@@ -1,5 +1,7 @@
+import { useQuery } from "@tanstack/react-query";
 import { ChevronDownIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
+import { getEmployerOptions } from "@/api/gen/@tanstack/react-query.gen";
 import type { Expense, ExpenseInput, Suggestion, VatPortion } from "@/api/gen/types.gen";
 import { costTypeLabel } from "@/components/common";
 import { ReceiptPicker } from "@/components/receipt-picker";
@@ -9,6 +11,7 @@ import { Checkbox, Field, Input, Label, Select, Textarea } from "@/components/ui
 import { Alert } from "@/components/ui/misc";
 import { exponentOf, formatWeekday, minorToInput, parseAmount, todayISO } from "@/lib/format";
 import { useReceipts } from "@/lib/receipts";
+import { type Recipient, recipientFromName } from "@/lib/recipient";
 import { m } from "@/paraglide/messages";
 
 const travelTypes = ["transport", "lodging", "meals", "incidental", "hospitality"] as const;
@@ -29,6 +32,9 @@ const currencies = [
   "CAD",
   "AUD",
 ];
+
+/** Invoices up to this amount need not name a recipient (C17). */
+const SMALL_INVOICE_CENTS = 250_00;
 
 type VatRow = { rate: string; amount: string };
 
@@ -80,9 +86,11 @@ export function ExpenseForm({
   const [participants, setParticipants] = useState((h?.participants ?? []).join("\n"));
   const [external, setExternal] = useState(String(h?.externalCount ?? 1));
   const [confirmed, setConfirmed] = useState(h?.confirmed ?? false);
+  const [chosenRecipient, setRecipient] = useState<Recipient | "unchecked">(expense?.recipient);
   const [error, setError] = useState<string | null>(null);
   const [filledFrom, setFilledFrom] = useState<Suggestion | null>(null);
   const { data: receipts = [] } = useReceipts();
+  const { data: employer } = useQuery(getEmployerOptions());
 
   /** Takes over suggested values where the user has not entered anything yet. */
   const fill = (s: Suggestion) => {
@@ -101,6 +109,9 @@ export function ExpenseForm({
     setFilledFrom(suggestion);
     fill(suggestion);
   }
+  const recipient =
+    chosenRecipient ?? recipientFromName(filledFrom?.recipient, employer?.employer?.name) ?? "unchecked";
+  const needsRecipient = currency !== "EUR" || (parseAmount(amount) ?? 0) > SMALL_INVOICE_CENTS;
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -151,6 +162,7 @@ export function ExpenseForm({
               confirmed,
             }
           : undefined,
+      recipient: recipient === "unchecked" ? undefined : recipient,
       receiptIds,
       version: expense?.version,
     });
@@ -238,6 +250,23 @@ export function ExpenseForm({
           />
         </Field>
       </div>
+
+      {needsRecipient ? (
+        <Field label={m.recipient()} htmlFor="recipient" hint={m.recipient_hint()}>
+          <Select
+            id="recipient"
+            value={recipient}
+            onChange={(e) => setRecipient(e.target.value as Recipient | "unchecked")}
+          >
+            <option value="unchecked">{m.recipient_unchecked()}</option>
+            <option value="employer">{m.recipient_employer()}</option>
+            <option value="other">{m.recipient_other()}</option>
+          </Select>
+          {filledFrom?.recipient ? (
+            <p className="text-sm">{m.recipient_found({ name: filledFrom.recipient })}</p>
+          ) : null}
+        </Field>
+      ) : null}
 
       {currency !== "EUR" ? (
         <div className="grid gap-3 rounded-lg border p-3">

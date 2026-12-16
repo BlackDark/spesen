@@ -82,6 +82,8 @@ var labels = map[string]map[string]any{
 
 var issueCodesDE = map[string]string{
 	"receipt.missing":                 "Kein Beleg verknüpft.",
+	"recipient.unchecked":             "Rechnung über 250 €: Bitte prüfen, ob sie auf den Arbeitgeber ausgestellt ist, und den Rechnungsempfänger angeben.",
+	"recipient.unsuitable":            "Rechnung über 250 € ist nicht auf den Arbeitgeber ausgestellt. Der Vorsteuerabzug kann entfallen; eine bezahlte Mahlzeit gilt dann nicht als vom Arbeitgeber gestellt. Wenn möglich eine korrigierte Rechnung anfordern.",
 	"meal.price_unusual":              "Mahlzeit über 60 € (brutto, mit Getränken): gilt steuerlich nicht mehr als übliche Mahlzeit und kann als Arbeitslohn zählen, wenn der Arbeitgeber sie stellt. Bitte prüfen.",
 	"receipt.duplicate":               "Derselbe Beleg wurde mehrfach hochgeladen.",
 	"vat.not_recorded":                "Umsatzsteuer nicht erfasst.",
@@ -97,6 +99,8 @@ var issueCodesDE = map[string]string{
 
 var issueCodesEN = map[string]string{
 	"receipt.missing":                 "No receipt linked.",
+	"recipient.unchecked":             "Invoice above €250: please check that it is made out to your employer and enter the invoice recipient.",
+	"recipient.unsuitable":            "This invoice above €250 is not made out to your employer. The input VAT deduction may be lost, and a paid meal does not count as provided by the employer. Ask for a corrected invoice if you can.",
 	"meal.price_unusual":              "Meal above €60 (gross, including drinks): for tax purposes no longer a usual meal, and possibly wages if the employer provides it. Please review.",
 	"receipt.duplicate":               "The same receipt was uploaded more than once.",
 	"vat.not_recorded":                "VAT not recorded.",
