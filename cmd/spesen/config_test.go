@@ -52,3 +52,37 @@ func TestS3Config(t *testing.T) {
 		}
 	})
 }
+
+func TestExtractConfig(t *testing.T) {
+	for _, c := range []struct {
+		name    string
+		env     map[string]string
+		on      bool
+		problem string
+	}{
+		{name: "unset"},
+		{name: "claude", env: map[string]string{"PROVIDER": "claude", "API_KEY": "k"}, on: true},
+		{name: "local model without a key", env: map[string]string{"PROVIDER": "openai", "MODEL": "vision", "BASE_URL": "http://ollama:11434/v1"}, on: true},
+		{name: "key without provider", env: map[string]string{"API_KEY": "k"}, problem: "SPESEN_EXTRACT_PROVIDER"},
+		{name: "unknown provider", env: map[string]string{"PROVIDER": "other"}, problem: "SPESEN_EXTRACT_PROVIDER"},
+		{name: "claude without a key", env: map[string]string{"PROVIDER": "claude"}, problem: "SPESEN_EXTRACT_API_KEY"},
+		{name: "openai without a model", env: map[string]string{"PROVIDER": "openai", "API_KEY": "k"}, problem: "SPESEN_EXTRACT_MODEL"},
+		{name: "relative base URL", env: map[string]string{"PROVIDER": "openai", "MODEL": "m", "BASE_URL": "ollama/v1"}, problem: "SPESEN_EXTRACT_BASE_URL"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			for k, v := range c.env {
+				t.Setenv("SPESEN_EXTRACT_"+k, v)
+			}
+			cfg, err := LoadConfig()
+			if c.problem != "" {
+				if err == nil || !strings.Contains(err.Error(), c.problem) {
+					t.Errorf("error = %v, want %s", err, c.problem)
+				}
+				return
+			}
+			if err != nil || (cfg.Extract != nil) != c.on {
+				t.Errorf("config %v, %v", cfg.Extract != nil, err)
+			}
+		})
+	}
+}

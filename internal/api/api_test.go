@@ -257,6 +257,7 @@ func TestA20Ownership(t *testing.T) {
 	carol.do("POST", "/api/login", map[string]any{"username": "carol", "password": "carols secret"}, nil)
 	bob.do("POST", "/api/login", map[string]any{"username": "bob", "password": "bobs secret pw"}, nil)
 	trip, expense, receipt, claim := seed(t, carol, 1)
+	s.app.Cfg.Reader = stubReader{}
 	bob.do("PUT", "/api/employer", map[string]any{"name": "Bobs Firma"}, nil)
 
 	for _, who := range []*client{bob, admin} {
@@ -281,6 +282,9 @@ func TestA20Ownership(t *testing.T) {
 		}
 		if st := who.do("POST", fmt.Sprintf("/api/receipts/%d/void", receipt), map[string]any{"reason": "x"}, nil); st != 404 {
 			t.Errorf("void foreign receipt: %d", st)
+		}
+		if st := who.do("POST", fmt.Sprintf("/api/receipts/%d/read", receipt), nil, nil); st != 404 {
+			t.Errorf("read foreign receipt: %d", st)
 		}
 		var audit []any
 		who.do("GET", "/api/audit", nil, &audit)
@@ -352,5 +356,28 @@ func TestCrossOriginRequestRejected(t *testing.T) {
 	resp.Body.Close()
 	if resp.StatusCode != 403 {
 		t.Fatalf("cross-site POST: %d", resp.StatusCode)
+	}
+}
+
+type stubReader struct{}
+
+func (stubReader) Label() string { return "Stub (model)" }
+
+func (stubReader) Read(context.Context, string, []byte) (*app.Suggestion, error) {
+	return &app.Suggestion{}, nil
+}
+
+// TestSessionNamesReaderToUsersOnly: users see where receipts are sent,
+// visitors of the login page learn nothing about it.
+func TestSessionNamesReaderToUsersOnly(t *testing.T) {
+	s := newServer(t)
+	s.app.Cfg.Reader = stubReader{}
+	c := s.client(t)
+	var visitor, user SessionInfo
+	c.do("GET", "/api/session", nil, &visitor)
+	c.do("POST", "/api/setup", map[string]any{"token": "setup-token", "username": "admin", "name": "Admin", "password": "correct horse battery"}, nil)
+	c.do("GET", "/api/session", nil, &user)
+	if visitor.ReceiptReader != "" || user.ReceiptReader != "Stub (model)" {
+		t.Errorf("reader for visitor %q, user %q", visitor.ReceiptReader, user.ReceiptReader)
 	}
 }

@@ -359,30 +359,6 @@ export const zSelfIssued = z.object({
     reason: z.string().min(1)
 });
 
-export const zReceipt = z.object({
-    confirmedAt: z.string().optional(),
-    createdAt: z.string(),
-    duplicate: z.boolean(),
-    expenses: z.array(zExpenseRef),
-    filename: z.string(),
-    hasPreview: z.boolean(),
-    id: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
-    kind: z.enum(['file', 'self_issued']),
-    mime: z.string(),
-    note: z.string(),
-    number: z.string(),
-    pages: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
-    selfIssued: zSelfIssued.optional(),
-    sha256: z.string(),
-    size: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
-    status: z.enum([
-        'inbox',
-        'confirmed',
-        'void'
-    ]),
-    voidReason: z.string().optional()
-});
-
 export const zSetupBody = z.object({
     name: z.string().min(1).max(200),
     password: z.string().min(10).max(500),
@@ -509,6 +485,7 @@ export const zSessionInfo = z.object({
     oidcEnabled: z.boolean(),
     oidcLabel: z.string(),
     passwordEnabled: z.boolean(),
+    receiptReader: z.string().optional(),
     user: zUser.optional(),
     version: z.string()
 });
@@ -586,6 +563,61 @@ export const zExpenseInput = z.object({
     vat: z.array(zVatPortion).optional(),
     vatUnknown: z.boolean().optional(),
     version: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }).optional()
+});
+
+export const zSuggestion = z.object({
+    costType: z.enum([
+        'transport',
+        'meals',
+        'lodging',
+        'incidental',
+        'hospitality',
+        'tools_equipment',
+        'software_services',
+        'other_outlay'
+    ]).optional(),
+    currency: z.string().optional(),
+    date: z.string().optional(),
+    grossMinor: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }).optional(),
+    supplier: z.string().optional(),
+    uncertain: z.array(z.enum([
+        'date',
+        'supplier',
+        'amount',
+        'costType',
+        'vat'
+    ])).optional(),
+    vat: z.array(zVatPortion).optional()
+});
+
+export const zReceipt = z.object({
+    confirmedAt: z.string().optional(),
+    createdAt: z.string(),
+    duplicate: z.boolean(),
+    expenses: z.array(zExpenseRef),
+    filename: z.string(),
+    hasPreview: z.boolean(),
+    id: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
+    kind: z.enum(['file', 'self_issued']),
+    mime: z.string(),
+    note: z.string(),
+    number: z.string(),
+    pages: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
+    reading: z.enum([
+        'pending',
+        'done',
+        'failed'
+    ]).optional(),
+    selfIssued: zSelfIssued.optional(),
+    sha256: z.string(),
+    size: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
+    status: z.enum([
+        'inbox',
+        'confirmed',
+        'void'
+    ]),
+    suggestion: zSuggestion.optional(),
+    voidReason: z.string().optional()
 });
 
 export const zSuggestions = z.object({
@@ -1060,6 +1092,15 @@ export const zGetReceiptPreviewQuery = z.object({
  * OK
  */
 export const zGetReceiptPreviewResponse = z.string();
+
+export const zReadReceiptPath = z.object({
+    id: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' })
+});
+
+/**
+ * OK
+ */
+export const zReadReceiptResponse = zReceipt;
 
 export const zVoidReceiptBody = zReasonBody;
 

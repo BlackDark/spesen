@@ -1,33 +1,18 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckIcon, ChevronDownIcon, ExternalLinkIcon, FileIcon, PlusIcon, Trash2Icon } from "lucide-react";
-import { useEffect, useState } from "react";
-import { toast } from "sonner";
-import { confirmReceiptMutation, listReceiptsOptions } from "@/api/gen/@tanstack/react-query.gen";
-import type { Expense, ExpenseInput, Receipt, VatPortion } from "@/api/gen/types.gen";
+import { ChevronDownIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { useState } from "react";
+import type { Expense, ExpenseInput, Suggestion, VatPortion } from "@/api/gen/types.gen";
 import { costTypeLabel } from "@/components/common";
-import { ReceiptCapture, ReceiptFilePicker } from "@/components/receipt-capture";
-import { SelfIssuedDialog } from "@/components/self-issued";
+import { ReceiptPicker } from "@/components/receipt-picker";
+import { FilledFromReceipt, hasValues } from "@/components/receipt-reading";
 import { Button } from "@/components/ui/button";
 import { Checkbox, Field, Input, Label, Select, Textarea } from "@/components/ui/input";
 import { Alert } from "@/components/ui/misc";
-import { formatDate, formatWeekday, minorToInput, parseAmount, todayISO } from "@/lib/format";
-import { cn } from "@/lib/utils";
+import { exponentOf, formatWeekday, minorToInput, parseAmount, todayISO } from "@/lib/format";
+import { useReceipts } from "@/lib/receipts";
 import { m } from "@/paraglide/messages";
 
 const travelTypes = ["transport", "lodging", "meals", "incidental", "hospitality"] as const;
 const outlayTypes = ["tools_equipment", "software_services", "other_outlay"] as const;
-const exponents: Record<string, number> = {
-  JPY: 0,
-  KRW: 0,
-  ISK: 0,
-  CLP: 0,
-  VND: 0,
-  BHD: 3,
-  KWD: 3,
-  OMR: 3,
-  JOD: 3,
-  TND: 3,
-};
 const currencies = [
   "EUR",
   "USD",
@@ -45,11 +30,13 @@ const currencies = [
   "AUD",
 ];
 
-export function exponentOf(currency: string) {
-  return exponents[currency] ?? 2;
-}
-
 type VatRow = { rate: string; amount: string };
+
+const toVatRows = (portions: VatPortion[], currency: string): VatRow[] =>
+  portions.map((v) => ({
+    rate: String(v.rateBp / 100),
+    amount: minorToInput(v.grossMinor, exponentOf(currency)),
+  }));
 
 export function ExpenseForm({
   tripId,
@@ -68,7 +55,8 @@ export function ExpenseForm({
 }) {
   const types = tripId ? travelTypes : outlayTypes;
   const [costType, setCostType] = useState<ExpenseInput["costType"]>(expense?.costType ?? types[0]);
-  const [date, setDate] = useState(expense?.date ?? tripRange?.start ?? todayISO());
+  const defaultDate = tripRange?.start ?? todayISO();
+  const [date, setDate] = useState(expense?.date ?? defaultDate);
   const [payer, setPayer] = useState<ExpenseInput["payer"]>(expense?.payer ?? "user");
   const [currency, setCurrency] = useState(expense?.currency ?? "EUR");
   const exp = exponentOf(currency);
@@ -85,12 +73,7 @@ export function ExpenseForm({
   const [breakfast, setBreakfast] = useState(expense?.includesBreakfast ?? false);
   const [fuel, setFuel] = useState(expense?.fuel ?? false);
   const [receiptIds, setReceiptIds] = useState<number[]>(expense?.receiptIds ?? []);
-  const [vatRows, setVatRows] = useState<VatRow[]>(
-    (expense?.vat ?? []).map((v) => ({
-      rate: String(v.rateBp / 100),
-      amount: minorToInput(v.grossMinor, exponentOf(expense?.currency ?? "EUR")),
-    })),
-  );
+  const [vatRows, setVatRows] = useState<VatRow[]>(toVatRows(expense?.vat ?? [], expense?.currency ?? "EUR"));
   const h = expense?.hospitality;
   const [occasion, setOccasion] = useState(h?.occasion ?? "");
   const [place, setPlace] = useState(h?.place ?? "");
@@ -98,6 +81,26 @@ export function ExpenseForm({
   const [external, setExternal] = useState(String(h?.externalCount ?? 1));
   const [confirmed, setConfirmed] = useState(h?.confirmed ?? false);
   const [error, setError] = useState<string | null>(null);
+  const [filledFrom, setFilledFrom] = useState<Suggestion | null>(null);
+  const { data: receipts = [] } = useReceipts();
+
+  /** Takes over suggested values where the user has not entered anything yet. */
+  const fill = (s: Suggestion) => {
+    if (s.date && date === defaultDate) setDate(s.date);
+    if (s.supplier && !supplier) setSupplier(s.supplier);
+    const suggestedType = types.find((t) => t === s.costType);
+    if (suggestedType && costType === types[0]) setCostType(suggestedType);
+    if (s.grossMinor && s.currency && currencies.includes(s.currency) && !amount) {
+      setCurrency(s.currency);
+      setAmount(minorToInput(s.grossMinor, exponentOf(s.currency)));
+      if (s.vat && !vatRows.length) setVatRows(toVatRows(s.vat, s.currency));
+    }
+  };
+  const suggestion = receipts.find((r) => receiptIds.includes(r.id) && hasValues(r.suggestion))?.suggestion;
+  if (!expense && !filledFrom && suggestion) {
+    setFilledFrom(suggestion);
+    fill(suggestion);
+  }
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -156,6 +159,7 @@ export function ExpenseForm({
   return (
     <form className="grid gap-4" onSubmit={submit}>
       <ReceiptPicker selected={receiptIds} onChange={setReceiptIds} />
+      {filledFrom ? <FilledFromReceipt suggestion={filledFrom} /> : null}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={m.cost_type()} htmlFor="costType">
@@ -399,154 +403,5 @@ export function ExpenseForm({
         {m.save()}
       </Button>
     </form>
-  );
-}
-
-/** Lets the user attach existing inbox/confirmed receipts or capture new ones. */
-function ReceiptPicker({ selected, onChange }: { selected: number[]; onChange: (ids: number[]) => void }) {
-  const { data: receipts = [] } = useQuery(listReceiptsOptions({ query: {} }));
-  const usable = receipts.filter((r) => r.status !== "void");
-  const chosen = usable.filter((r) => selected.includes(r.id));
-  const available = usable.filter((r) => !selected.includes(r.id) && r.expenses.length === 0);
-  const pending = chosen.filter((r) => r.status === "inbox");
-  const add = (ids: number[]) => onChange([...new Set([...selected, ...ids])]);
-  // After a confirm the pending block disappears; keep keyboard focus on that receipt's chip.
-  const [focusId, setFocusId] = useState<number | null>(null);
-  const focusReady = focusId !== null && chosen.some((r) => r.id === focusId && r.status !== "inbox");
-  useEffect(() => {
-    if (!focusReady) return;
-    document.querySelector<HTMLElement>(`[data-receipt-id="${focusId}"]`)?.focus();
-    setFocusId(null);
-  }, [focusReady, focusId]);
-  return (
-    <div className="grid gap-2">
-      <Label>{m.receipts()}</Label>
-      <div className="flex flex-wrap gap-2">
-        {chosen.map((r) => (
-          <ReceiptChip
-            key={r.id}
-            receipt={r}
-            selected
-            onClick={() => onChange(selected.filter((x) => x !== r.id))}
-          />
-        ))}
-        {available.slice(0, 8).map((r) => (
-          <ReceiptChip key={r.id} receipt={r} onClick={() => add([r.id])} />
-        ))}
-      </div>
-      <div className="flex flex-wrap gap-2">
-        <ReceiptCapture variant="outline" onUploaded={add} />
-        <ReceiptFilePicker onUploaded={add} />
-        <SelfIssuedDialog onCreated={(id) => add([id])} />
-      </div>
-      {pending.length > 0 ? (
-        <div className="grid gap-2">
-          <p className="text-sm text-muted-foreground">{m.confirm_receipt_text()}</p>
-          {pending.map((r) => (
-            <PendingReceipt key={r.id} receipt={r} onConfirmed={() => setFocusId(r.id)} />
-          ))}
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
-/** Large preview with the confirm action, so a receipt can be checked while the expense is entered. */
-function PendingReceipt({ receipt, onConfirmed }: { receipt: Receipt; onConfirmed: () => void }) {
-  const qc = useQueryClient();
-  const confirmR = useMutation({
-    ...confirmReceiptMutation(),
-    onSuccess: (r) => {
-      qc.invalidateQueries({ queryKey: [{ _id: "getDashboard" }] });
-      qc.invalidateQueries({ queryKey: [{ _id: "listOutlays" }] });
-      qc.invalidateQueries({ queryKey: [{ _id: "getTrip" }] });
-      qc.invalidateQueries({ queryKey: [{ _id: "listTrips" }] });
-      toast.success(m.receipt_confirmed({ number: r.number }));
-      onConfirmed();
-    },
-    // Also after an error (e.g. confirmed elsewhere) so the block reflects the real state.
-    onSettled: () => qc.invalidateQueries({ queryKey: [{ _id: "listReceipts" }] }),
-  });
-  const name = receipt.filename || formatDate(receipt.createdAt);
-  return (
-    <div className="flex items-center gap-3 rounded-lg border p-2">
-      {receipt.hasPreview ? (
-        <img
-          src={`/api/receipts/${receipt.id}/preview`}
-          alt={m.receipt_preview()}
-          className="h-28 w-20 shrink-0 rounded object-cover object-top"
-        />
-      ) : null}
-      <div className="grid min-w-0 gap-2 text-sm">
-        <span className="truncate text-xs text-muted-foreground">{name}</span>
-        {receipt.kind === "file" ? (
-          <a
-            href={`/api/receipts/${receipt.id}/file`}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1.5 text-primary hover:underline"
-          >
-            <ExternalLinkIcon className="size-4" />
-            {receipt.mime === "application/pdf"
-              ? m.open_pdf({ pages: String(receipt.pages) })
-              : m.open_original()}
-          </a>
-        ) : null}
-        {receipt.duplicate ? <Alert variant="warning">{m.duplicate_text()}</Alert> : null}
-        <Button
-          variant="outline"
-          aria-label={m.confirm_receipt_for({ name })}
-          className="justify-self-start"
-          onClick={() => confirmR.mutate({ path: { id: receipt.id } })}
-          disabled={confirmR.isPending}
-        >
-          <CheckIcon />
-          {m.confirm_receipt()}
-        </Button>
-      </div>
-    </div>
-  );
-}
-
-function ReceiptChip({
-  receipt,
-  selected,
-  onClick,
-}: {
-  receipt: Receipt;
-  selected?: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      data-receipt-id={receipt.id}
-      onClick={onClick}
-      aria-pressed={selected}
-      className={cn(
-        "flex items-center gap-2 rounded-lg border p-1.5 pr-3 text-left text-xs transition-colors",
-        selected ? "border-primary bg-accent" : "border-dashed opacity-80 hover:opacity-100",
-      )}
-    >
-      {receipt.hasPreview ? (
-        <img
-          src={`/api/receipts/${receipt.id}/preview`}
-          alt=""
-          className="size-10 rounded object-cover object-top"
-          loading="lazy"
-        />
-      ) : (
-        <span className="grid size-10 place-items-center rounded bg-muted">
-          <FileIcon className="size-4" />
-        </span>
-      )}
-      <span className="grid">
-        <span className="font-medium">{receipt.number || m.receipt_unconfirmed()}</span>
-        <span className="max-w-32 truncate text-muted-foreground">
-          {receipt.filename || formatDate(receipt.createdAt)}
-        </span>
-      </span>
-      {selected ? <span className="text-primary">✓</span> : <PlusIcon className="size-3.5" />}
-    </button>
   );
 }

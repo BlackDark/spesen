@@ -40,6 +40,7 @@ Open the URL, enter the setup token and create your account. Configuration, Pock
 - Company-paid costs documented with zero payout; hotel breakfast suggested as provided meal
 - Standalone outlays (tools, software) in the same claim as travel
 - Receipt inbox with mobile camera capture, multipage PDFs and self-issued receipts (Eigenbeleg)
+- Optional receipt reading with Claude, Gemini or an OpenAI-compatible model (also local) that fills in new expenses for you to check
 - Quarterly/monthly/custom claims with advances, blockers and warnings, versioned submission, payment tracking
 - German and English UI, dark theme by default (light and system selectable), usable from 360 px
 - Password and OIDC login (Pocket ID), per-user data isolation, audit trail

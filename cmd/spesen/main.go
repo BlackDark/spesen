@@ -25,6 +25,7 @@ import (
 	"github.com/blackdark/spesen/internal/app"
 	"github.com/blackdark/spesen/internal/db"
 	"github.com/blackdark/spesen/internal/export"
+	"github.com/blackdark/spesen/internal/extract"
 	"github.com/blackdark/spesen/internal/rates"
 	"github.com/blackdark/spesen/internal/storage"
 	"github.com/blackdark/spesen/web"
@@ -96,7 +97,11 @@ func serve() error {
 	if err != nil {
 		return err
 	}
-	a, err := app.New(ctx, conn, app.Config{DataDir: cfg.DataDir, Store: store, Typst: cfg.Typst, FontDir: fontDir, MaxUploadBytes: cfg.MaxUploadBytes, MaxPixels: cfg.MaxPixels, MaxPDFPages: cfg.MaxPDFPages}, log)
+	reader, err := openReader(cfg)
+	if err != nil {
+		return err
+	}
+	a, err := app.New(ctx, conn, app.Config{DataDir: cfg.DataDir, Store: store, Typst: cfg.Typst, FontDir: fontDir, MaxUploadBytes: cfg.MaxUploadBytes, MaxPixels: cfg.MaxPixels, MaxPDFPages: cfg.MaxPDFPages, Reader: reader}, log)
 	if err != nil {
 		return err
 	}
@@ -107,6 +112,15 @@ func serve() error {
 	if err != nil {
 		return err
 	}
+	reading := make(chan struct{})
+	go func() {
+		defer close(reading)
+		a.RunReading(ctx)
+	}()
+	defer func() {
+		stop()
+		<-reading
+	}()
 	srv := &http.Server{Addr: cfg.Listen, Handler: handler, ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 2 * time.Minute, WriteTimeout: 5 * time.Minute, IdleTimeout: 2 * time.Minute}
 	go func() {
 		<-ctx.Done()
@@ -114,7 +128,7 @@ func serve() error {
 		defer cancel()
 		_ = srv.Shutdown(shutdown)
 	}()
-	log.Info("listening", "addr", cfg.Listen, "version", version, "password", cfg.PasswordLogin, "oidc", cfg.OIDC != nil, "s3", cfg.S3 != nil)
+	log.Info("listening", "addr", cfg.Listen, "version", version, "password", cfg.PasswordLogin, "oidc", cfg.OIDC != nil, "s3", cfg.S3 != nil, "reader", readerLabel(reader))
 	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}
@@ -131,6 +145,21 @@ func openStore(ctx context.Context, cfg *Config) (storage.Store, error) {
 		return nil, fmt.Errorf("S3 storage: %w", err)
 	}
 	return s, nil
+}
+
+// openReader creates the configured receipt reader; nil turns reading off.
+func openReader(cfg *Config) (app.ReceiptReader, error) {
+	if cfg.Extract == nil {
+		return nil, nil
+	}
+	return extract.New(*cfg.Extract)
+}
+
+func readerLabel(r app.ReceiptReader) string {
+	if r == nil {
+		return "off"
+	}
+	return r.Label()
 }
 
 // ensureSetupToken writes a one-time token file when no administrator

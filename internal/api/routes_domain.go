@@ -132,6 +132,10 @@ func (s *Server) registerReceipts(api huma.API) {
 		func(ctx context.Context, u *app.User, in *idIn) (*body[*app.Receipt], error) {
 			return wrap(s.app.ConfirmReceipt(ctx, u, in.ID))
 		})
+	authed(s, api, huma.Operation{OperationID: "readReceipt", Method: http.MethodPost, Path: "/api/receipts/{id}/read", Tags: tags, Summary: "Queue an unread receipt, or one whose reading failed, for automatic reading"},
+		func(ctx context.Context, u *app.User, in *idIn) (*body[*app.Receipt], error) {
+			return wrap(s.app.ReadReceipt(ctx, u, in.ID))
+		})
 	authed(s, api, huma.Operation{OperationID: "voidReceipt", Method: http.MethodPost, Path: "/api/receipts/{id}/void", Tags: tags},
 		func(ctx context.Context, u *app.User, in *idBody[reasonBody]) (*body[*app.Receipt], error) {
 			return wrap(s.app.VoidReceipt(ctx, u, in.ID, in.Body.Reason))

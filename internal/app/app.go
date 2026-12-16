@@ -58,6 +58,7 @@ type Config struct {
 	MaxPixels      int64
 	MaxPDFPages    int
 	FontDir        string
+	Reader         ReceiptReader // nil turns receipt reading off
 }
 
 // App bundles the database, rate tables and file storage.
@@ -70,6 +71,7 @@ type App struct {
 
 	// previewSlots limits the preview renderers a browser can start at once.
 	previewSlots chan struct{}
+	readingWake  chan struct{}
 
 	ratesMu sync.RWMutex
 	rates   *rates.Table
@@ -85,7 +87,7 @@ func New(ctx context.Context, db *sql.DB, cfg Config, log *slog.Logger) (*App, e
 	if err != nil {
 		return nil, err
 	}
-	a := &App{DB: db, Cfg: cfg, Log: log, Files: files, now: time.Now, previewSlots: make(chan struct{}, 2), Typst: &export.Typst{Bin: cfg.Typst, FontDir: cfg.FontDir}}
+	a := &App{DB: db, Cfg: cfg, Log: log, Files: files, now: time.Now, previewSlots: make(chan struct{}, 2), readingWake: make(chan struct{}, 1), Typst: &export.Typst{Bin: cfg.Typst, FontDir: cfg.FontDir}}
 	if err := a.ReloadRates(ctx); err != nil {
 		return nil, err
 	}

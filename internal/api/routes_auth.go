@@ -17,6 +17,7 @@ type SessionInfo struct {
 	OIDCEnabled     bool      `json:"oidcEnabled"`
 	OIDCLabel       string    `json:"oidcLabel"`
 	Version         string    `json:"version"`
+	ReceiptReader   string    `json:"receiptReader,omitempty" doc:"provider and model that new receipts are sent to; absent when reading is off or nobody is logged in"`
 }
 
 type loginBody struct {
@@ -40,6 +41,9 @@ func (s *Server) sessionInfo(ctx context.Context, u *app.User) (SessionInfo, err
 	info := SessionInfo{User: u, PasswordEnabled: s.cfg.PasswordEnabled, OIDCEnabled: s.oidc != nil, Version: s.cfg.Version}
 	if s.oidc != nil {
 		info.OIDCLabel = s.oidc.label
+	}
+	if u != nil && s.app.Cfg.Reader != nil {
+		info.ReceiptReader = s.app.Cfg.Reader.Label()
 	}
 	needs, err := s.app.NeedsSetup(ctx)
 	// Setup creates a password account, so it is only offered with password
