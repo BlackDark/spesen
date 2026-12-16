@@ -261,7 +261,7 @@ func writeCSV(rows [][]string) []byte {
 }
 
 func expensesCSV(s *Snapshot) []byte {
-	rows := [][]string{{"claim_number", "claim_version", "expense_id", "trip_id", "standalone", "date", "cost_type", "payer", "supplier", "description", "currency", "gross_original", "fx_rate", "eur_debit", "gross_eur", "reimbursable_eur", "zero_reason", "vat_eur", "receipts"}}
+	rows := [][]string{{"claim_number", "claim_version", "expense_id", "trip_id", "standalone", "date", "cost_type", "payer", "supplier", "description", "currency", "gross_original", "fx_rate", "eur_debit", "gross_eur", "reimbursable_eur", "zero_reason", "vat_eur", "receipts", "invoice_recipient"}}
 	add := func(e Expense, standalone bool) {
 		var vat calc.Cents
 		for _, v := range e.Result.VAT {
@@ -275,7 +275,7 @@ func expensesCSV(s *Snapshot) []byte {
 			debit = calc.Cents(*e.EURDebit).String()
 		}
 		rows = append(rows, []string{s.Claim.Number, fmt.Sprint(s.Claim.Version), fmt.Sprint(e.ID), trip, fmt.Sprint(standalone), e.Date, string(e.CostType), string(e.Payer), e.Supplier, e.Description,
-			e.Currency, minorString(e.GrossMinor, e.Exponent), e.FXRate, debit, dec(e.Result.GrossEUR), dec(e.Result.Reimbursable), e.Result.Reason, dec(vat), strings.Join(e.Receipts, ";")})
+			e.Currency, minorString(e.GrossMinor, e.Exponent), e.FXRate, debit, dec(e.Result.GrossEUR), dec(e.Result.Reimbursable), e.Result.Reason, dec(vat), strings.Join(e.Receipts, ";"), string(e.Recipient)})
 	}
 	for _, t := range s.Trips {
 		for _, e := range t.Expenses {
