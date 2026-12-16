@@ -621,7 +621,7 @@ func (a *App) buildSnapshot(ctx context.Context, q querier, p *Preview, ud *user
 		exp, _ := money.Exponent(e.Currency)
 		x := export.Expense{ID: e.ID, Date: e.Date, CostType: e.CostType, Payer: e.Payer, Supplier: e.Supplier, Description: e.Description, Currency: e.Currency,
 			GrossMinor: e.GrossMinor, Exponent: exp, FXRate: e.FXRate, FXDate: e.FXDate, EURDebit: e.EURDebit, VATUnknown: e.VATUnknown, VAT: nonNil(e.VAT),
-			Nights: nonNil(e.Nights), Hospitality: e.Hospitality, Receipts: []string{}, Result: r}
+			Nights: nonNil(e.Nights), Hospitality: e.Hospitality, Recipient: e.Recipient, Receipts: []string{}, Result: r}
 		if e.TripID != nil {
 			x.TripID = *e.TripID
 		}

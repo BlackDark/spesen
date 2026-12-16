@@ -106,7 +106,7 @@ func toCalcTrip(t *Trip) (calc.Trip, error) {
 func toCalcExpense(e *Expense, dupes map[int64]bool) calc.Expense {
 	ce := calc.Expense{
 		ID: e.ID, Date: calc.MustDate(e.Date), CostType: e.CostType, Payer: e.Payer, Supplier: e.Supplier, Description: e.Description,
-		Currency: e.Currency, GrossMinor: e.GrossMinor, FXRate: e.FXRate, VATUnknown: e.VATUnknown, VAT: e.VAT, Fuel: e.Fuel, Hospitality: e.Hospitality,
+		Currency: e.Currency, GrossMinor: e.GrossMinor, FXRate: e.FXRate, VATUnknown: e.VATUnknown, VAT: e.VAT, Fuel: e.Fuel, Hospitality: e.Hospitality, Recipient: e.Recipient,
 	}
 	if e.EURDebit != nil {
 		v := calc.Cents(*e.EURDebit)

@@ -33,7 +33,7 @@ var geminiSchema = map[string]any{
 	"type": "OBJECT",
 	"properties": map[string]any{
 		"date":      geminiText(dateHint, true),
-		"supplier":  geminiText("name only, without address", true),
+		"supplier":  geminiText(nameHint, true),
 		"currency":  geminiText(currencyHint, true),
 		"gross":     geminiText(amountHint, true),
 		"cost_type": map[string]any{"type": "STRING", "nullable": true, "enum": costTypes, "description": costTypeHint},
@@ -42,6 +42,7 @@ var geminiSchema = map[string]any{
 			"properties": map[string]any{"rate": geminiText(rateHint, false), "gross": geminiText(amountHint, false)},
 			"required":   []string{"rate", "gross"},
 		}},
+		"recipient": geminiText(nameHint, true),
 		"uncertain": map[string]any{"type": "ARRAY", "items": map[string]any{"type": "STRING", "enum": uncertainFields}},
 	},
 	"required": schema["required"],

@@ -35,6 +35,7 @@ func Compute(in Input, rates Rates) *Result {
 			c.issue(Issue{Severity: Blocker, RuleID: RuleOutlay, Code: "outlay.invalid_category", ExpenseID: e.ID})
 		}
 		r := c.expense(e, 0)
+		c.recipient(e, 0, &r)
 		r.RuleIDs = append(r.RuleIDs, RuleOutlay)
 		c.res.Outlays = append(c.res.Outlays, r)
 	}
@@ -151,6 +152,7 @@ func (c *computer) tripExpenses(t *Trip) {
 		if e.CostType == CostLodging {
 			c.applyLodgingMethod(t, e, &r)
 		}
+		c.recipient(e, t.ID, &r)
 		res.Expenses = append(res.Expenses, r)
 	}
 }
@@ -192,6 +194,31 @@ func (c *computer) applyLodgingMethod(t *Trip, e Expense, r *ExpenseResult) {
 // usualMealLimit is the highest gross price, drinks included, of a usual meal
 // (§ 8(2) sentence 8 EStG). It applies in Germany and abroad.
 const usualMealLimit Cents = 6000
+
+// smallInvoiceLimit is the highest total of an invoice that need not name its
+// recipient (§ 33 UStDV).
+const smallInvoiceLimit Cents = 25000
+
+// recipient warns about an invoice above the limit that is not known to name
+// the employer (C17). Passenger tickets never need a recipient (§ 34 UStDV).
+func (c *computer) recipient(e Expense, tripID int64, r *ExpenseResult) {
+	hasInvoice := e.Receipts+e.Unconfirmed > 0 && !e.SelfIssued
+	settled := r.Payer == PayerEmployer || r.Reimbursable > 0
+	if !hasInvoice || !settled || r.GrossEUR <= smallInvoiceLimit {
+		return
+	}
+	var code string
+	switch {
+	case e.Recipient == RecipientOther:
+		code = "recipient.unsuitable"
+	case e.Recipient == "" && e.CostType != CostTransport:
+		code = "recipient.unchecked"
+	default:
+		return
+	}
+	r.RuleIDs = append(r.RuleIDs, RuleRecipient)
+	c.issue(Issue{Severity: Warning, RuleID: RuleRecipient, Code: code, TripID: tripID, ExpenseID: e.ID, Date: e.Date.String()})
+}
 
 // expense converts an expense to EUR and determines its payable amount
 // (C15, C16, C18, C19, C20).

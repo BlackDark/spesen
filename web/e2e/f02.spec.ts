@@ -35,6 +35,7 @@ async function addHotel(page: Page, n: number, { night, payer, amount, breakfast
   await dialog.getByLabel("Lieferant / Händler", { exact: true }).fill(`Hotel ${night}`);
   for (const label of ["Mo., 04.05.", "Di., 05.05.", "Mi., 06.05."])
     await dialog.getByLabel(label, { exact: true }).setChecked(label === night);
+  if (Number(amount) > 250) await dialog.getByLabel("Rechnungsempfänger").selectOption("employer");
   if (breakfast) await dialog.getByLabel("Frühstück im Preis enthalten", { exact: true }).check();
   await dialog.getByRole("button", { name: "Speichern" }).click();
   await expect(page.getByText(`Hotel ${night}`)).toBeVisible();

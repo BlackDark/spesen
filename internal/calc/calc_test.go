@@ -357,6 +357,55 @@ func TestC10UnusualMealPrice(t *testing.T) {
 	}
 }
 
+func TestC17InvoiceRecipient(t *testing.T) {
+	invoice := func(cents int64, ct CostType, recipient Recipient) Expense {
+		e := userExpense(1, "2026-03-02", ct, cents)
+		e.Recipient = recipient
+		return e
+	}
+	foreign := invoice(29130, CostIncidental, RecipientOther)
+	foreign.Currency, foreign.FXRate = "USD", "1.1650" // 250.04 EUR
+	company := invoice(25001, CostIncidental, RecipientOther)
+	company.Payer = PayerEmployer
+	withoutInvoice := invoice(25001, CostIncidental, "")
+	withoutInvoice.Receipts = 0
+	selfIssued := invoice(25001, CostIncidental, "")
+	selfIssued.SelfIssued = true
+	for _, c := range []struct {
+		name string
+		e    Expense
+		want string
+	}{
+		{"small invoice", invoice(25000, CostIncidental, RecipientOther), ""},
+		{"names the employer", invoice(25001, CostIncidental, RecipientEmployer), ""},
+		{"names someone else", invoice(25001, CostIncidental, RecipientOther), "recipient.unsuitable"},
+		{"not checked", invoice(25001, CostIncidental, ""), "recipient.unchecked"},
+		{"ticket", invoice(25001, CostTransport, ""), ""},
+		{"rental car for someone else", invoice(25001, CostTransport, RecipientOther), "recipient.unsuitable"},
+		{"foreign currency", foreign, "recipient.unsuitable"},
+		{"paid by the employer", company, "recipient.unsuitable"},
+		{"no receipt", withoutInvoice, ""},
+		{"self-issued receipt", selfIssued, ""},
+	} {
+		tr := trip(1, "2026-03-02 08:00", "2026-03-02 18:00")
+		tr.Expenses = []Expense{c.e}
+		r := run(t, Input{Trips: []Trip{tr}})
+		for _, code := range []string{"recipient.unsuitable", "recipient.unchecked"} {
+			eq(t, c.name+" "+code, hasIssue(r, code), code == c.want)
+		}
+	}
+
+	stay := trip(1, "2026-03-02 08:00", "2026-03-03 18:00")
+	night := MustDate("2026-03-02")
+	hotel := invoice(25001, CostLodging, RecipientOther)
+	hotel.Nights = []Date{night}
+	stay.Expenses = []Expense{hotel}
+	for kind, want := range map[NightKind]bool{NightPrivateActual: true, NightPrivateAllowance: false} {
+		stay.Nights[night] = kind
+		eq(t, "lodging "+string(kind), hasIssue(run(t, Input{Trips: []Trip{stay}}), "recipient.unsuitable"), want)
+	}
+}
+
 func TestReceiptStates(t *testing.T) {
 	e := userExpense(1, "2026-03-02", CostOtherOutlay, 1000)
 	e.Receipts = 0

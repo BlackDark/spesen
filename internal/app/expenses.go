@@ -30,6 +30,7 @@ type ExpenseInput struct {
 	IncludesBreakfast bool              `json:"includesBreakfast" required:"false"`
 	Fuel              bool              `json:"fuel" required:"false"`
 	Hospitality       *calc.Hospitality `json:"hospitality,omitempty"`
+	Recipient         calc.Recipient    `json:"recipient,omitempty" enum:"employer,other" doc:"whom the invoice names; absent when unchecked"`
 	ReceiptIDs        []int64           `json:"receiptIds,omitempty"`
 	Version           int               `json:"version,omitempty"`
 }
@@ -138,9 +139,9 @@ func (a *App) CreateExpense(ctx context.Context, u *User, in ExpenseInput) (*Exp
 		}
 		vat, nights, hosp := expenseJSON(in)
 		now := a.stamp()
-		res, err := tx.ExecContext(ctx, `INSERT INTO expenses(user_id, employer_id, trip_id, date, cost_type, payer, supplier, description, currency, gross_minor, fx_rate, fx_date, eur_debit, vat_unknown, vat_json, nights_json, includes_breakfast, fuel, hospitality_json, created_at, updated_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			u.ID, employerID, in.TripID, in.Date, in.CostType, in.Payer, in.Supplier, in.Description, in.Currency, in.GrossMinor, in.FXRate, nullStr(in.FXDate), in.EURDebit, boolInt(in.VATUnknown), vat, nights, boolInt(in.IncludesBreakfast), boolInt(in.Fuel), hosp, now, now)
+		res, err := tx.ExecContext(ctx, `INSERT INTO expenses(user_id, employer_id, trip_id, date, cost_type, payer, supplier, description, currency, gross_minor, fx_rate, fx_date, eur_debit, vat_unknown, vat_json, nights_json, includes_breakfast, fuel, hospitality_json, recipient, created_at, updated_at)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			u.ID, employerID, in.TripID, in.Date, in.CostType, in.Payer, in.Supplier, in.Description, in.Currency, in.GrossMinor, in.FXRate, nullStr(in.FXDate), in.EURDebit, boolInt(in.VATUnknown), vat, nights, boolInt(in.IncludesBreakfast), boolInt(in.Fuel), hosp, in.Recipient, now, now)
 		if err != nil {
 			return err
 		}
@@ -177,9 +178,9 @@ func (a *App) UpdateExpense(ctx context.Context, u *User, id int64, in ExpenseIn
 			return err
 		}
 		vat, nights, hosp := expenseJSON(in)
-		res, err := tx.ExecContext(ctx, `UPDATE expenses SET date = ?, cost_type = ?, payer = ?, supplier = ?, description = ?, currency = ?, gross_minor = ?, fx_rate = ?, fx_date = ?, eur_debit = ?, vat_unknown = ?, vat_json = ?, nights_json = ?, includes_breakfast = ?, fuel = ?, hospitality_json = ?, version = version + 1, updated_at = ?
+		res, err := tx.ExecContext(ctx, `UPDATE expenses SET date = ?, cost_type = ?, payer = ?, supplier = ?, description = ?, currency = ?, gross_minor = ?, fx_rate = ?, fx_date = ?, eur_debit = ?, vat_unknown = ?, vat_json = ?, nights_json = ?, includes_breakfast = ?, fuel = ?, hospitality_json = ?, recipient = ?, version = version + 1, updated_at = ?
 			WHERE id = ? AND user_id = ? AND (? = 0 OR version = ?)`,
-			in.Date, in.CostType, in.Payer, in.Supplier, in.Description, in.Currency, in.GrossMinor, in.FXRate, nullStr(in.FXDate), in.EURDebit, boolInt(in.VATUnknown), vat, nights, boolInt(in.IncludesBreakfast), boolInt(in.Fuel), hosp, a.stamp(), id, u.ID, in.Version, in.Version)
+			in.Date, in.CostType, in.Payer, in.Supplier, in.Description, in.Currency, in.GrossMinor, in.FXRate, nullStr(in.FXDate), in.EURDebit, boolInt(in.VATUnknown), vat, nights, boolInt(in.IncludesBreakfast), boolInt(in.Fuel), hosp, in.Recipient, a.stamp(), id, u.ID, in.Version, in.Version)
 		if err != nil {
 			return err
 		}
@@ -324,7 +325,7 @@ func (a *App) TripExpenses(ctx context.Context, u *User, tripID int64) ([]*Expen
 }
 
 func (a *App) loadExpenses(ctx context.Context, q querier, userID int64, where string, args ...any) ([]*Expense, error) {
-	rows, err := q.QueryContext(ctx, `SELECT e.id, e.employer_id, e.trip_id, e.claim_id, coalesce(ct.status, cs.status, ''), e.date, e.cost_type, e.payer, e.supplier, e.description, e.currency, e.gross_minor, e.fx_rate, coalesce(e.fx_date, ''), e.eur_debit, e.vat_unknown, e.vat_json, e.nights_json, e.includes_breakfast, e.fuel, e.hospitality_json, e.version
+	rows, err := q.QueryContext(ctx, `SELECT e.id, e.employer_id, e.trip_id, e.claim_id, coalesce(ct.status, cs.status, ''), e.date, e.cost_type, e.payer, e.supplier, e.description, e.currency, e.gross_minor, e.fx_rate, coalesce(e.fx_date, ''), e.eur_debit, e.vat_unknown, e.vat_json, e.nights_json, e.includes_breakfast, e.fuel, e.hospitality_json, e.recipient, e.version
 		FROM expenses e LEFT JOIN trips t ON t.id = e.trip_id LEFT JOIN claims ct ON ct.id = t.claim_id LEFT JOIN claims cs ON cs.id = e.claim_id
 		WHERE e.user_id = ? AND `+where+` ORDER BY e.date DESC, e.id DESC`, append([]any{userID}, args...)...)
 	if err != nil {
@@ -335,7 +336,7 @@ func (a *App) loadExpenses(ctx context.Context, q querier, userID int64, where s
 		e := &Expense{}
 		var status, vat, nights string
 		var hosp sql.NullString
-		if err := rows.Scan(&e.ID, &e.EmployerID, &e.TripID, &e.ClaimID, &status, &e.Date, &e.CostType, &e.Payer, &e.Supplier, &e.Description, &e.Currency, &e.GrossMinor, &e.FXRate, &e.FXDate, &e.EURDebit, &e.VATUnknown, &vat, &nights, &e.IncludesBreakfast, &e.Fuel, &hosp, &e.Version); err != nil {
+		if err := rows.Scan(&e.ID, &e.EmployerID, &e.TripID, &e.ClaimID, &status, &e.Date, &e.CostType, &e.Payer, &e.Supplier, &e.Description, &e.Currency, &e.GrossMinor, &e.FXRate, &e.FXDate, &e.EURDebit, &e.VATUnknown, &vat, &nights, &e.IncludesBreakfast, &e.Fuel, &hosp, &e.Recipient, &e.Version); err != nil {
 			rows.Close()
 			return nil, err
 		}

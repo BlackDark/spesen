@@ -37,7 +37,8 @@ type Suggestion struct {
 	GrossMinor int64             `json:"grossMinor,omitempty" doc:"gross amount in minor units of the currency"`
 	CostType   calc.CostType     `json:"costType,omitempty" enum:"transport,meals,lodging,incidental,hospitality,tools_equipment,software_services,other_outlay"`
 	VAT        []calc.VATPortion `json:"vat,omitempty"`
-	Uncertain  []string          `json:"uncertain,omitempty" enum:"date,supplier,amount,costType,vat" doc:"fields the reader had to guess"`
+	Recipient  string            `json:"recipient,omitempty" doc:"whom the invoice is addressed to"`
+	Uncertain  []string          `json:"uncertain,omitempty" enum:"date,supplier,amount,costType,vat,recipient" doc:"fields the reader had to guess"`
 }
 
 type readingJob struct {

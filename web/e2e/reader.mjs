@@ -9,6 +9,7 @@ const nothing = {
   gross: null,
   cost_type: null,
   vat: [],
+  recipient: null,
   uncertain: [],
 };
 let answer = nothing;

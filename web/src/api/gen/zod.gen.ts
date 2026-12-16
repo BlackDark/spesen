@@ -539,6 +539,7 @@ export const zExpense = z.object({
     payer: z.enum(['user', 'employer']),
     receiptIds: z.array(z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' })).optional(),
     receipts: z.array(zReceiptRef),
+    recipient: z.enum(['employer', 'other']).optional(),
     supplier: z.string().max(200).optional(),
     tripId: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }).optional(),
     vat: z.array(zVatPortion).optional(),
@@ -570,6 +571,7 @@ export const zExpenseInput = z.object({
     nights: z.array(z.string()).optional(),
     payer: z.enum(['user', 'employer']),
     receiptIds: z.array(z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' })).optional(),
+    recipient: z.enum(['employer', 'other']).optional(),
     supplier: z.string().max(200).optional(),
     tripId: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }).optional(),
     vat: z.array(zVatPortion).optional(),
@@ -591,13 +593,15 @@ export const zSuggestion = z.object({
     currency: z.string().optional(),
     date: z.string().optional(),
     grossMinor: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }).optional(),
+    recipient: z.string().optional(),
     supplier: z.string().optional(),
     uncertain: z.array(z.enum([
         'date',
         'supplier',
         'amount',
         'costType',
-        'vat'
+        'vat',
+        'recipient'
     ])).optional(),
     vat: z.array(zVatPortion).optional()
 });
@@ -688,6 +692,7 @@ export const zOutlayListItem = z.object({
     payer: z.enum(['user', 'employer']),
     receiptIds: z.array(z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' })).optional(),
     receipts: z.array(zReceiptRef),
+    recipient: z.enum(['employer', 'other']).optional(),
     result: zExpenseResult,
     supplier: z.string().max(200).optional(),
     tripId: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }).optional(),

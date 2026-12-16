@@ -15,11 +15,12 @@ import (
 	"github.com/blackdark/spesen/internal/calc"
 )
 
-const hotelAnswer = `{"date":"2026-05-04","supplier":" Hotel Beispiel ","currency":"eur","gross":"133.17","cost_type":"lodging","vat":[{"rate":"7","gross":"117.70"},{"rate":"19%","gross":"15.47"}],"uncertain":["supplier"]}`
+const hotelAnswer = `{"date":"2026-05-04","supplier":" Hotel Beispiel ","currency":"eur","gross":"133.17","cost_type":"lodging","vat":[{"rate":"7","gross":"117.70"},{"rate":"19%","gross":"15.47"}],"recipient":"Example Company GmbH","uncertain":["supplier"]}`
 
 var hotel = &app.Suggestion{
 	Date: "2026-05-04", Supplier: "Hotel Beispiel", Currency: "EUR", GrossMinor: 13317, CostType: calc.CostLodging,
 	VAT:       []calc.VATPortion{{GrossMinor: 11770, RateBP: 700, Country: "DE"}, {GrossMinor: 1547, RateBP: 1900, Country: "DE"}},
+	Recipient: "Example Company GmbH",
 	Uncertain: []string{"supplier"},
 }
 

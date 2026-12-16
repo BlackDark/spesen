@@ -108,6 +108,7 @@ type Expense struct {
 	VAT         []calc.VATPortion  `json:"vat"`
 	Nights      []string           `json:"nights"`
 	Hospitality *calc.Hospitality  `json:"hospitality,omitempty"`
+	Recipient   calc.Recipient     `json:"recipient,omitempty"`
 	Receipts    []string           `json:"receipts"`
 	Result      calc.ExpenseResult `json:"result"`
 }

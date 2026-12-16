@@ -168,6 +168,14 @@ type Hospitality struct {
 	TipMinor      int64    `json:"tipMinor" required:"false"`
 }
 
+// Recipient is whom the invoice of an expense names. Empty means unchecked.
+type Recipient string
+
+const (
+	RecipientEmployer Recipient = "employer"
+	RecipientOther    Recipient = "other" // someone else, or nobody
+)
+
 // Expense is a recorded charge, trip-linked or standalone.
 type Expense struct {
 	ID           int64        `json:"id"`
@@ -186,6 +194,7 @@ type Expense struct {
 	Nights       []Date       `json:"nights,omitempty"`
 	Fuel         bool         `json:"fuel"`
 	Hospitality  *Hospitality `json:"hospitality,omitempty"`
+	Recipient    Recipient    `json:"recipient,omitempty"`
 	Receipts     int          `json:"receipts"`
 	Unconfirmed  int          `json:"unconfirmed"`
 	SelfIssued   bool         `json:"selfIssued"`

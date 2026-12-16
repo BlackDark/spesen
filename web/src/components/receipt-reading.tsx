@@ -15,6 +15,7 @@ const fieldLabels = {
   amount: m.amount_gross,
   costType: m.cost_type,
   vat: m.vat_title,
+  recipient: m.recipient,
 };
 
 /** Whether the reader found anything that can fill an expense. */
