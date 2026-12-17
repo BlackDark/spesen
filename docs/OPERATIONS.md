@@ -86,7 +86,6 @@ docker compose down
 rclone copy <volume>/files s3:<bucket>/files
 rclone copy <volume>/exports s3:<bucket>/exports
 docker compose run --rm spesen verify
-docker compose run --rm spesen revoke-tokens
 docker compose up -d
 ```
 
@@ -165,6 +164,7 @@ docker compose down
 # empty volume or new directory, then copy the backup's contents to its root:
 #   spesen.db, files/, exports/
 docker compose run --rm spesen verify
+docker compose run --rm spesen revoke-tokens
 docker compose up -d
 ```
 
