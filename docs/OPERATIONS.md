@@ -171,6 +171,9 @@ docker compose up -d
 compares it with the database; it exits non-zero on any mismatch. The procedure is exercised by
 `TestF01FirstWorkingFlow` (backup, restore into a new directory, verify, detect a tampered file).
 
+A restore brings back the agent tokens (API tokens) as they were at the snapshot: delete again, in
+Settings → Security, every token revoked after it.
+
 ## Further rate years
 
 Each start adds bundled rates for years the database does not have yet: domestic and

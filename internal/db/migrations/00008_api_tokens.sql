@@ -1,6 +1,8 @@
 -- +goose Up
 CREATE TABLE api_tokens (
-    id           INTEGER PRIMARY KEY,
+    -- AUTOINCREMENT: a revoked token's ID is never handed out again, so a stale
+    -- screen cannot delete a newer token by that ID.
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     name         TEXT NOT NULL,
     token_hash   TEXT NOT NULL UNIQUE,

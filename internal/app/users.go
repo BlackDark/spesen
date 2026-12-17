@@ -187,6 +187,10 @@ func (a *App) SetActive(ctx context.Context, actor *User, id int64, active bool,
 			if _, err := tx.ExecContext(ctx, `DELETE FROM sessions WHERE user_id = ?`, id); err != nil {
 				return err
 			}
+			// Reactivation must not bring back an agent's old access.
+			if _, err := tx.ExecContext(ctx, `DELETE FROM api_tokens WHERE user_id = ?`, id); err != nil {
+				return err
+			}
 		}
 		res, err := tx.ExecContext(ctx, `UPDATE users SET active = ? WHERE id = ?`, boolInt(active), id)
 		if err != nil {

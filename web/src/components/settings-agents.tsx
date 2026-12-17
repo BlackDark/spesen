@@ -35,7 +35,7 @@ export function AgentAccessCard() {
     ...deleteApiTokenMutation(),
     onSuccess: (_, { path }) => {
       // A revoked secret must not stay on screen as if it still worked.
-      if (created?.id === path.id) setCreated(undefined);
+      setCreated((shown) => (shown?.id === path.id ? undefined : shown));
       invalidate("listApiTokens");
     },
   });

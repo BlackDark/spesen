@@ -56,12 +56,21 @@ func TestAPITokens(t *testing.T) {
 	if _, err := a.APITokenUser(ctx, otherTok.Token); err != ErrUnauthorized {
 		t.Errorf("token of a deactivated user: %v", err)
 	}
+	if err := a.SetActive(ctx, owner, other.ID, true, ""); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := a.APITokenUser(ctx, otherTok.Token); err != ErrUnauthorized {
+		t.Errorf("token after reactivation: %v", err)
+	}
 
 	if err := a.DeleteAPIToken(ctx, owner, tok.ID); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := a.APITokenUser(ctx, tok.Token); err != ErrUnauthorized {
 		t.Errorf("deleted token: %v", err)
+	}
+	if next := must(a.CreateAPIToken(ctx, owner, APITokenInput{Name: "Next"})); next.ID <= otherTok.ID {
+		t.Errorf("token ID %d reused (latest was %d)", next.ID, otherTok.ID)
 	}
 	var audits int
 	if err := a.DB.QueryRow(`SELECT count(*) FROM audit_log WHERE entity = 'api_token' AND entity_id = ?`, tok.ID).Scan(&audits); err != nil || audits != 2 {
