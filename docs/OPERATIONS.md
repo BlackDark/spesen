@@ -164,8 +164,7 @@ docker compose down
 # empty volume or new directory, then copy the backup's contents to its root:
 #   spesen.db, files/, exports/
 docker compose run --rm spesen verify
-docker compose run --rm spesen revoke-tokens
-docker compose up -d
+docker compose run --rm spesen revoke-tokens && docker compose up -d
 ```
 
 `spesen verify` recomputes the SHA-256 of every receipt original and every exported PDF/ZIP and
@@ -174,8 +173,9 @@ compares it with the database; it exits non-zero on any mismatch. The procedure 
 
 `spesen revoke-tokens` deletes every agent token (API token) of every user. A snapshot holds the
 tokens as they were then, including ones revoked since, so run it before the server accepts requests
-again; owners then create new tokens in Settings → Security. Run it likewise after going back to a
-version before agent access and up again: older versions keep a deactivated user's tokens.
+again, and start the server only once it succeeded (retry it otherwise); owners then create new
+tokens in Settings → Security. Run it likewise after going back to a version before agent access and
+up again: older versions keep a deactivated user's tokens.
 
 ## Further rate years
 

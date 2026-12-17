@@ -64,8 +64,11 @@ func (a *App) CreateAPIToken(ctx context.Context, u *User, session string, in AP
 	if _, err := rand.Read(secret); err != nil {
 		return nil, err
 	}
-	t := &NewAPIToken{APIToken: APIToken{Name: name, CreatedAt: a.stamp()}, Token: APITokenPrefix + base64.RawURLEncoding.EncodeToString(secret)}
+	t := &NewAPIToken{APIToken: APIToken{Name: name}, Token: APITokenPrefix + base64.RawURLEncoding.EncodeToString(secret)}
 	err := a.tx(ctx, func(tx *sql.Tx) error {
+		// Sampled under the write lock, so a session that expired while the
+		// request waited for it no longer counts.
+		t.CreatedAt = a.stamp()
 		var n int
 		if err := tx.QueryRowContext(ctx, `SELECT count(*) FROM api_tokens WHERE user_id = ?`, u.ID).Scan(&n); err != nil {
 			return err
