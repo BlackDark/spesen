@@ -47,7 +47,8 @@ func (s *Server) registerProfile(api huma.API) {
 		})
 	authed(s, api, huma.Operation{OperationID: "createApiToken", Method: http.MethodPost, Path: "/api/me/tokens", Tags: []string{"profile"}, DefaultStatus: 201, Summary: "Create a token; its secret is returned only once"},
 		func(ctx context.Context, u *app.User, in *body[app.APITokenInput]) (*body[*app.NewAPIToken], error) {
-			return wrap(s.app.CreateAPIToken(ctx, u, in.Body))
+			session, _ := ctx.Value(tokenKey).(string)
+			return wrap(s.app.CreateAPIToken(ctx, u, session, in.Body))
 		})
 	authed(s, api, huma.Operation{OperationID: "deleteApiToken", Method: http.MethodDelete, Path: "/api/me/tokens/{id}", Tags: []string{"profile"}, DefaultStatus: 204, Summary: "Revoke a token"},
 		func(ctx context.Context, u *app.User, in *idIn) (*empty, error) {

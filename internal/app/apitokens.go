@@ -52,7 +52,10 @@ func (a *App) ListAPITokens(ctx context.Context, u *User) ([]APIToken, error) {
 }
 
 // CreateAPIToken creates a token for the user and returns its secret once.
-func (a *App) CreateAPIToken(ctx context.Context, u *User, in APITokenInput) (*NewAPIToken, error) {
+// session is the browser session that asks for it: the insert checks that it
+// still exists, so a token cannot outlive a logout or deactivation that
+// happened while the request was in flight.
+func (a *App) CreateAPIToken(ctx context.Context, u *User, session string, in APITokenInput) (*NewAPIToken, error) {
 	name := strings.TrimSpace(in.Name)
 	if name == "" {
 		return nil, Invalid("token.name_required", "a name is required")
@@ -70,9 +73,14 @@ func (a *App) CreateAPIToken(ctx context.Context, u *User, in APITokenInput) (*N
 		if n >= maxAPITokens {
 			return Invalid("token.limit", "too many tokens; delete one first")
 		}
-		res, err := tx.ExecContext(ctx, `INSERT INTO api_tokens(user_id, name, token_hash, created_at) VALUES (?, ?, ?, ?)`, u.ID, name, tokenHash(t.Token), t.CreatedAt)
+		res, err := tx.ExecContext(ctx, `INSERT INTO api_tokens(user_id, name, token_hash, created_at)
+			SELECT ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM sessions WHERE token_hash = ? AND user_id = ? AND expires_at > ?)`,
+			u.ID, name, tokenHash(t.Token), t.CreatedAt, tokenHash(session), u.ID, t.CreatedAt)
 		if err != nil {
 			return err
+		}
+		if n, _ := res.RowsAffected(); n == 0 {
+			return ErrUnauthorized
 		}
 		if t.ID, err = res.LastInsertId(); err != nil {
 			return err
@@ -113,4 +121,15 @@ func (a *App) APITokenUser(ctx context.Context, token string) (*User, error) {
 	_, err = a.DB.ExecContext(ctx, `UPDATE api_tokens SET last_used_at = ? WHERE token_hash = ? AND (last_used_at IS NULL OR last_used_at < ?)`,
 		now.Format(time.RFC3339), hash, now.Add(-apiTokenUseInterval).Format(time.RFC3339))
 	return u, err
+}
+
+// RevokeAllAPITokens deletes every token of every user. Operators run it
+// offline after a restore or a downgrade, when the database may hold tokens
+// that were revoked later; owners then create new ones.
+func (a *App) RevokeAllAPITokens(ctx context.Context) (int64, error) {
+	res, err := a.DB.ExecContext(ctx, `DELETE FROM api_tokens`)
+	if err != nil {
+		return 0, err
+	}
+	return res.RowsAffected()
 }

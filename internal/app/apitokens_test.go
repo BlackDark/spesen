@@ -13,11 +13,12 @@ func TestAPITokens(t *testing.T) {
 	ctx := context.Background()
 	owner := newUser(t, a)
 	other := must(a.CreateUser(ctx, owner, "user-b", "User B", "correct horse battery", false))
+	session := must(a.CreateSession(ctx, owner.ID, "password"))
 
-	if _, err := a.CreateAPIToken(ctx, owner, APITokenInput{Name: "  "}); code(err) != "token.name_required" {
+	if _, err := a.CreateAPIToken(ctx, owner, session, APITokenInput{Name: "  "}); code(err) != "token.name_required" {
 		t.Fatalf("blank name: %v", err)
 	}
-	tok := must(a.CreateAPIToken(ctx, owner, APITokenInput{Name: "Claude"}))
+	tok := must(a.CreateAPIToken(ctx, owner, session, APITokenInput{Name: "Claude"}))
 	if !strings.HasPrefix(tok.Token, APITokenPrefix) || len(tok.Token) < 40 {
 		t.Fatalf("token %q", tok.Token)
 	}
@@ -49,7 +50,7 @@ func TestAPITokens(t *testing.T) {
 	if err := a.SetActive(ctx, owner, other.ID, true, ""); err != nil {
 		t.Fatal(err)
 	}
-	otherTok := must(a.CreateAPIToken(ctx, other, APITokenInput{Name: "Agent"}))
+	otherTok := must(a.CreateAPIToken(ctx, other, must(a.CreateSession(ctx, other.ID, "password")), APITokenInput{Name: "Agent"}))
 	if err := a.SetActive(ctx, owner, other.ID, false, "left"); err != nil {
 		t.Fatal(err)
 	}
@@ -69,7 +70,7 @@ func TestAPITokens(t *testing.T) {
 	if _, err := a.APITokenUser(ctx, tok.Token); err != ErrUnauthorized {
 		t.Errorf("deleted token: %v", err)
 	}
-	if next := must(a.CreateAPIToken(ctx, owner, APITokenInput{Name: "Next"})); next.ID <= otherTok.ID {
+	if next := must(a.CreateAPIToken(ctx, owner, session, APITokenInput{Name: "Next"})); next.ID <= otherTok.ID {
 		t.Errorf("token ID %d reused (latest was %d)", next.ID, otherTok.ID)
 	}
 	var audits int
@@ -83,10 +84,46 @@ func TestAPITokenLimit(t *testing.T) {
 	a := newTestApp(t)
 	ctx := context.Background()
 	u := newUser(t, a)
+	session := must(a.CreateSession(ctx, u.ID, "password"))
 	for range maxAPITokens {
-		must(a.CreateAPIToken(ctx, u, APITokenInput{Name: "t"}))
+		must(a.CreateAPIToken(ctx, u, session, APITokenInput{Name: "t"}))
 	}
-	if _, err := a.CreateAPIToken(ctx, u, APITokenInput{Name: "one too many"}); code(err) != "token.limit" {
+	if _, err := a.CreateAPIToken(ctx, u, session, APITokenInput{Name: "one too many"}); code(err) != "token.limit" {
 		t.Fatalf("limit: %v", err)
+	}
+}
+
+// TestAPITokenNeedsLiveSession: a request admitted before a deactivation (or
+// a logout) cannot leave a token behind once its session is gone, even if
+// the user is reactivated before the insert.
+func TestAPITokenNeedsLiveSession(t *testing.T) {
+	a := newTestApp(t)
+	ctx := context.Background()
+	owner := newUser(t, a)
+	other := must(a.CreateUser(ctx, owner, "user-b", "User B", "correct horse battery", false))
+	session := must(a.CreateSession(ctx, other.ID, "password"))
+
+	if _, err := a.CreateAPIToken(ctx, other, must(a.CreateSession(ctx, owner.ID, "password")), APITokenInput{Name: "foreign"}); err != ErrUnauthorized {
+		t.Fatalf("another user's session: %v", err)
+	}
+	if err := a.SetActive(ctx, owner, other.ID, false, "left"); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.SetActive(ctx, owner, other.ID, true, ""); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := a.CreateAPIToken(ctx, other, session, APITokenInput{Name: "late"}); err != ErrUnauthorized {
+		t.Fatalf("ended session: %v", err)
+	}
+	if n := len(must(a.ListAPITokens(ctx, other))); n != 0 {
+		t.Fatalf("%d tokens left behind", n)
+	}
+	must(a.CreateAPIToken(ctx, other, must(a.CreateSession(ctx, other.ID, "password")), APITokenInput{Name: "fresh"}))
+
+	if n := must(a.RevokeAllAPITokens(ctx)); n != 1 {
+		t.Fatalf("revoked %d, want 1", n)
+	}
+	if n := len(must(a.ListAPITokens(ctx, other))); n != 0 {
+		t.Fatalf("%d tokens after revoking all", n)
 	}
 }

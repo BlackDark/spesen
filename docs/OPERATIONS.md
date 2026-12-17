@@ -86,6 +86,7 @@ docker compose down
 rclone copy <volume>/files s3:<bucket>/files
 rclone copy <volume>/exports s3:<bucket>/exports
 docker compose run --rm spesen verify
+docker compose run --rm spesen revoke-tokens
 docker compose up -d
 ```
 
@@ -171,8 +172,10 @@ docker compose up -d
 compares it with the database; it exits non-zero on any mismatch. The procedure is exercised by
 `TestF01FirstWorkingFlow` (backup, restore into a new directory, verify, detect a tampered file).
 
-A restore brings back the agent tokens (API tokens) as they were at the snapshot: delete again, in
-Settings → Security, every token revoked after it.
+`spesen revoke-tokens` deletes every agent token (API token) of every user. A snapshot holds the
+tokens as they were then, including ones revoked since, so run it before the server accepts requests
+again; owners then create new tokens in Settings → Security. Run it likewise after going back to a
+version before agent access and up again: older versions keep a deactivated user's tokens.
 
 ## Further rate years
 
