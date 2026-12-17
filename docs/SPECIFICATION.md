@@ -64,7 +64,7 @@ Badges that flag an item explain the reason on hover. The opened trip, expense, 
 
 ## Settings
 
-Settings are divided into profile (with the employer), security (with the audit trail), integrations and imports. Each section has its own address. Integrations shows every user whether receipt reading and the import of a folder into their account are set up, with the provider and model or the folder's state. Both are configured on the server, not in the interface.
+Settings are divided into profile (with the employer), security (with agent tokens and the audit trail), integrations and imports. Each section has its own address. Integrations shows every user whether receipt reading and the import of a folder into their account are set up, with the provider and model or the folder's state. Both are configured on the server, not in the interface.
 
 An admin can test the connection to each configured service. The test of receipt reading sends a short text to the model and no receipt; the test of the folder checks the receiving account and lists the folder, and imports and moves nothing. The admin sees the duration and, on failure, a technical reason without the address, credentials or the service's answer. A test ends after 30 seconds.
 
@@ -79,6 +79,12 @@ An operator can name one WebDAV folder whose receipt files are imported into the
 ## Import log
 
 Each user sees what happened to their incoming files and receipt readings: imported, already in the inbox, rejected with the reason, read, or not read with the reason, plus the model and duration of a reading. It names files and receipts but no values found on them. Entries are deleted after 90 days; the audit trail, which is kept, records every stored receipt independently.
+
+## Agent access (MCP)
+
+A user can let an AI agent work with their data over the Model Context Protocol ([ADR 0009](adr/0009-mcp-for-agents.md)). Under *Settings → Security* they create named API tokens, see when each was created and last used, and delete them. A token's secret is shown once; the server stores only its hash. A token works only at `/mcp`, not for the web API, and for nothing beyond its user's own records; it stops working at once when it is deleted or the user is deactivated. Creating and deleting a token are recorded in the audit trail.
+
+The agent can read the overview, trips, outlays, receipts with their values read and their page images, and claims with their current preview. It can upload a receipt into the inbox, where the same checks and the reading apply as for an upload in the browser. It cannot confirm or void receipts, change expenses, or create, submit or unlock claims; those stay with the user in the web app.
 
 ## Extensions and out of scope
 

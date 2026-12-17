@@ -4,6 +4,17 @@ export type ClientOptions = {
     baseUrl: `${string}://${string}` | (string & {});
 };
 
+export type ApiToken = {
+    createdAt: string;
+    id: number;
+    lastUsedAt?: string;
+    name: string;
+};
+
+export type ApiTokenInput = {
+    name: string;
+};
+
 export type AccountSummary = {
     active: boolean;
     admin: boolean;
@@ -433,6 +444,17 @@ export type LocationOption = {
 export type LoginBody = {
     password: string;
     username: string;
+};
+
+export type NewApiToken = {
+    createdAt: string;
+    id: number;
+    lastUsedAt?: string;
+    name: string;
+    /**
+     * shown only once
+     */
+    token: string;
 };
 
 export type Night = {
@@ -1861,6 +1883,83 @@ export type ChangePasswordResponses = {
 };
 
 export type ChangePasswordResponse = ChangePasswordResponses[keyof ChangePasswordResponses];
+
+export type ListApiTokensData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/me/tokens';
+};
+
+export type ListApiTokensErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ListApiTokensError = ListApiTokensErrors[keyof ListApiTokensErrors];
+
+export type ListApiTokensResponses = {
+    /**
+     * OK
+     */
+    200: Array<ApiToken>;
+};
+
+export type ListApiTokensResponse = ListApiTokensResponses[keyof ListApiTokensResponses];
+
+export type CreateApiTokenData = {
+    body: ApiTokenInput;
+    path?: never;
+    query?: never;
+    url: '/api/me/tokens';
+};
+
+export type CreateApiTokenErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type CreateApiTokenError = CreateApiTokenErrors[keyof CreateApiTokenErrors];
+
+export type CreateApiTokenResponses = {
+    /**
+     * Created
+     */
+    201: NewApiToken;
+};
+
+export type CreateApiTokenResponse = CreateApiTokenResponses[keyof CreateApiTokenResponses];
+
+export type DeleteApiTokenData = {
+    body?: never;
+    path: {
+        id: number;
+    };
+    query?: never;
+    url: '/api/me/tokens/{id}';
+};
+
+export type DeleteApiTokenErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type DeleteApiTokenError = DeleteApiTokenErrors[keyof DeleteApiTokenErrors];
+
+export type DeleteApiTokenResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type DeleteApiTokenResponse = DeleteApiTokenResponses[keyof DeleteApiTokenResponses];
 
 export type ListOutlaysData = {
     body?: never;

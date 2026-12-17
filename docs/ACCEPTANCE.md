@@ -66,6 +66,7 @@ Also test conservation of VAT/FX totals including rounding residuals, strict own
 | A37 | Settings with a configured reader and folder, as the folder's user and as another user | Each section opens by its address, and the result of linking a sign-in appears next to the sign-in settings. Integrations names the provider and model to every user and the folder only to the user it belongs to. |
 | A38 | Connection test of reader and folder: success, wrong credentials, no answer, service not configured, user without admin role | Only admins can run a test and see which services are configured. The result names duration or reason, never address or credentials. No receipt is sent, imported or moved. |
 | A39 | Import log: upload, rejected file, folder file already in the inbox, successful and failed reading, deleted receipt, entries older than 90 days | Each event appears once and only to its user, with reason or model and duration. An entry of a deleted receipt stays but links to nothing, even when its ID is reused. Older entries disappear. |
+| A40 | API token created, used by an agent, used on the web API, used for another user's records, deleted; user deactivated; MCP client on revision 2026-07-28 and 2025-11-25 | The secret is shown once and stored as a hash. The agent sees only its user's records and its upload lands in their inbox. The token opens neither the web API nor `/mcp` once deleted or its user is deactivated. Both protocol revisions get JSON answers without a session. |
 
 ## Test approach
 

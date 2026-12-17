@@ -3,8 +3,8 @@
 import { type InfiniteData, infiniteQueryOptions, queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { changePassword, confirmReceipt, createAdvance, createClaim, createExpense, createSelfIssued, createTrip, createUser, deleteAdvance, deleteClaim, deleteExpense, deleteReceipt, deleteTrip, downloadClaimPdf, downloadClaimZip, getClaim, getDashboard, getEmployer, getExpense, getMe, getReceipt, getReceiptFile, getReceiptPreview, getSession, getTrip, listAdvances, listAudit, listClaims, listConnections, listImportLog, listLocations, listOutlays, listRates, listReceiptFolders, listReceipts, listTrips, listUsers, login, logout, markClaimPaid, type Options, overrideRate, readReceipt, saveEmployer, setClaimItem, setup, setUserActive, submitClaim, testConnection, undoClaimPaid, unlockClaim, updateClaim, updateExpense, updateMe, updateTrip, uploadReceipt, voidReceipt } from '../sdk.gen';
-import type { ChangePasswordData, ChangePasswordError, ChangePasswordResponse, ConfirmReceiptData, ConfirmReceiptError, ConfirmReceiptResponse, CreateAdvanceData, CreateAdvanceError, CreateAdvanceResponse, CreateClaimData, CreateClaimError, CreateClaimResponse, CreateExpenseData, CreateExpenseError, CreateExpenseResponse, CreateSelfIssuedData, CreateSelfIssuedError, CreateSelfIssuedResponse, CreateTripData, CreateTripError, CreateTripResponse, CreateUserData, CreateUserError, CreateUserResponse, DeleteAdvanceData, DeleteAdvanceError, DeleteAdvanceResponse, DeleteClaimData, DeleteClaimError, DeleteClaimResponse, DeleteExpenseData, DeleteExpenseError, DeleteExpenseResponse, DeleteReceiptData, DeleteReceiptError, DeleteReceiptResponse, DeleteTripData, DeleteTripError, DeleteTripResponse, DownloadClaimPdfData, DownloadClaimPdfError, DownloadClaimPdfResponse, DownloadClaimZipData, DownloadClaimZipError, DownloadClaimZipResponse, GetClaimData, GetClaimError, GetClaimResponse, GetDashboardData, GetDashboardError, GetDashboardResponse, GetEmployerData, GetEmployerError, GetEmployerResponse, GetExpenseData, GetExpenseError, GetExpenseResponse, GetMeData, GetMeError, GetMeResponse, GetReceiptData, GetReceiptError, GetReceiptFileData, GetReceiptFileError, GetReceiptFileResponse, GetReceiptPreviewData, GetReceiptPreviewError, GetReceiptPreviewResponse, GetReceiptResponse, GetSessionData, GetSessionError, GetSessionResponse, GetTripData, GetTripError, GetTripResponse, ListAdvancesData, ListAdvancesError, ListAdvancesResponse, ListAuditData, ListAuditError, ListAuditResponse, ListClaimsData, ListClaimsError, ListClaimsResponse, ListConnectionsData, ListConnectionsError, ListConnectionsResponse, ListImportLogData, ListImportLogError, ListImportLogResponse, ListLocationsData, ListLocationsError, ListLocationsResponse, ListOutlaysData, ListOutlaysError, ListOutlaysResponse, ListRatesData, ListRatesError, ListRatesResponse, ListReceiptFoldersData, ListReceiptFoldersError, ListReceiptFoldersResponse, ListReceiptsData, ListReceiptsError, ListReceiptsResponse, ListTripsData, ListTripsError, ListTripsResponse, ListUsersData, ListUsersError, ListUsersResponse, LoginData, LoginError, LoginResponse, LogoutData, LogoutError, LogoutResponse, MarkClaimPaidData, MarkClaimPaidError, MarkClaimPaidResponse, OverrideRateData, OverrideRateError, OverrideRateResponse, ReadReceiptData, ReadReceiptError, ReadReceiptResponse, SaveEmployerData, SaveEmployerError, SaveEmployerResponse, SetClaimItemData, SetClaimItemError, SetClaimItemResponse, SetupData, SetupError, SetupResponse, SetUserActiveData, SetUserActiveError, SetUserActiveResponse, SubmitClaimData, SubmitClaimError, SubmitClaimResponse, TestConnectionData, TestConnectionError, TestConnectionResponse, UndoClaimPaidData, UndoClaimPaidError, UndoClaimPaidResponse, UnlockClaimData, UnlockClaimError, UnlockClaimResponse, UpdateClaimData, UpdateClaimError, UpdateClaimResponse, UpdateExpenseData, UpdateExpenseError, UpdateExpenseResponse, UpdateMeData, UpdateMeError, UpdateMeResponse, UpdateTripData, UpdateTripError, UpdateTripResponse, UploadReceiptData, UploadReceiptError, UploadReceiptResponse, VoidReceiptData, VoidReceiptError, VoidReceiptResponse } from '../types.gen';
+import { changePassword, confirmReceipt, createAdvance, createApiToken, createClaim, createExpense, createSelfIssued, createTrip, createUser, deleteAdvance, deleteApiToken, deleteClaim, deleteExpense, deleteReceipt, deleteTrip, downloadClaimPdf, downloadClaimZip, getClaim, getDashboard, getEmployer, getExpense, getMe, getReceipt, getReceiptFile, getReceiptPreview, getSession, getTrip, listAdvances, listApiTokens, listAudit, listClaims, listConnections, listImportLog, listLocations, listOutlays, listRates, listReceiptFolders, listReceipts, listTrips, listUsers, login, logout, markClaimPaid, type Options, overrideRate, readReceipt, saveEmployer, setClaimItem, setup, setUserActive, submitClaim, testConnection, undoClaimPaid, unlockClaim, updateClaim, updateExpense, updateMe, updateTrip, uploadReceipt, voidReceipt } from '../sdk.gen';
+import type { ChangePasswordData, ChangePasswordError, ChangePasswordResponse, ConfirmReceiptData, ConfirmReceiptError, ConfirmReceiptResponse, CreateAdvanceData, CreateAdvanceError, CreateAdvanceResponse, CreateApiTokenData, CreateApiTokenError, CreateApiTokenResponse, CreateClaimData, CreateClaimError, CreateClaimResponse, CreateExpenseData, CreateExpenseError, CreateExpenseResponse, CreateSelfIssuedData, CreateSelfIssuedError, CreateSelfIssuedResponse, CreateTripData, CreateTripError, CreateTripResponse, CreateUserData, CreateUserError, CreateUserResponse, DeleteAdvanceData, DeleteAdvanceError, DeleteAdvanceResponse, DeleteApiTokenData, DeleteApiTokenError, DeleteApiTokenResponse, DeleteClaimData, DeleteClaimError, DeleteClaimResponse, DeleteExpenseData, DeleteExpenseError, DeleteExpenseResponse, DeleteReceiptData, DeleteReceiptError, DeleteReceiptResponse, DeleteTripData, DeleteTripError, DeleteTripResponse, DownloadClaimPdfData, DownloadClaimPdfError, DownloadClaimPdfResponse, DownloadClaimZipData, DownloadClaimZipError, DownloadClaimZipResponse, GetClaimData, GetClaimError, GetClaimResponse, GetDashboardData, GetDashboardError, GetDashboardResponse, GetEmployerData, GetEmployerError, GetEmployerResponse, GetExpenseData, GetExpenseError, GetExpenseResponse, GetMeData, GetMeError, GetMeResponse, GetReceiptData, GetReceiptError, GetReceiptFileData, GetReceiptFileError, GetReceiptFileResponse, GetReceiptPreviewData, GetReceiptPreviewError, GetReceiptPreviewResponse, GetReceiptResponse, GetSessionData, GetSessionError, GetSessionResponse, GetTripData, GetTripError, GetTripResponse, ListAdvancesData, ListAdvancesError, ListAdvancesResponse, ListApiTokensData, ListApiTokensError, ListApiTokensResponse, ListAuditData, ListAuditError, ListAuditResponse, ListClaimsData, ListClaimsError, ListClaimsResponse, ListConnectionsData, ListConnectionsError, ListConnectionsResponse, ListImportLogData, ListImportLogError, ListImportLogResponse, ListLocationsData, ListLocationsError, ListLocationsResponse, ListOutlaysData, ListOutlaysError, ListOutlaysResponse, ListRatesData, ListRatesError, ListRatesResponse, ListReceiptFoldersData, ListReceiptFoldersError, ListReceiptFoldersResponse, ListReceiptsData, ListReceiptsError, ListReceiptsResponse, ListTripsData, ListTripsError, ListTripsResponse, ListUsersData, ListUsersError, ListUsersResponse, LoginData, LoginError, LoginResponse, LogoutData, LogoutError, LogoutResponse, MarkClaimPaidData, MarkClaimPaidError, MarkClaimPaidResponse, OverrideRateData, OverrideRateError, OverrideRateResponse, ReadReceiptData, ReadReceiptError, ReadReceiptResponse, SaveEmployerData, SaveEmployerError, SaveEmployerResponse, SetClaimItemData, SetClaimItemError, SetClaimItemResponse, SetupData, SetupError, SetupResponse, SetUserActiveData, SetUserActiveError, SetUserActiveResponse, SubmitClaimData, SubmitClaimError, SubmitClaimResponse, TestConnectionData, TestConnectionError, TestConnectionResponse, UndoClaimPaidData, UndoClaimPaidError, UndoClaimPaidResponse, UnlockClaimData, UnlockClaimError, UnlockClaimResponse, UpdateClaimData, UpdateClaimError, UpdateClaimResponse, UpdateExpenseData, UpdateExpenseError, UpdateExpenseResponse, UpdateMeData, UpdateMeError, UpdateMeResponse, UpdateTripData, UpdateTripError, UpdateTripResponse, UploadReceiptData, UploadReceiptError, UploadReceiptResponse, VoidReceiptData, VoidReceiptError, VoidReceiptResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -595,6 +595,58 @@ export const changePasswordMutation = (options?: Partial<Options<ChangePasswordD
     const mutationOptions: UseMutationOptions<ChangePasswordResponse, ChangePasswordError, Options<ChangePasswordData>> = {
         mutationFn: async (fnOptions) => {
             const { data } = await changePassword({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const listApiTokensQueryKey = (options?: Options<ListApiTokensData>) => createQueryKey('listApiTokens', options);
+
+/**
+ * Personal access tokens for agents (MCP)
+ */
+export const listApiTokensOptions = (options?: Options<ListApiTokensData>) => queryOptions<ListApiTokensResponse, ListApiTokensError, ListApiTokensResponse, ReturnType<typeof listApiTokensQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await listApiTokens({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: listApiTokensQueryKey(options)
+});
+
+/**
+ * Create a token; its secret is returned only once
+ */
+export const createApiTokenMutation = (options?: Partial<Options<CreateApiTokenData>>): UseMutationOptions<CreateApiTokenResponse, CreateApiTokenError, Options<CreateApiTokenData>> => {
+    const mutationOptions: UseMutationOptions<CreateApiTokenResponse, CreateApiTokenError, Options<CreateApiTokenData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await createApiToken({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Revoke a token
+ */
+export const deleteApiTokenMutation = (options?: Partial<Options<DeleteApiTokenData>>): UseMutationOptions<DeleteApiTokenResponse, DeleteApiTokenError, Options<DeleteApiTokenData>> => {
+    const mutationOptions: UseMutationOptions<DeleteApiTokenResponse, DeleteApiTokenError, Options<DeleteApiTokenData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await deleteApiToken({
                 ...options,
                 ...fnOptions,
                 throwOnError: true

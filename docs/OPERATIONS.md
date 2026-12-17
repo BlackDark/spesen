@@ -111,6 +111,16 @@ The model must read images, and PDFs for PDF receipts. Rate limits and temporary
 
 *Settings → Imports* shows each user what happened to their uploads, folder files and receipt readings in the last 90 days, including the reason for a rejected file or failed reading. Admins see only their own entries. Uploads above the request limit of 26 MB are refused before they reach the log.
 
+## Agent access (MCP)
+
+Spesen serves the Model Context Protocol at `/mcp` (revision 2026-07-28 and older revisions, without sessions, answering with JSON). Each user creates a token under *Settings → Security* and gives the agent the address and the token as a bearer token, for example in Claude Code:
+
+```sh
+claude mcp add --transport http spesen https://spesen.example.com/mcp --header "Authorization: Bearer spesen_..."
+```
+
+No configuration is needed. The reverse proxy must pass the `Authorization` header and allow request bodies up to 36 MB, because a receipt is sent base64-encoded. Tokens do not expire; delete one that is no longer needed. The log names failed tool calls, never tokens or receipt contents.
+
 ## Folder import (WebDAV)
 
 Spesen can watch a folder in Nextcloud, ownCloud or on a NAS, for example the target folder of a scanner app. JPEG, PNG and PDF files in it go to the receipt inbox of one account and are then moved to the subfolder `Verarbeitet`, with a time stamp in front of the name. Files that are no valid receipt or exceed the upload limit go to `Fehlgeschlagen`; drop a corrected file into the watched folder again. Other files and subfolders stay untouched.

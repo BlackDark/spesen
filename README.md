@@ -43,6 +43,7 @@ Open the URL, enter the setup token and create your account. Configuration, Pock
 - Optional import of receipts from a WebDAV folder (Nextcloud, NAS), e.g. the target of a scanner app
 - Optional receipt reading with Claude, Gemini or an OpenAI-compatible model (also local) that fills in new expenses for you to check
 - Connection tests for both under Settings, and a log of what happened to incoming files and readings
+- Optional agent access over MCP: Claude or another agent reads trips, receipts and claims and uploads receipts with a personal token
 - Quarterly/monthly/custom claims with advances, blockers and warnings, versioned submission, payment tracking
 - German and English UI, dark theme by default (light and system selectable), usable from 360 px
 - Password and OIDC login (Pocket ID), per-user data isolation, audit trail
