@@ -570,7 +570,8 @@
   "agent_copy_command": "Copy Claude Code command",
   "confirm_delete_agent_token": "Delete the token “{name}”? Agents using it lose access immediately.",
   "copied": "Copied.",
-  "copy_failed": "Could not copy.",
+  "copy_failed": "Could not copy. Select the text and copy it by hand.",
   "err_token_name_required": "Please enter a name.",
-  "err_token_limit": "You have too many tokens. Delete one first."
+  "err_token_limit": "You have too many tokens. Delete one first.",
+  "agent_command_hint": "Claude Code: run this command and paste the token when it asks, so the token stays out of your shell history."
 }

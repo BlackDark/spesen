@@ -33,7 +33,11 @@ export function AgentAccessCard() {
   });
   const remove = useMutation({
     ...deleteApiTokenMutation(),
-    onSuccess: () => invalidate("listApiTokens"),
+    onSuccess: (_, { path }) => {
+      // A revoked secret must not stay on screen as if it still worked.
+      if (created?.id === path.id) setCreated(undefined);
+      invalidate("listApiTokens");
+    },
   });
   const endpoint = `${window.location.origin}/mcp`;
   return (
@@ -108,27 +112,35 @@ export function AgentAccessCard() {
   );
 }
 
+/** Copies text; without a secure context there is no clipboard, so the text stays selectable on screen. */
+async function copy(text: string) {
+  try {
+    if (!navigator.clipboard) throw new Error("clipboard unavailable");
+    await navigator.clipboard.writeText(text);
+    toast.success(m.copied());
+  } catch {
+    toast.error(m.copy_failed());
+  }
+}
+
 function CreatedToken({ token, endpoint }: { token: NewApiToken; endpoint: string }) {
-  const command = `claude mcp add --transport http spesen ${endpoint} --header "Authorization: Bearer ${token.token}"`;
-  const copy = (text: string) =>
-    navigator.clipboard.writeText(text).then(
-      () => toast.success(m.copied()),
-      () => toast.error(m.copy_failed()),
-    );
+  // The command asks for the token, so it never lands in the shell history.
+  const command = `printf 'Token: '; read -rs TOKEN; echo\nclaude mcp add --transport http spesen ${endpoint} --header "Authorization: Bearer $TOKEN"; unset TOKEN`;
+  const code = "block whitespace-pre-wrap break-all rounded bg-muted px-2 py-1 font-mono text-xs select-all";
   return (
     <Message title={m.agent_token_once({ name: token.name })}>
       <div className="grid gap-2">
-        <code className="break-all rounded bg-muted px-2 py-1 font-mono text-xs">{token.token}</code>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" size="sm" onClick={() => copy(token.token)}>
-            <CopyIcon />
-            {m.agent_copy_token()}
-          </Button>
-          <Button variant="outline" size="sm" onClick={() => copy(command)}>
-            <CopyIcon />
-            {m.agent_copy_command()}
-          </Button>
-        </div>
+        <code className={code}>{token.token}</code>
+        <Button variant="outline" size="sm" className="justify-self-start" onClick={() => copy(token.token)}>
+          <CopyIcon />
+          {m.agent_copy_token()}
+        </Button>
+        <p>{m.agent_command_hint()}</p>
+        <code className={code}>{command}</code>
+        <Button variant="outline" size="sm" className="justify-self-start" onClick={() => copy(command)}>
+          <CopyIcon />
+          {m.agent_copy_command()}
+        </Button>
       </div>
     </Message>
   );

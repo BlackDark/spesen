@@ -1,6 +1,7 @@
 // Package mcpserver lets agents work with a user's data over the Model
-// Context Protocol. It serves the stateless 2026-07-28 revision (and older
-// revisions without sessions) with plain JSON responses at /mcp. A personal
+// Context Protocol. It serves streamable HTTP without sessions (revisions
+// 2025-03-26 to 2026-07-28) with plain JSON responses at /mcp. Clients of
+// 2024-11-05 need a server-sent event stream and cannot connect. A personal
 // API token identifies the user; the tools call the same domain services as
 // the HTTP API, so ownership checks and audit stay in internal/app.
 package mcpserver
@@ -80,29 +81,30 @@ func handle[In, Out any](t *tools, call func(context.Context, *app.User, In) (Ou
 	return func(ctx context.Context, req *mcp.CallToolRequest, in In) (*mcp.CallToolResult, any, error) {
 		u := userOf(req)
 		if u == nil {
-			return t.fail(ctx, app.ErrUnauthorized), nil, nil
+			return t.fail(ctx, req.Params.Name, app.ErrUnauthorized), nil, nil
 		}
 		out, err := call(ctx, u, in)
 		if err != nil {
-			return t.fail(ctx, err), nil, nil
+			return t.fail(ctx, req.Params.Name, err), nil, nil
 		}
 		if res, ok := any(out).(*mcp.CallToolResult); ok {
 			return res, nil, nil
 		}
 		b, err := json.Marshal(out)
 		if err != nil {
-			return t.fail(ctx, err), nil, nil
+			return t.fail(ctx, req.Params.Name, err), nil, nil
 		}
 		return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: string(b)}}}, nil, nil
 	}
 }
 
 // fail turns an error into a tool error the model can act on. Domain errors
-// keep their code and message; anything else is logged and hidden.
-func (t *tools) fail(ctx context.Context, err error) *mcp.CallToolResult {
+// keep their code and message and are expected (an unknown ID, a rejected
+// file), so only the agent sees them; anything else is logged and hidden.
+func (t *tools) fail(ctx context.Context, tool string, err error) *mcp.CallToolResult {
 	var ae *app.Error
 	if !errors.As(err, &ae) {
-		t.log.ErrorContext(ctx, "mcp tool failed", "err", err)
+		t.log.ErrorContext(ctx, "mcp tool failed", "tool", tool, "err", err)
 		ae = &app.Error{Code: "internal", Message: "internal error"}
 	}
 	b, _ := json.Marshal(ae)
