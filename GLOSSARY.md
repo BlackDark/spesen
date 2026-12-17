@@ -180,6 +180,10 @@ _Avoid_: OCR
 The values a receipt reading found. The user checks and saves them in an expense.
 _German_: Vorschlag
 
+**API token**:
+A secret a user creates so an agent can act for them over MCP. It is shown once and can be deleted at any time.
+_German_: Token
+
 **Import log**:
 A user's list of what happened to incoming files and receipt readings. It expires and is not the audit trail.
 _German_: Importprotokoll

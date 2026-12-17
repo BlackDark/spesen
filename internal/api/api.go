@@ -1,5 +1,6 @@
 // Package api exposes the domain services over HTTP: Huma operations under
-// /api, OIDC redirects under /auth, health checks and the embedded SPA.
+// /api, OIDC redirects under /auth, MCP for agents at /mcp, health checks
+// and the embedded SPA.
 package api
 
 import (
@@ -14,6 +15,7 @@ import (
 	"github.com/danielgtaylor/huma/v2/adapters/humago"
 
 	"github.com/blackdark/spesen/internal/app"
+	"github.com/blackdark/spesen/internal/mcpserver"
 )
 
 // SessionCookie is the name of the session cookie.
@@ -116,6 +118,9 @@ func New(a *app.App, cfg Config, log *slog.Logger, spa http.Handler) http.Handle
 		}
 		w.Write([]byte("ok"))
 	})
+	if a != nil {
+		mux.Handle(mcpserver.Path, mcpserver.Handler(a, cfg.Version, log))
+	}
 	if s.oidc != nil {
 		mux.HandleFunc("GET /auth/oidc/login", s.oidcLogin)
 		mux.HandleFunc("GET /auth/oidc/callback", s.oidcCallback)

@@ -41,6 +41,19 @@ func (s *Server) registerProfile(api huma.API) {
 		func(ctx context.Context, u *app.User, in *body[passwordBody]) (*empty, error) {
 			return &empty{}, s.app.ChangePassword(ctx, u, in.Body.Current, in.Body.Next)
 		})
+	authed(s, api, huma.Operation{OperationID: "listApiTokens", Method: http.MethodGet, Path: "/api/me/tokens", Tags: []string{"profile"}, Summary: "Personal access tokens for agents (MCP)"},
+		func(ctx context.Context, u *app.User, _ *empty) (*body[[]app.APIToken], error) {
+			return wrap(s.app.ListAPITokens(ctx, u))
+		})
+	authed(s, api, huma.Operation{OperationID: "createApiToken", Method: http.MethodPost, Path: "/api/me/tokens", Tags: []string{"profile"}, DefaultStatus: 201, Summary: "Create a token; its secret is returned only once"},
+		func(ctx context.Context, u *app.User, in *body[app.APITokenInput]) (*body[*app.NewAPIToken], error) {
+			session, _ := ctx.Value(tokenKey).(string)
+			return wrap(s.app.CreateAPIToken(ctx, u, session, in.Body))
+		})
+	authed(s, api, huma.Operation{OperationID: "deleteApiToken", Method: http.MethodDelete, Path: "/api/me/tokens/{id}", Tags: []string{"profile"}, DefaultStatus: 204, Summary: "Revoke a token"},
+		func(ctx context.Context, u *app.User, in *idIn) (*empty, error) {
+			return &empty{}, s.app.DeleteAPIToken(ctx, u, in.ID)
+		})
 	authed(s, api, huma.Operation{OperationID: "getEmployer", Method: http.MethodGet, Path: "/api/employer", Tags: []string{"profile"}},
 		func(ctx context.Context, u *app.User, _ *empty) (*body[EmployerOut], error) {
 			e, err := s.app.DefaultEmployer(ctx, u.ID)

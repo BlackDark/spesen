@@ -2,8 +2,8 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { ChangePasswordData, ChangePasswordErrors, ChangePasswordResponses, ConfirmReceiptData, ConfirmReceiptErrors, ConfirmReceiptResponses, CreateAdvanceData, CreateAdvanceErrors, CreateAdvanceResponses, CreateClaimData, CreateClaimErrors, CreateClaimResponses, CreateExpenseData, CreateExpenseErrors, CreateExpenseResponses, CreateSelfIssuedData, CreateSelfIssuedErrors, CreateSelfIssuedResponses, CreateTripData, CreateTripErrors, CreateTripResponses, CreateUserData, CreateUserErrors, CreateUserResponses, DeleteAdvanceData, DeleteAdvanceErrors, DeleteAdvanceResponses, DeleteClaimData, DeleteClaimErrors, DeleteClaimResponses, DeleteExpenseData, DeleteExpenseErrors, DeleteExpenseResponses, DeleteReceiptData, DeleteReceiptErrors, DeleteReceiptResponses, DeleteTripData, DeleteTripErrors, DeleteTripResponses, DownloadClaimPdfData, DownloadClaimPdfErrors, DownloadClaimPdfResponses, DownloadClaimZipData, DownloadClaimZipErrors, DownloadClaimZipResponses, GetClaimData, GetClaimErrors, GetClaimResponses, GetDashboardData, GetDashboardErrors, GetDashboardResponses, GetEmployerData, GetEmployerErrors, GetEmployerResponses, GetExpenseData, GetExpenseErrors, GetExpenseResponses, GetMeData, GetMeErrors, GetMeResponses, GetReceiptData, GetReceiptErrors, GetReceiptFileData, GetReceiptFileErrors, GetReceiptFileResponses, GetReceiptPreviewData, GetReceiptPreviewErrors, GetReceiptPreviewResponses, GetReceiptResponses, GetSessionData, GetSessionErrors, GetSessionResponses, GetTripData, GetTripErrors, GetTripResponses, ListAdvancesData, ListAdvancesErrors, ListAdvancesResponses, ListAuditData, ListAuditErrors, ListAuditResponses, ListClaimsData, ListClaimsErrors, ListClaimsResponses, ListConnectionsData, ListConnectionsErrors, ListConnectionsResponses, ListImportLogData, ListImportLogErrors, ListImportLogResponses, ListLocationsData, ListLocationsErrors, ListLocationsResponses, ListOutlaysData, ListOutlaysErrors, ListOutlaysResponses, ListRatesData, ListRatesErrors, ListRatesResponses, ListReceiptFoldersData, ListReceiptFoldersErrors, ListReceiptFoldersResponses, ListReceiptsData, ListReceiptsErrors, ListReceiptsResponses, ListTripsData, ListTripsErrors, ListTripsResponses, ListUsersData, ListUsersErrors, ListUsersResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, MarkClaimPaidData, MarkClaimPaidErrors, MarkClaimPaidResponses, OverrideRateData, OverrideRateErrors, OverrideRateResponses, ReadReceiptData, ReadReceiptErrors, ReadReceiptResponses, SaveEmployerData, SaveEmployerErrors, SaveEmployerResponses, SetClaimItemData, SetClaimItemErrors, SetClaimItemResponses, SetupData, SetupErrors, SetupResponses, SetUserActiveData, SetUserActiveErrors, SetUserActiveResponses, SubmitClaimData, SubmitClaimErrors, SubmitClaimResponses, TestConnectionData, TestConnectionErrors, TestConnectionResponses, UndoClaimPaidData, UndoClaimPaidErrors, UndoClaimPaidResponses, UnlockClaimData, UnlockClaimErrors, UnlockClaimResponses, UpdateClaimData, UpdateClaimErrors, UpdateClaimResponses, UpdateExpenseData, UpdateExpenseErrors, UpdateExpenseResponses, UpdateMeData, UpdateMeErrors, UpdateMeResponses, UpdateTripData, UpdateTripErrors, UpdateTripResponses, UploadReceiptData, UploadReceiptErrors, UploadReceiptResponses, VoidReceiptData, VoidReceiptErrors, VoidReceiptResponses } from './types.gen';
-import { zChangePasswordResponse, zConfirmReceiptResponse, zCreateAdvanceResponse, zCreateClaimResponse, zCreateExpenseResponse, zCreateSelfIssuedResponse, zCreateTripResponse, zCreateUserResponse, zDeleteAdvanceResponse, zDeleteClaimResponse, zDeleteExpenseResponse, zDeleteReceiptResponse, zDeleteTripResponse, zDownloadClaimPdfResponse, zDownloadClaimZipResponse, zGetClaimResponse, zGetDashboardResponse, zGetEmployerResponse, zGetExpenseResponse, zGetMeResponse, zGetReceiptFileResponse, zGetReceiptPreviewResponse, zGetReceiptResponse, zGetSessionResponse, zGetTripResponse, zListAdvancesResponse, zListAuditResponse, zListClaimsResponse, zListConnectionsResponse, zListImportLogResponse, zListLocationsResponse, zListOutlaysResponse, zListRatesResponse, zListReceiptFoldersResponse, zListReceiptsResponse, zListTripsResponse, zListUsersResponse, zLoginResponse, zLogoutResponse, zMarkClaimPaidResponse, zOverrideRateResponse, zReadReceiptResponse, zSaveEmployerResponse, zSetClaimItemResponse, zSetupResponse, zSetUserActiveResponse, zSubmitClaimResponse, zTestConnectionResponse, zUndoClaimPaidResponse, zUnlockClaimResponse, zUpdateClaimResponse, zUpdateExpenseResponse, zUpdateMeResponse, zUpdateTripResponse, zUploadReceiptResponse, zVoidReceiptResponse } from './zod.gen';
+import type { ChangePasswordData, ChangePasswordErrors, ChangePasswordResponses, ConfirmReceiptData, ConfirmReceiptErrors, ConfirmReceiptResponses, CreateAdvanceData, CreateAdvanceErrors, CreateAdvanceResponses, CreateApiTokenData, CreateApiTokenErrors, CreateApiTokenResponses, CreateClaimData, CreateClaimErrors, CreateClaimResponses, CreateExpenseData, CreateExpenseErrors, CreateExpenseResponses, CreateSelfIssuedData, CreateSelfIssuedErrors, CreateSelfIssuedResponses, CreateTripData, CreateTripErrors, CreateTripResponses, CreateUserData, CreateUserErrors, CreateUserResponses, DeleteAdvanceData, DeleteAdvanceErrors, DeleteAdvanceResponses, DeleteApiTokenData, DeleteApiTokenErrors, DeleteApiTokenResponses, DeleteClaimData, DeleteClaimErrors, DeleteClaimResponses, DeleteExpenseData, DeleteExpenseErrors, DeleteExpenseResponses, DeleteReceiptData, DeleteReceiptErrors, DeleteReceiptResponses, DeleteTripData, DeleteTripErrors, DeleteTripResponses, DownloadClaimPdfData, DownloadClaimPdfErrors, DownloadClaimPdfResponses, DownloadClaimZipData, DownloadClaimZipErrors, DownloadClaimZipResponses, GetClaimData, GetClaimErrors, GetClaimResponses, GetDashboardData, GetDashboardErrors, GetDashboardResponses, GetEmployerData, GetEmployerErrors, GetEmployerResponses, GetExpenseData, GetExpenseErrors, GetExpenseResponses, GetMeData, GetMeErrors, GetMeResponses, GetReceiptData, GetReceiptErrors, GetReceiptFileData, GetReceiptFileErrors, GetReceiptFileResponses, GetReceiptPreviewData, GetReceiptPreviewErrors, GetReceiptPreviewResponses, GetReceiptResponses, GetSessionData, GetSessionErrors, GetSessionResponses, GetTripData, GetTripErrors, GetTripResponses, ListAdvancesData, ListAdvancesErrors, ListAdvancesResponses, ListApiTokensData, ListApiTokensErrors, ListApiTokensResponses, ListAuditData, ListAuditErrors, ListAuditResponses, ListClaimsData, ListClaimsErrors, ListClaimsResponses, ListConnectionsData, ListConnectionsErrors, ListConnectionsResponses, ListImportLogData, ListImportLogErrors, ListImportLogResponses, ListLocationsData, ListLocationsErrors, ListLocationsResponses, ListOutlaysData, ListOutlaysErrors, ListOutlaysResponses, ListRatesData, ListRatesErrors, ListRatesResponses, ListReceiptFoldersData, ListReceiptFoldersErrors, ListReceiptFoldersResponses, ListReceiptsData, ListReceiptsErrors, ListReceiptsResponses, ListTripsData, ListTripsErrors, ListTripsResponses, ListUsersData, ListUsersErrors, ListUsersResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, MarkClaimPaidData, MarkClaimPaidErrors, MarkClaimPaidResponses, OverrideRateData, OverrideRateErrors, OverrideRateResponses, ReadReceiptData, ReadReceiptErrors, ReadReceiptResponses, SaveEmployerData, SaveEmployerErrors, SaveEmployerResponses, SetClaimItemData, SetClaimItemErrors, SetClaimItemResponses, SetupData, SetupErrors, SetupResponses, SetUserActiveData, SetUserActiveErrors, SetUserActiveResponses, SubmitClaimData, SubmitClaimErrors, SubmitClaimResponses, TestConnectionData, TestConnectionErrors, TestConnectionResponses, UndoClaimPaidData, UndoClaimPaidErrors, UndoClaimPaidResponses, UnlockClaimData, UnlockClaimErrors, UnlockClaimResponses, UpdateClaimData, UpdateClaimErrors, UpdateClaimResponses, UpdateExpenseData, UpdateExpenseErrors, UpdateExpenseResponses, UpdateMeData, UpdateMeErrors, UpdateMeResponses, UpdateTripData, UpdateTripErrors, UpdateTripResponses, UploadReceiptData, UploadReceiptErrors, UploadReceiptResponses, VoidReceiptData, VoidReceiptErrors, VoidReceiptResponses } from './types.gen';
+import { zChangePasswordResponse, zConfirmReceiptResponse, zCreateAdvanceResponse, zCreateApiTokenResponse, zCreateClaimResponse, zCreateExpenseResponse, zCreateSelfIssuedResponse, zCreateTripResponse, zCreateUserResponse, zDeleteAdvanceResponse, zDeleteApiTokenResponse, zDeleteClaimResponse, zDeleteExpenseResponse, zDeleteReceiptResponse, zDeleteTripResponse, zDownloadClaimPdfResponse, zDownloadClaimZipResponse, zGetClaimResponse, zGetDashboardResponse, zGetEmployerResponse, zGetExpenseResponse, zGetMeResponse, zGetReceiptFileResponse, zGetReceiptPreviewResponse, zGetReceiptResponse, zGetSessionResponse, zGetTripResponse, zListAdvancesResponse, zListApiTokensResponse, zListAuditResponse, zListClaimsResponse, zListConnectionsResponse, zListImportLogResponse, zListLocationsResponse, zListOutlaysResponse, zListRatesResponse, zListReceiptFoldersResponse, zListReceiptsResponse, zListTripsResponse, zListUsersResponse, zLoginResponse, zLogoutResponse, zMarkClaimPaidResponse, zOverrideRateResponse, zReadReceiptResponse, zSaveEmployerResponse, zSetClaimItemResponse, zSetupResponse, zSetUserActiveResponse, zSubmitClaimResponse, zTestConnectionResponse, zUndoClaimPaidResponse, zUnlockClaimResponse, zUpdateClaimResponse, zUpdateExpenseResponse, zUpdateMeResponse, zUpdateTripResponse, zUploadReceiptResponse, zVoidReceiptResponse } from './zod.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -515,6 +515,52 @@ export const changePassword = <ThrowOnError extends boolean = false>(options: Op
         'Content-Type': 'application/json',
         ...options.headers
     }
+});
+
+/**
+ * Personal access tokens for agents (MCP)
+ */
+export const listApiTokens = <ThrowOnError extends boolean = false>(options?: Options<ListApiTokensData, ThrowOnError>): RequestResult<ListApiTokensResponses, ListApiTokensErrors, ThrowOnError> => (options?.client ?? client).get<ListApiTokensResponses, ListApiTokensErrors, ThrowOnError>({
+    responseValidator: async (data) => await zListApiTokensResponse.parseAsync(data),
+    security: [{
+            in: 'cookie',
+            name: 'spesen_session',
+            type: 'apiKey'
+        }],
+    url: '/api/me/tokens',
+    ...options
+});
+
+/**
+ * Create a token; its secret is returned only once
+ */
+export const createApiToken = <ThrowOnError extends boolean = false>(options: Options<CreateApiTokenData, ThrowOnError>): RequestResult<CreateApiTokenResponses, CreateApiTokenErrors, ThrowOnError> => (options.client ?? client).post<CreateApiTokenResponses, CreateApiTokenErrors, ThrowOnError>({
+    responseValidator: async (data) => await zCreateApiTokenResponse.parseAsync(data),
+    security: [{
+            in: 'cookie',
+            name: 'spesen_session',
+            type: 'apiKey'
+        }],
+    url: '/api/me/tokens',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Revoke a token
+ */
+export const deleteApiToken = <ThrowOnError extends boolean = false>(options: Options<DeleteApiTokenData, ThrowOnError>): RequestResult<DeleteApiTokenResponses, DeleteApiTokenErrors, ThrowOnError> => (options.client ?? client).delete<DeleteApiTokenResponses, DeleteApiTokenErrors, ThrowOnError>({
+    responseValidator: async (data) => await zDeleteApiTokenResponse.parseAsync(data),
+    security: [{
+            in: 'cookie',
+            name: 'spesen_session',
+            type: 'apiKey'
+        }],
+    url: '/api/me/tokens/{id}',
+    ...options
 });
 
 /**

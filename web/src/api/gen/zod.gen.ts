@@ -2,6 +2,17 @@
 
 import * as z from 'zod';
 
+export const zApiToken = z.object({
+    createdAt: z.string(),
+    id: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
+    lastUsedAt: z.string().optional(),
+    name: z.string()
+});
+
+export const zApiTokenInput = z.object({
+    name: z.string().min(1).max(100)
+});
+
 export const zAccountSummary = z.object({
     active: z.boolean(),
     admin: z.boolean(),
@@ -281,6 +292,14 @@ export const zLocationOption = z.object({
 export const zLoginBody = z.object({
     password: z.string().min(1).max(500),
     username: z.string().min(1).max(100)
+});
+
+export const zNewApiToken = z.object({
+    createdAt: z.string(),
+    id: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
+    lastUsedAt: z.string().optional(),
+    name: z.string(),
+    token: z.string()
 });
 
 export const zNightDto = z.object({
@@ -1087,6 +1106,27 @@ export const zChangePasswordBody = zPasswordBody;
  * No Content
  */
 export const zChangePasswordResponse = z.void();
+
+/**
+ * OK
+ */
+export const zListApiTokensResponse = z.array(zApiToken);
+
+export const zCreateApiTokenBody = zApiTokenInput;
+
+/**
+ * Created
+ */
+export const zCreateApiTokenResponse = zNewApiToken;
+
+export const zDeleteApiTokenPath = z.object({
+    id: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' })
+});
+
+/**
+ * No Content
+ */
+export const zDeleteApiTokenResponse = z.void();
 
 /**
  * OK

@@ -111,6 +111,17 @@ The model must read images, and PDFs for PDF receipts. Rate limits and temporary
 
 *Settings → Imports* shows each user what happened to their uploads, folder files and receipt readings in the last 90 days, including the reason for a rejected file or failed reading. Admins see only their own entries. Uploads above the request limit of 26 MB are refused before they reach the log.
 
+## Agent access (MCP)
+
+Spesen serves the Model Context Protocol at `/mcp` (streamable HTTP without sessions, revisions 2025-03-26 to 2026-07-28, answering with JSON; 2024-11-05 clients cannot connect). Each user creates a token under *Settings → Security* and gives the agent the address and the token as a bearer token, for example in Claude Code, with the token pasted at the prompt so it stays out of the shell history:
+
+```sh
+printf 'Token: '; read -rs TOKEN; echo
+claude mcp add --transport http spesen https://spesen.example.com/mcp --header "Authorization: Bearer $TOKEN"; unset TOKEN
+```
+
+No configuration is needed. The reverse proxy must pass the `Authorization` header and allow request bodies up to 36 MB, because a receipt is sent base64-encoded. Tokens do not expire; delete one that is no longer needed. Unexpected tool failures are logged with the tool name; expected errors such as an unknown ID or a rejected file only go back to the agent. Logs never contain tokens or receipt contents.
+
 ## Folder import (WebDAV)
 
 Spesen can watch a folder in Nextcloud, ownCloud or on a NAS, for example the target folder of a scanner app. JPEG, PNG and PDF files in it go to the receipt inbox of one account and are then moved to the subfolder `Verarbeitet`, with a time stamp in front of the name. Files that are no valid receipt or exceed the upload limit go to `Fehlgeschlagen`; drop a corrected file into the watched folder again. Other files and subfolders stay untouched.
@@ -153,12 +164,18 @@ docker compose down
 # empty volume or new directory, then copy the backup's contents to its root:
 #   spesen.db, files/, exports/
 docker compose run --rm spesen verify
-docker compose up -d
+docker compose run --rm spesen revoke-tokens && docker compose up -d
 ```
 
 `spesen verify` recomputes the SHA-256 of every receipt original and every exported PDF/ZIP and
 compares it with the database; it exits non-zero on any mismatch. The procedure is exercised by
 `TestF01FirstWorkingFlow` (backup, restore into a new directory, verify, detect a tampered file).
+
+`spesen revoke-tokens` deletes every agent token (API token) of every user. A snapshot holds the
+tokens as they were then, including ones revoked since, so run it before the server accepts requests
+again, and start the server only once it succeeded (retry it otherwise); owners then create new
+tokens in Settings → Security. Run it likewise after going back to a version before agent access and
+up again: older versions keep a deactivated user's tokens.
 
 ## Further rate years
 

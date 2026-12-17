@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageHeader } from "@/components/common";
 import { ImportLogCard } from "@/components/import-log";
 import { Message } from "@/components/message";
+import { AgentAccessCard } from "@/components/settings-agents";
 import { FolderCard, ReaderCard } from "@/components/settings-integrations";
 import { EmployerCard, ProfileCard } from "@/components/settings-profile";
 import { AuditCard, SecurityCard } from "@/components/settings-security";
@@ -23,6 +24,7 @@ const sections = {
     Content: () => (
       <>
         <SecurityCard />
+        <AgentAccessCard />
         <AuditCard />
       </>
     ),
