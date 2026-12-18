@@ -58,7 +58,9 @@ export function AgentAccessCard() {
               {m.retry()}
             </Button>
           </Message>
-        ) : list.isPending ? null : tokens.length ? (
+        ) : null}
+        {/* After a failed refresh the cached tokens stay, so they can still be revoked. */}
+        {list.data === undefined ? null : tokens.length ? (
           <ul className="grid gap-2" aria-label={m.agent_tokens()}>
             {tokens.map((t) => (
               <li key={t.id}>
