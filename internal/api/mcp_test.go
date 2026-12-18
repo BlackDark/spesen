@@ -127,6 +127,14 @@ func TestMCPAgentAccess(t *testing.T) {
 	if text, isErr := call(t, sess, "upload_receipt", map[string]any{"filename": "x.png", "content": "not base64!"}); !isErr || !strings.Contains(text, "upload.base64") {
 		t.Errorf("bad base64: %s", text)
 	}
+	// The note limit counts characters, not bytes, like the web upload.
+	file := base64.StdEncoding.EncodeToString(receiptPNG(8))
+	if text, isErr := call(t, sess, "upload_receipt", map[string]any{"filename": "long.png", "content": file, "note": strings.Repeat("ü", 501)}); !isErr || !strings.Contains(text, "upload.note_too_long") {
+		t.Errorf("501-character note: %s", text)
+	}
+	if text, isErr := call(t, sess, "upload_receipt", map[string]any{"filename": "long.png", "content": file, "note": strings.Repeat("ü", 500)}); isErr {
+		t.Errorf("500-character note: %s", text)
+	}
 	if text, isErr := call(t, sess, "upload_receipt", map[string]any{"filename": "x.txt", "content": base64.StdEncoding.EncodeToString([]byte("hello"))}); !isErr || !strings.Contains(text, "upload.unsupported") {
 		t.Errorf("unsupported file: %s", text)
 	}

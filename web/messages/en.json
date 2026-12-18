@@ -573,5 +573,7 @@
   "copy_failed": "Could not copy. Select the text and copy it by hand.",
   "err_token_name_required": "Please enter a name.",
   "err_token_limit": "You have too many tokens. Delete one first.",
-  "agent_command_hint": "Claude Code: run this command and paste the token when it asks, so the token stays out of your shell history."
+  "agent_command_hint": "Claude Code: run this command and paste the token when it asks, so the token stays out of your shell history.",
+  "agent_tokens_failed": "The tokens could not be loaded.",
+  "agent_tokens_stale": "The tokens could not be refreshed; the list may be out of date."
 }

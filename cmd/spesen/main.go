@@ -5,7 +5,7 @@
 //	spesen import-rates YEAR FILE SRC   import a further year's foreign rates
 //	spesen backup DIR                   write a consistent backup to DIR
 //	spesen verify                       check checksums of receipts and exports
-//	spesen revoke-tokens                delete every agent token (after a restore)
+//	spesen revoke-tokens                delete every agent token and session (after a restore)
 package main
 
 import (
@@ -288,7 +288,7 @@ func revokeTokens() error {
 	if err != nil {
 		return err
 	}
-	fmt.Printf("revoked %d agent tokens\n", n)
+	fmt.Printf("revoked %d agent tokens and signed everyone out\n", n)
 	return nil
 }
 
