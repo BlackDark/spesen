@@ -126,4 +126,8 @@ func TestAPITokenNeedsLiveSession(t *testing.T) {
 	if n := len(must(a.ListAPITokens(ctx, other))); n != 0 {
 		t.Fatalf("%d tokens after revoking all", n)
 	}
+	var sessions int
+	if err := a.DB.QueryRow(`SELECT count(*) FROM sessions`).Scan(&sessions); err != nil || sessions != 0 {
+		t.Fatalf("%d sessions after revoking all, %v", sessions, err)
+	}
 }

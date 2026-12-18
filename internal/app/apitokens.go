@@ -126,13 +126,22 @@ func (a *App) APITokenUser(ctx context.Context, token string) (*User, error) {
 	return u, err
 }
 
-// RevokeAllAPITokens deletes every token of every user. Operators run it
-// offline after a restore or a downgrade, when the database may hold tokens
-// that were revoked later; owners then create new ones.
+// RevokeAllAPITokens deletes every token and every browser session of every
+// user. Operators run it offline after a restore or a downgrade, when the
+// database may hold tokens revoked later, or sessions ended later that could
+// create new tokens; users then sign in and create new ones.
 func (a *App) RevokeAllAPITokens(ctx context.Context) (int64, error) {
-	res, err := a.DB.ExecContext(ctx, `DELETE FROM api_tokens`)
-	if err != nil {
-		return 0, err
-	}
-	return res.RowsAffected()
+	var n int64
+	err := a.tx(ctx, func(tx *sql.Tx) error {
+		res, err := tx.ExecContext(ctx, `DELETE FROM api_tokens`)
+		if err != nil {
+			return err
+		}
+		if n, err = res.RowsAffected(); err != nil {
+			return err
+		}
+		_, err = tx.ExecContext(ctx, `DELETE FROM sessions`)
+		return err
+	})
+	return n, err
 }

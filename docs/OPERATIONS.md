@@ -171,11 +171,12 @@ docker compose run --rm spesen revoke-tokens && docker compose up -d
 compares it with the database; it exits non-zero on any mismatch. The procedure is exercised by
 `TestF01FirstWorkingFlow` (backup, restore into a new directory, verify, detect a tampered file).
 
-`spesen revoke-tokens` deletes every agent token (API token) of every user. A snapshot holds the
-tokens as they were then, including ones revoked since, so run it before the server accepts requests
-again, and start the server only once it succeeded (retry it otherwise); owners then create new
-tokens in Settings → Security. Run it likewise after going back to a version before agent access and
-up again: older versions keep a deactivated user's tokens.
+`spesen revoke-tokens` deletes every agent token (API token) and every login session of every user.
+A snapshot holds both as they were then, including tokens revoked and sessions ended since, so run
+it before the server accepts requests again, and start the server only once it succeeded (retry it
+otherwise); everyone then signs in again and creates new tokens in Settings → Security. Run it
+likewise after going back to a version before agent access and up again: older versions keep a
+deactivated user's tokens.
 
 ## Further rate years
 

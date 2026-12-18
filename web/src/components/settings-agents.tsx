@@ -20,7 +20,8 @@ import { m } from "@/paraglide/messages";
 
 /** Personal access tokens that let an agent use the MCP endpoint. */
 export function AgentAccessCard() {
-  const { data: tokens = [] } = useQuery(listApiTokensOptions());
+  const list = useQuery(listApiTokensOptions());
+  const tokens = list.data ?? [];
   const [name, setName] = useState("");
   const [created, setCreated] = useState<NewApiToken>();
   const create = useMutation({
@@ -51,7 +52,13 @@ export function AgentAccessCard() {
           <Input readOnly value={endpoint} onFocus={(e) => e.currentTarget.select()} />
         </FormField>
         {created ? <CreatedToken token={created} endpoint={endpoint} /> : null}
-        {tokens.length ? (
+        {list.isError ? (
+          <Message variant="error" title={m.agent_tokens_failed()}>
+            <Button variant="outline" size="sm" onClick={() => list.refetch()}>
+              {m.retry()}
+            </Button>
+          </Message>
+        ) : list.isPending ? null : tokens.length ? (
           <ul className="grid gap-2" aria-label={m.agent_tokens()}>
             {tokens.map((t) => (
               <li key={t.id}>

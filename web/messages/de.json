@@ -573,5 +573,6 @@
   "copy_failed": "Kopieren nicht möglich. Markiere den Text und kopiere ihn von Hand.",
   "err_token_name_required": "Bitte gib einen Namen ein.",
   "err_token_limit": "Du hast zu viele Tokens. Lösche zuerst eines.",
-  "agent_command_hint": "Claude Code: Führe diesen Befehl aus und füge das Token ein, wenn er danach fragt. So landet es nicht im Verlauf deiner Shell."
+  "agent_command_hint": "Claude Code: Führe diesen Befehl aus und füge das Token ein, wenn er danach fragt. So landet es nicht im Verlauf deiner Shell.",
+  "agent_tokens_failed": "Die Tokens konnten nicht geladen werden."
 }
