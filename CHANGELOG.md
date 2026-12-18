@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.9.0](https://github.com/BlackDark/spesen/compare/v0.8.1...v0.9.0) (2026-12-18)
+
+
+### Features
+
+* **mcp:** let agents read and file receipts over MCP ([#170](https://github.com/BlackDark/spesen/issues/170)) ([c46b09f](https://github.com/BlackDark/spesen/commit/c46b09ff5e99f6d5d48149058ade895b5af8632b))
+
+
+### Bug Fixes
+
+* **mcp:** cap agent receipt notes; follow up review fixes ([#172](https://github.com/BlackDark/spesen/issues/172)) ([2b81edc](https://github.com/BlackDark/spesen/commit/2b81edc35ccda072ca03e3294302e978a77a99de))
+
 ## [0.8.1](https://github.com/BlackDark/spesen/compare/v0.8.0...v0.8.1) (2026-12-16)
 
 
