@@ -6,24 +6,20 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
   workflow_call:
+    inputs:
+      ref:
+        description: Git ref to check out. Empty uses the caller ref.
+        required: false
+        type: string
+        default: ""
   workflow_dispatch:
 
 permissions:
   contents: read
 
-# A new push to a pull request cancels its outdated run; runs on main and tags finish.
-# github.workflow names the caller under workflow_call, so a release's checks get their
-# own group and a push to main (e.g. a Renovate merge) cannot cancel them while pending.
-# `changes` detects which areas a PR touches via git diff (HEAD^1..HEAD on the merge commit);
-# push/workflow_call/workflow_dispatch run everything. Draft PRs skip `changes`, so every area
-# job (needs: changes) is skipped too, and `check` (if: always()) still passes.
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
-env:
-  # renovate: datasource=npm depName=renovate
-  RENOVATE_VERSION: "45.28.0"
 
 jobs:
   changes:
@@ -36,14 +32,20 @@ jobs:
       web: ${{ steps.areas.outputs.web }}
       e2e: ${{ steps.areas.outputs.e2e }}
       docker: ${{ steps.areas.outputs.docker }}
+      sha: ${{ steps.commit.outputs.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.ref }}
           fetch-depth: 2 # the merge commit and its base parent
           persist-credentials: false
+      - id: commit
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - id: areas
+        env:
+          CHECKOUT_REF: ${{ inputs.ref }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" != pull_request ]; then
+          if [ "$GITHUB_EVENT_NAME" != pull_request ] || [ -n "$CHECKOUT_REF" ]; then
             {
               echo "lint=true"
               echo "go=true"
@@ -57,10 +59,10 @@ jobs:
           go=false web=false docker=false lint=false
           while IFS= read -r -d '' path; do
             case "$path" in
+              .github/workflows/*) go=true web=true docker=true ;;
               cmd/*|internal/*|data/*|go.mod|go.sum) go=true docker=true ;;
               web/*) web=true docker=true ;;
               docker/*) docker=true ;;
-              .github/workflows/ci.yml) go=true web=true docker=true ;;
             esac
             case "$path" in
               mise.toml|.mise.toml|mise.lock|.config/mise*|mise/*|.mise/*) go=true web=true ;;
@@ -98,12 +100,15 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.changes.outputs.sha }}
           persist-credentials: false
       - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           cache_save: ${{ github.workflow == 'CI' && github.ref == 'refs/heads/main' && github.event_name == 'push' }}
       - name: Format
-        run: test -z "$(gofmt -l cmd internal web data | tee /dev/stderr)"
+        run: |
+          files=$(gofmt -l cmd internal web data)
+          test -z "$files" || { printf '%s\n' "$files" >&2; exit 1; }
       - run: go vet ./...
       - name: Tests (calculation, SQLite integration, API, Typst export, S3)
         run: go test ./...
@@ -124,10 +129,18 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.changes.outputs.sha }}
           persist-credentials: false
       - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
-          cache_save: ${{ github.workflow == 'CI' && github.ref == 'refs/heads/main' && github.event_name == 'push' }}
+          cache_save: false
+      - id: pnpm-store
+        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-${{ runner.os }}-${{ hashFiles('web/pnpm-lock.yaml') }}
+          restore-keys: pnpm-${{ runner.os }}-
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
       - name: Generated API client is up to date
@@ -135,7 +148,13 @@ jobs:
         run: |
           go run ./cmd/spesen openapi > web/openapi.json
           pnpm --dir web gen:api
-          git diff --exit-code -- web/openapi.json web/src/api/gen
+          git add --intent-to-add -- web/openapi.json web/src/api/gen
+          git diff --exit-code HEAD -- web/openapi.json web/src/api/gen
+      - if: github.workflow == 'CI' && github.ref == 'refs/heads/main' && github.event_name == 'push'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-${{ runner.os }}-${{ hashFiles('web/pnpm-lock.yaml') }}
 
   e2e:
     needs: changes
@@ -145,10 +164,18 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.changes.outputs.sha }}
           persist-credentials: false
       - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
-          cache_save: ${{ github.workflow == 'CI' && github.ref == 'refs/heads/main' && github.event_name == 'push' }}
+          cache_save: false
+      - id: pnpm-store
+        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-${{ runner.os }}-${{ hashFiles('web/pnpm-lock.yaml') }}
+          restore-keys: pnpm-${{ runner.os }}-
       - run: pnpm --dir web install --frozen-lockfile
       - run: pnpm --dir web build
       - run: CGO_ENABLED=0 go build -o bin/spesen ./cmd/spesen
@@ -173,6 +200,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.changes.outputs.sha }}
           persist-credentials: false
       # Docker Hub rate-limits the shared runner IPs (429); the mirror serves the same digests.
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -212,56 +240,18 @@ jobs:
       - if: failure()
         run: docker logs spesen || true
 
-  actionlint:
+  lint:
     needs: changes
     if: needs.changes.outputs.lint == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
-        with:
-          install_args: actionlint
-          cache_save: false
-      - run: actionlint -color
-
-  renovate-config:
-    needs: changes
-    if: needs.changes.outputs.lint == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: renovate-config-validator
-        run: npx --yes --package "renovate@${RENOVATE_VERSION}" -- renovate-config-validator --strict
-
-  zizmor:
-    needs: changes
-    if: needs.changes.outputs.lint == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
-        with:
-          inputs: .github/workflows
-          advanced-security: false
-          annotations: true
+    uses: BlackDark/agent-presets/.github/workflows/lint.yml@b062f0d745a35383baa36e46a4b0d94bfea15a73 # v1.0.0
+    with:
+      ref: ${{ needs.changes.outputs.sha }}
 
   # The one required check in the ruleset. Do not add a second workflow with its own gate:
   # required checks match by name across workflows and the fastest one would satisfy the ruleset.
-  # if: always() because a skipped check would hide a failed job.
   check:
     if: always()
-    needs: [changes, go, web, e2e, docker, actionlint, renovate-config, zizmor]
+    needs: [changes, go, web, e2e, docker, lint]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:

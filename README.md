@@ -1,28 +1,33 @@
 <div align="center">
 
-<h1>Spesen: self-hosted travel expense and reimbursement claims</h1>
+# Spesen
 
-**Self-hosted app for German business travel expenses (Reisekostenabrechnung) and out-of-pocket outlays, built for an employed managing director.**<br>
-Record trips, receipts and purchases on your phone, let it calculate meal and lodging allowances and mileage, and submit one clean PDF to your employer.<br>
-One small container, SQLite, no cloud, login with password or Pocket ID.
+**Self-hosted app for German business travel expenses (Reisekostenabrechnung) and out-of-pocket outlays.**<br>
+Record trips, receipts and purchases on your phone, compute meal, lodging and mileage allowances, and export one clean PDF to your employer.
 
 [![CI](https://github.com/BlackDark/spesen/actions/workflows/ci.yml/badge.svg)](https://github.com/BlackDark/spesen/actions/workflows/ci.yml)
-[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/BlackDark/spesen)](https://github.com/BlackDark/spesen/releases/latest)
+[![License](https://img.shields.io/github/license/BlackDark/spesen)](LICENSE)
+
+[Operations](docs/OPERATIONS.md) · [Features](docs/features.md) · [Calculation rules](docs/CALCULATION_RULES.md) · [Changelog](CHANGELOG.md)
+
+<p>
+<img src="docs/assets/hero.webp" alt="Spesen trip detail showing German travel expense allowances, lodging and receipt attachments" width="700">
+<img src="docs/assets/mobile.webp" alt="Spesen mobile view on a phone screen" width="190">
+</p>
 
 </div>
 
-## 💡 Why Spesen?
+## Why
 
-Spreadsheets and paper forms get the per-diem rules wrong (8-hour threshold, arrival days, provided breakfast, foreign rates) and lose receipts.
+Spreadsheets and paper forms get German per-diem rules wrong (8-hour threshold, arrival days, provided breakfasts, foreign rates) and lose receipts. Spesen applies the rules from official rate tables and keeps every receipt with the claim.
 
-- **Correct allowances**: German meal allowances incl. meal deductions, foreign rates 2024–2027 (2027 provisional), lodging actual cost vs. allowance, mileage; every line shows its rule ID and rate source.
-- **Receipts that stay original**: photo or PDF upload, visual check, permanent receipt numbers, SHA-256 checksums, duplicate detection.
-- **One readable PDF**: summary, per-day calculation and all receipt pages in one document, plus a ZIP with originals, CSV and JSON for the employer.
-- **Corrections without losing history**: submitted claims are frozen; unlocking with a reason creates a new version, the old PDF stays byte-identical.
+- **Exact allowances**: German meal allowances with meal deductions, foreign rates 2024–2027 (2027 provisional), lodging and mileage — every line cites its rule ID and rate source.
+- **Receipts that stay original**: photo or PDF upload, visual check, permanent receipt numbers, SHA-256 checksums and duplicate detection.
+- **One readable PDF + ZIP**: summary, per-day calculation and all receipt pages in one PDF, plus a ZIP with originals, CSV and JSON for payroll.
+- **Corrections without losing history**: submitted claims are frozen; unlocking with a reason creates a new version while the old PDF stays byte-identical.
 
-Runs on any Linux server (amd64/arm64) behind a reverse proxy.
-
-## 🚀 Install
+## Install
 
 ```bash
 mkdir spesen && cd spesen
@@ -32,51 +37,35 @@ mkdir secrets && openssl rand -hex 24 > secrets/setup_token
 docker compose up -d
 ```
 
-Open the URL, enter the setup token and create your account. Configuration, Pocket ID, backup and restore: [docs/OPERATIONS.md](docs/OPERATIONS.md).
+Open the URL, enter the setup token and create your account. Configuration, Pocket ID, backup/restore and rate import: [docs/OPERATIONS.md](docs/OPERATIONS.md).
 
-## ✨ Features
+## Features
 
-- Trips with departure/return times, stops abroad, provided meals, contributions, lodging per night and private-car journeys
-- Company-paid costs documented with zero payout; hotel breakfast suggested as provided meal
-- Standalone outlays (tools, software) in the same claim as travel
-- Receipt inbox with mobile camera capture, multipage PDFs and self-issued receipts (Eigenbeleg)
-- Optional import of receipts from a WebDAV folder (Nextcloud, NAS), e.g. the target of a scanner app
-- Optional receipt reading with Claude, Gemini or an OpenAI-compatible model (also local) that fills in new expenses for you to check
-- Connection tests for both under Settings, and a log of what happened to incoming files and readings
-- Optional agent access over MCP: Claude or another agent reads trips, receipts and claims and uploads receipts with a personal token
-- Quarterly/monthly/custom claims with advances, blockers and warnings, versioned submission, payment tracking
-- German and English UI, dark theme by default (light and system selectable), usable from 360 px
-- Password and OIDC login (Pocket ID), per-user data isolation, audit trail
+### Travel and outlays
 
-## 📚 Documentation
+- **Domestic and foreign trips**: departure/return times, stops abroad, provided meals, lodging per night and private-car mileage.
+- **Company-paid costs**: document company-paid items with zero payout; hotel breakfasts suggested as provided meals.
+- **Standalone outlays**: include tools, software and other purchases in the same claim as travel.
+- **Flexible claims**: quarterly, monthly or custom periods with advances, blockers, warnings and payment tracking.
 
-- [Operations](docs/OPERATIONS.md): configuration, Pocket ID, backup/restore, rate import
-- [Issues](https://github.com/BlackDark/spesen/issues): open work and known gaps
-- [Specification](docs/SPECIFICATION.md), [Calculation rules](docs/CALCULATION_RULES.md), [Acceptance scenarios](docs/ACCEPTANCE.md)
-- [Architecture](docs/ARCHITECTURE.md), [ADRs](docs/adr/), [Glossary](GLOSSARY.md)
+### Receipts and integrations
 
-## 🛠️ Development
+- **Inbox and WebDAV**: phone camera capture, multipage PDFs, self-issued receipts (Eigenbeleg) and optional Nextcloud/NAS folder polling.
+- **Optional AI reading**: Claude, Gemini or any OpenAI-compatible API pre-fills new expenses for you to confirm.
+- **MCP agent access**: personal API tokens let Claude or another agent read trips, receipts and claims and upload receipts.
+- **Self-hosted and mobile-first**: single container (amd64/arm64), SQLite, password or Pocket ID login, German and English UI from 360 px.
 
-Tools come from [`mise.toml`](mise.toml) (Go, Node, pnpm, Typst):
+All features: [docs/features.md](docs/features.md).
 
-```bash
-mise install
-pnpm --dir web install
-mise run check        # gofmt, go vet, go test, Biome, tsc, Vitest
-mise run dev          # API on :8080 (setup token: dev-setup-token)
-pnpm --dir web dev    # UI on :5173 with proxy to :8080
-mise run gen          # after API changes: OpenAPI + TypeScript client
-mise run build        # SPA + single binary in bin/spesen
-SPESEN_BIN=$PWD/bin/spesen pnpm --dir web e2e   # Playwright
-docker build -f docker/Dockerfile .
-```
+## More
+
+- [Operations and configuration](docs/OPERATIONS.md)
+- [Calculation rules](docs/CALCULATION_RULES.md) with legal sources
+- [Contributing](CONTRIBUTING.md): dev setup and `mise run check`. Issues and PRs are welcome.
 
 ---
 
-<div align="center">
-
-<sub>License: <a href="LICENSE">AGPL-3.0</a> · © BlackDark and contributors<br>
-Changed versions you pass on or run for others must offer their source code under the AGPL.<br>
-Not tax advice. Rates are provided as data with their sources; the employer decides on the payroll tax treatment.</sub>
-
-</div>
+<p align="center">
+<a href="https://github.com/BlackDark/spesen/issues/new">Report a bug</a> · License: <a href="LICENSE">AGPL-3.0-only</a><br>
+<sub>Not tax advice. Rates are provided as data with their sources; the employer decides on payroll tax treatment.</sub>
+</p>
