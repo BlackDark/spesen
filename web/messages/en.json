@@ -592,5 +592,14 @@
   "tab_assigned": "Assigned",
   "tab_open": "Open",
   "tab_paid": "Paid",
-  "tab_unassigned": "Unassigned"
+  "tab_unassigned": "Unassigned",
+  "filter_all_years": "All years",
+  "filter_clear": "Clear filters",
+  "filter_clear_search": "Clear search",
+  "filter_no_matches": "No matching entries.",
+  "filter_search_claims": "Search claims…",
+  "filter_search_outlays": "Search outlays…",
+  "filter_search_receipts": "Search receipts…",
+  "filter_search_trips": "Search trips…",
+  "filter_year_label": "Filter by year"
 }

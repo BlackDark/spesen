@@ -592,5 +592,14 @@
   "tab_assigned": "Zugeordnet",
   "tab_open": "Offen",
   "tab_paid": "Bezahlt",
-  "tab_unassigned": "Nicht zugeordnet"
+  "tab_unassigned": "Nicht zugeordnet",
+  "filter_all_years": "Alle Jahre",
+  "filter_clear": "Filter zurücksetzen",
+  "filter_clear_search": "Suche leeren",
+  "filter_no_matches": "Keine passenden Einträge.",
+  "filter_search_claims": "Abrechnungen durchsuchen…",
+  "filter_search_outlays": "Auslagen durchsuchen…",
+  "filter_search_receipts": "Belege durchsuchen…",
+  "filter_search_trips": "Reisen durchsuchen…",
+  "filter_year_label": "Nach Jahr filtern"
 }

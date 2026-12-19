@@ -14,6 +14,7 @@ import type { Advance, Claim } from "@/api/gen/types.gen";
 import { ClaimStatusBadge, Money, PageHeader } from "@/components/common";
 import { EmptyState } from "@/components/empty-state";
 import { FormField } from "@/components/form-field";
+import { FilterEmpty, ListFilterBar } from "@/components/list-filter-bar";
 import { PeriodPicker } from "@/components/period-picker";
 import { ResponsiveDialogContent } from "@/components/responsive-dialog";
 import { Badge } from "@/components/ui/badge";
@@ -25,14 +26,16 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { invalidate } from "@/lib/api";
 import { formatDate, parseAmount, quarterOf, todayISO } from "@/lib/format";
+import { collectYears, filterItems, parseYearParam } from "@/lib/list-filter";
 import { m } from "@/paraglide/messages";
 
 type ListTab = "open" | "paid";
 
 export const Route = createFileRoute("/_app/claims/")({
-  validateSearch: (s: Record<string, unknown>): { new?: boolean; tab?: ListTab } => ({
+  validateSearch: (s: Record<string, unknown>): { new?: boolean; tab?: ListTab; year?: number } => ({
     new: s.new === true || s.new === "true" ? true : undefined,
     tab: s.tab === "paid" ? "paid" : undefined,
+    year: parseYearParam(s.year),
   }),
   component: Claims,
 });
@@ -43,13 +46,47 @@ function Claims() {
   const { data, isLoading } = useQuery(listClaimsOptions());
   const { data: advances = [] } = useQuery(listAdvancesOptions());
   const [creating, setCreating] = useState(!!search.new);
-  const openClaims = (data ?? []).filter((c) => c.status !== "paid");
-  const paidClaims = (data ?? []).filter((c) => c.status === "paid");
-  const openAdvances = advances.filter((a) => a.claimStatus !== "paid");
-  const paidAdvances = advances.filter((a) => a.claimStatus === "paid");
+  const [query, setQuery] = useState("");
+  const allClaims = data ?? [];
+  const years = Array.from(
+    new Set([
+      ...collectYears(allClaims, (c) => [c.periodStart, c.periodEnd]),
+      ...collectYears(advances, (a) => [a.date]),
+    ]),
+  ).sort((a, b) => b - a);
+  const filteredClaims = filterItems(allClaims, {
+    year: search.year,
+    query,
+    getDates: (c) => [c.periodStart, c.periodEnd],
+    getFields: (c) => [c.title, c.number, c.paidNote],
+  });
+  const filteredAdvances = filterItems(advances, {
+    year: search.year,
+    query,
+    getDates: (a) => [a.date],
+    getFields: (a) => [a.note, a.date],
+  });
+  const isFiltered = Boolean(search.year || query.trim());
+  const openClaims = filteredClaims.filter((c) => c.status !== "paid");
+  const paidClaims = filteredClaims.filter((c) => c.status === "paid");
+  const openAdvances = filteredAdvances.filter((a) => a.claimStatus !== "paid");
+  const paidAdvances = filteredAdvances.filter((a) => a.claimStatus === "paid");
   const activeTab: ListTab = search.tab ?? "open";
-  const setTab = (v: string) =>
-    navigate({ to: "/claims", search: v === "paid" ? { tab: "paid" } : {}, replace: true });
+  const updateSearch = (next: { tab?: ListTab; year?: number }) =>
+    navigate({
+      to: "/claims",
+      search: {
+        ...(next.tab === "paid" ? { tab: "paid" as const } : {}),
+        ...(next.year ? { year: next.year } : {}),
+      },
+      replace: true,
+    });
+  const setTab = (v: string) => updateSearch({ tab: v === "paid" ? "paid" : undefined, year: search.year });
+  const setYear = (year?: number) => updateSearch({ tab: search.tab, year });
+  const clearFilters = () => {
+    setQuery("");
+    if (search.year) setYear(undefined);
+  };
   const newButton = (
     <Button onClick={() => setCreating(true)}>
       <PlusIcon />
@@ -61,7 +98,7 @@ function Claims() {
       <PageHeader title={m.nav_claims()} description={m.claims_subtitle()} actions={newButton} />
       {isLoading ? (
         <Skeleton className="h-40" />
-      ) : !data?.length && !paidAdvances.length ? (
+      ) : !allClaims.length && !advances.some((a) => a.claimStatus === "paid") ? (
         <>
           <EmptyState
             icon={FileTextIcon}
@@ -83,9 +120,19 @@ function Claims() {
               {paidClaims.length ? <Badge variant="secondary">{paidClaims.length}</Badge> : null}
             </TabsTrigger>
           </TabsList>
+          <ListFilterBar
+            query={query}
+            onQueryChange={setQuery}
+            placeholder={m.filter_search_claims()}
+            year={search.year}
+            years={years}
+            onYearChange={setYear}
+          />
           <TabsContent value="open">
             {openClaims.length ? (
               <ClaimList claims={openClaims} />
+            ) : isFiltered ? (
+              <FilterEmpty onClear={clearFilters} />
             ) : (
               <EmptyState
                 icon={FileTextIcon}
@@ -106,6 +153,8 @@ function Claims() {
           <TabsContent value="paid">
             {paidClaims.length ? (
               <ClaimList claims={paidClaims} />
+            ) : isFiltered ? (
+              <FilterEmpty onClear={clearFilters} />
             ) : (
               <p className="text-sm text-muted-foreground">{m.no_paid_claims()}</p>
             )}
@@ -117,9 +166,7 @@ function Claims() {
         open={creating}
         onOpenChange={(o) => {
           setCreating(o);
-          if (!o && search.new) {
-            navigate({ to: "/claims", search: search.tab ? { tab: search.tab } : {}, replace: true });
-          }
+          if (!o && search.new) updateSearch({ tab: search.tab, year: search.year });
         }}
       />
     </>

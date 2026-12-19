@@ -8,6 +8,7 @@ import { costTypeLabel, ItemClaimBadge, Money, PageHeader } from "@/components/c
 import { EmptyState } from "@/components/empty-state";
 import { ExpenseDialog } from "@/components/expense-dialog";
 import { IssueCounts } from "@/components/issues";
+import { FilterEmpty, ListFilterBar } from "@/components/list-filter-bar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -15,14 +16,16 @@ import { Item } from "@/components/ui/item";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatDate, formatMinor } from "@/lib/format";
+import { collectYears, filterItems, parseYearParam } from "@/lib/list-filter";
 import { m } from "@/paraglide/messages";
 
 type ListTab = "open" | "paid";
 
 export const Route = createFileRoute("/_app/outlays/")({
-  validateSearch: (s: Record<string, unknown>): { new?: boolean; tab?: ListTab } => ({
+  validateSearch: (s: Record<string, unknown>): { new?: boolean; tab?: ListTab; year?: number } => ({
     new: s.new === true || s.new === "true" ? true : undefined,
     tab: s.tab === "paid" ? "paid" : undefined,
+    year: parseYearParam(s.year),
   }),
   component: Outlays,
 });
@@ -32,16 +35,43 @@ function Outlays() {
   const navigate = useNavigate();
   const { data, isLoading } = useQuery(listOutlaysOptions());
   const [editing, setEditing] = useState<OutlayListItem | "new" | null>(search.new ? "new" : null);
-  const openOutlays = (data ?? []).filter((o) => o.claimStatus !== "paid");
-  const paidOutlays = (data ?? []).filter((o) => o.claimStatus === "paid");
+  const [query, setQuery] = useState("");
+  const allOutlays = data ?? [];
+  const years = collectYears(allOutlays, (o) => [o.date]);
+  const filtered = filterItems(allOutlays, {
+    year: search.year,
+    query,
+    getDates: (o) => [o.date],
+    getFields: (o) => [
+      o.description,
+      o.supplier,
+      o.claimLabel,
+      costTypeLabel(o.costType),
+      ...o.receipts.map((r) => r.number),
+    ],
+  });
+  const isFiltered = Boolean(search.year || query.trim());
+  const openOutlays = filtered.filter((o) => o.claimStatus !== "paid");
+  const paidOutlays = filtered.filter((o) => o.claimStatus === "paid");
   const activeTab: ListTab = search.tab ?? "open";
-  const setTab = (v: string) =>
-    navigate({ to: "/outlays", search: v === "paid" ? { tab: "paid" } : {}, replace: true });
+  const updateSearch = (next: { tab?: ListTab; year?: number }) =>
+    navigate({
+      to: "/outlays",
+      search: {
+        ...(next.tab === "paid" ? { tab: "paid" as const } : {}),
+        ...(next.year ? { year: next.year } : {}),
+      },
+      replace: true,
+    });
+  const setTab = (v: string) => updateSearch({ tab: v === "paid" ? "paid" : undefined, year: search.year });
+  const setYear = (year?: number) => updateSearch({ tab: search.tab, year });
+  const clearFilters = () => {
+    setQuery("");
+    if (search.year) setYear(undefined);
+  };
   const close = () => {
     setEditing(null);
-    if (search.new) {
-      navigate({ to: "/outlays", search: search.tab ? { tab: search.tab } : {}, replace: true });
-    }
+    if (search.new) updateSearch({ tab: search.tab, year: search.year });
   };
   const newButton = (
     <Button onClick={() => setEditing("new")}>
@@ -54,7 +84,7 @@ function Outlays() {
       <PageHeader title={m.nav_outlays()} description={m.outlays_subtitle()} actions={newButton} />
       {isLoading ? (
         <Skeleton className="h-40" />
-      ) : !data?.length ? (
+      ) : !allOutlays.length ? (
         <EmptyState icon={WalletIcon} title={m.no_outlays()} text={m.no_outlays_text()} action={newButton} />
       ) : (
         <Tabs value={activeTab} onValueChange={setTab}>
@@ -68,9 +98,19 @@ function Outlays() {
               {paidOutlays.length ? <Badge variant="secondary">{paidOutlays.length}</Badge> : null}
             </TabsTrigger>
           </TabsList>
+          <ListFilterBar
+            query={query}
+            onQueryChange={setQuery}
+            placeholder={m.filter_search_outlays()}
+            year={search.year}
+            years={years}
+            onYearChange={setYear}
+          />
           <TabsContent value="open">
             {openOutlays.length ? (
               <OutlayList outlays={openOutlays} onEdit={setEditing} />
+            ) : isFiltered ? (
+              <FilterEmpty onClear={clearFilters} />
             ) : (
               <EmptyState
                 icon={WalletIcon}
@@ -90,6 +130,8 @@ function Outlays() {
           <TabsContent value="paid">
             {paidOutlays.length ? (
               <OutlayList outlays={paidOutlays} onEdit={setEditing} />
+            ) : isFiltered ? (
+              <FilterEmpty onClear={clearFilters} />
             ) : (
               <p className="text-sm text-muted-foreground">{m.no_paid_outlays()}</p>
             )}
