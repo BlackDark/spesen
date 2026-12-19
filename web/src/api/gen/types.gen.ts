@@ -49,6 +49,7 @@ export type Advance = {
      */
     amount: number;
     claimId: number | null;
+    claimStatus?: 'draft' | 'submitted' | 'paid';
     date: string;
     id: number;
     locked: boolean;
@@ -263,6 +264,8 @@ export type ErrorModel = {
 
 export type Expense = {
     claimId: number | null;
+    claimLabel?: string;
+    claimStatus?: 'draft' | 'submitted' | 'paid';
     costType: 'transport' | 'meals' | 'lodging' | 'incidental' | 'hospitality' | 'tools_equipment' | 'software_services' | 'other_outlay';
     currency: string;
     date: string;
@@ -473,6 +476,8 @@ export type NightDto = {
 
 export type OutlayListItem = {
     claimId: number | null;
+    claimLabel?: string;
+    claimStatus?: 'draft' | 'submitted' | 'paid';
     costType: 'transport' | 'meals' | 'lodging' | 'incidental' | 'hospitality' | 'tools_equipment' | 'software_services' | 'other_outlay';
     currency: string;
     date: string;
@@ -717,6 +722,7 @@ export type Suggestions = {
 export type Trip = {
     claimId: number | null;
     claimLabel?: string;
+    claimStatus?: 'draft' | 'submitted' | 'paid';
     /**
      * every day then needs a confirmed schedule (C09)
      */
@@ -805,6 +811,7 @@ export type TripInput = {
 export type TripListItem = {
     claimId: number | null;
     claimLabel?: string;
+    claimStatus?: 'draft' | 'submitted' | 'paid';
     /**
      * every day then needs a confirmed schedule (C09)
      */

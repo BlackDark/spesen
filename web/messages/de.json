@@ -575,5 +575,22 @@
   "err_token_limit": "Du hast zu viele Tokens. Lösche zuerst eines.",
   "agent_command_hint": "Claude Code: Führe diesen Befehl aus und füge das Token ein, wenn er danach fragt. So landet es nicht im Verlauf deiner Shell.",
   "agent_tokens_failed": "Die Tokens konnten nicht geladen werden.",
-  "agent_tokens_stale": "Die Tokens konnten nicht aktualisiert werden; die Liste ist eventuell veraltet."
+  "agent_tokens_stale": "Die Tokens konnten nicht aktualisiert werden; die Liste ist eventuell veraltet.",
+  "no_assigned_receipts": "Noch keine zugeordneten Belege.",
+  "no_open_claims": "Keine offenen Abrechnungen",
+  "no_open_claims_text": "Alle Abrechnungen wurden bezahlt.",
+  "no_open_outlays": "Keine offenen Auslagen",
+  "no_open_outlays_text": "Alle erfassten Auslagen wurden bereits bezahlt.",
+  "no_open_trips": "Keine offenen Reisen",
+  "no_open_trips_text": "Alle erfassten Reisen wurden bereits bezahlt.",
+  "no_paid_claims": "Noch keine bezahlten Abrechnungen.",
+  "no_paid_outlays": "Noch keine bezahlten Auslagen.",
+  "no_paid_trips": "Noch keine bezahlten Reisen.",
+  "no_unassigned_receipts": "Keine nicht zugeordneten Belege",
+  "no_unassigned_receipts_text": "Jeder bestätigte Beleg ist einer Ausgabe zugeordnet.",
+  "show_paid": "Bezahlte anzeigen ({count})",
+  "tab_assigned": "Zugeordnet",
+  "tab_open": "Offen",
+  "tab_paid": "Bezahlt",
+  "tab_unassigned": "Nicht zugeordnet"
 }

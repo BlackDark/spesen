@@ -42,26 +42,57 @@ import { useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { m } from "@/paraglide/messages";
 
+type ReceiptTab = "inbox" | "unassigned" | "assigned" | "void";
+const RECEIPT_TABS: readonly ReceiptTab[] = ["inbox", "unassigned", "assigned", "void"];
+
 export const Route = createFileRoute("/_app/receipts/")({
-  validateSearch: (s: Record<string, unknown>): { focus?: number } => ({
+  validateSearch: (s: Record<string, unknown>): { focus?: number; tab?: ReceiptTab } => ({
     focus: s.focus ? Number(s.focus) : undefined,
+    tab: RECEIPT_TABS.includes(s.tab as ReceiptTab) ? (s.tab as ReceiptTab) : undefined,
   }),
   component: Receipts,
 });
 
 function Receipts() {
-  const { focus } = Route.useSearch();
+  const { focus, tab } = Route.useSearch();
   const navigate = useNavigate();
   const { data = [], isLoading } = useReceipts();
   const { data: session } = useSession();
   const upload = useUploadReceipts();
   const [dragging, setDragging] = useState(false);
   const inbox = data.filter((r) => r.status === "inbox");
-  const confirmed = data.filter((r) => r.status === "confirmed");
+  const unassigned = data.filter((r) => r.status === "confirmed" && r.expenses.length === 0);
+  const assigned = data.filter((r) => r.status === "confirmed" && r.expenses.length > 0);
   const voided = data.filter((r) => r.status === "void");
+  const defaultTab: ReceiptTab = inbox.length
+    ? "inbox"
+    : unassigned.length
+      ? "unassigned"
+      : assigned.length
+        ? "assigned"
+        : "inbox";
+  const activeTab: ReceiptTab = tab ?? defaultTab;
   const open = data.find((r) => r.id === focus);
+  const setTab = (v: string) => {
+    const next = RECEIPT_TABS.includes(v as ReceiptTab) ? (v as ReceiptTab) : defaultTab;
+    navigate({
+      to: "/receipts",
+      search: {
+        ...(focus ? { focus } : {}),
+        ...(next !== defaultTab ? { tab: next } : {}),
+      },
+      replace: true,
+    });
+  };
   const setOpen = (r?: Receipt) =>
-    navigate({ to: "/receipts", search: r ? { focus: r.id } : {}, replace: true });
+    navigate({
+      to: "/receipts",
+      search: {
+        ...(r ? { focus: r.id } : {}),
+        ...(tab ? { tab } : {}),
+      },
+      replace: true,
+    });
 
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: drop zone; keyboard users use the upload buttons
@@ -109,13 +140,20 @@ function Receipts() {
       {isLoading ? (
         <Skeleton className="h-60" />
       ) : (
-        <Tabs defaultValue={inbox.length || !confirmed.length ? "inbox" : "confirmed"}>
+        <Tabs value={activeTab} onValueChange={setTab}>
           <TabsList>
             <TabsTrigger value="inbox">
               {m.inbox()}
               {inbox.length ? <Badge>{inbox.length}</Badge> : null}
             </TabsTrigger>
-            <TabsTrigger value="confirmed">{m.confirmed()}</TabsTrigger>
+            <TabsTrigger value="unassigned">
+              {m.tab_unassigned()}
+              {unassigned.length ? <Badge>{unassigned.length}</Badge> : null}
+            </TabsTrigger>
+            <TabsTrigger value="assigned">
+              {m.tab_assigned()}
+              {assigned.length ? <Badge variant="secondary">{assigned.length}</Badge> : null}
+            </TabsTrigger>
             <TabsTrigger value="void">{m.voided()}</TabsTrigger>
           </TabsList>
           <TabsContent value="inbox">
@@ -125,11 +163,22 @@ function Receipts() {
               <EmptyState icon={InboxIcon} title={m.inbox_empty()} text={m.inbox_empty_text()} />
             )}
           </TabsContent>
-          <TabsContent value="confirmed">
-            {confirmed.length ? (
-              <Grid receipts={confirmed} onOpen={setOpen} />
+          <TabsContent value="unassigned">
+            {unassigned.length ? (
+              <Grid receipts={unassigned} onOpen={setOpen} />
             ) : (
-              <EmptyState icon={ReceiptIcon} title={m.no_confirmed()} />
+              <EmptyState
+                icon={ReceiptIcon}
+                title={m.no_unassigned_receipts()}
+                text={m.no_unassigned_receipts_text()}
+              />
+            )}
+          </TabsContent>
+          <TabsContent value="assigned">
+            {assigned.length ? (
+              <Grid receipts={assigned} onOpen={setOpen} />
+            ) : (
+              <p className="text-sm text-muted-foreground">{m.no_assigned_receipts()}</p>
             )}
           </TabsContent>
           <TabsContent value="void">

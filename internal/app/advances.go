@@ -16,9 +16,10 @@ type AdvanceInput struct {
 // Advance is a stored advance.
 type Advance struct {
 	AdvanceInput
-	ID      int64  `json:"id"`
-	ClaimID *int64 `json:"claimId"`
-	Locked  bool   `json:"locked"`
+	ID          int64  `json:"id"`
+	ClaimID     *int64 `json:"claimId"`
+	ClaimStatus string `json:"claimStatus,omitempty" enum:"draft,submitted,paid"`
+	Locked      bool   `json:"locked"`
 }
 
 // CreateAdvance records an advance for the default employer.
@@ -79,6 +80,7 @@ func (a *App) loadAdvances(ctx context.Context, q querier, userID int64, where s
 		v := &Advance{}
 		var status string
 		err := rows.Scan(&v.ID, &v.ClaimID, &status, &v.Date, &v.Amount, &v.Note)
+		v.ClaimStatus = status
 		v.Locked = status == "submitted" || status == "paid"
 		return v, err
 	}, `SELECT a.id, a.claim_id, coalesce(c.status, ''), a.date, a.amount, a.note FROM advances a LEFT JOIN claims c ON c.id = a.claim_id WHERE a.user_id = ? AND `+where+` ORDER BY a.date DESC`, append([]any{userID}, args...)...)

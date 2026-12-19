@@ -47,11 +47,13 @@ type ReceiptRef struct {
 // Expense is a stored expense.
 type Expense struct {
 	ExpenseInput
-	ID         int64        `json:"id"`
-	EmployerID int64        `json:"employerId"`
-	ClaimID    *int64       `json:"claimId"`
-	Locked     bool         `json:"locked"`
-	Receipts   []ReceiptRef `json:"receipts"`
+	ID          int64        `json:"id"`
+	EmployerID  int64        `json:"employerId"`
+	ClaimID     *int64       `json:"claimId"`
+	ClaimLabel  string       `json:"claimLabel,omitempty"`
+	ClaimStatus string       `json:"claimStatus,omitempty" enum:"draft,submitted,paid"`
+	Locked      bool         `json:"locked"`
+	Receipts    []ReceiptRef `json:"receipts"`
 }
 
 func (in *ExpenseInput) normalize() error {
@@ -293,7 +295,7 @@ func (a *App) TripExpenses(ctx context.Context, u *User, tripID int64) ([]*Expen
 }
 
 func (a *App) loadExpenses(ctx context.Context, q querier, userID int64, where string, args ...any) ([]*Expense, error) {
-	out, err := queryAll(ctx, q, scanExpense, `SELECT e.id, e.employer_id, e.trip_id, e.claim_id, coalesce(ct.status, cs.status, ''), e.date, e.cost_type, e.payer, e.supplier, e.description, e.currency, e.gross_minor, e.fx_rate, coalesce(e.fx_date, ''), e.eur_debit, e.vat_unknown, e.vat_json, e.nights_json, e.includes_breakfast, e.fuel, e.hospitality_json, e.recipient, e.version
+	out, err := queryAll(ctx, q, scanExpense, `SELECT e.id, e.employer_id, e.trip_id, e.claim_id, coalesce(ct.number, ct.title, cs.number, cs.title, ''), coalesce(ct.status, cs.status, ''), e.date, e.cost_type, e.payer, e.supplier, e.description, e.currency, e.gross_minor, e.fx_rate, coalesce(e.fx_date, ''), e.eur_debit, e.vat_unknown, e.vat_json, e.nights_json, e.includes_breakfast, e.fuel, e.hospitality_json, e.recipient, e.version
 		FROM expenses e LEFT JOIN trips t ON t.id = e.trip_id LEFT JOIN claims ct ON ct.id = t.claim_id LEFT JOIN claims cs ON cs.id = e.claim_id
 		WHERE e.user_id = ? AND `+where+` ORDER BY e.date DESC, e.id DESC`, append([]any{userID}, args...)...)
 	if err != nil {
@@ -317,9 +319,10 @@ func scanExpense(rows *sql.Rows) (*Expense, error) {
 	e := &Expense{}
 	var status, vat, nights string
 	var hosp sql.NullString
-	if err := rows.Scan(&e.ID, &e.EmployerID, &e.TripID, &e.ClaimID, &status, &e.Date, &e.CostType, &e.Payer, &e.Supplier, &e.Description, &e.Currency, &e.GrossMinor, &e.FXRate, &e.FXDate, &e.EURDebit, &e.VATUnknown, &vat, &nights, &e.IncludesBreakfast, &e.Fuel, &hosp, &e.Recipient, &e.Version); err != nil {
+	if err := rows.Scan(&e.ID, &e.EmployerID, &e.TripID, &e.ClaimID, &e.ClaimLabel, &status, &e.Date, &e.CostType, &e.Payer, &e.Supplier, &e.Description, &e.Currency, &e.GrossMinor, &e.FXRate, &e.FXDate, &e.EURDebit, &e.VATUnknown, &vat, &nights, &e.IncludesBreakfast, &e.Fuel, &hosp, &e.Recipient, &e.Version); err != nil {
 		return nil, err
 	}
+	e.ClaimStatus = status
 	e.Locked = status == "submitted" || status == "paid"
 	_ = json.Unmarshal([]byte(vat), &e.VAT)
 	_ = json.Unmarshal([]byte(nights), &e.Nights)

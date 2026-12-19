@@ -1,6 +1,7 @@
 import { createLink } from "@tanstack/react-router";
-import { ArrowLeftIcon } from "lucide-react";
+import { ArrowLeftIcon, LockIcon } from "lucide-react";
 import type * as React from "react";
+import { Hint } from "@/components/hint";
 import { Badge } from "@/components/ui/badge";
 import { formatCents } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -67,6 +68,43 @@ export function ClaimStatusBadge({ status }: { status: string }) {
     default:
       return <Badge variant="outline">{m.status_draft()}</Badge>;
   }
+}
+
+export function ItemClaimBadge({
+  claimId,
+  claimLabel,
+  claimStatus,
+  locked,
+}: {
+  claimId: number | null;
+  claimLabel?: string;
+  claimStatus?: string;
+  locked: boolean;
+}) {
+  if (!claimId) {
+    return <Badge variant="secondary">{m.not_claimed()}</Badge>;
+  }
+  const statusText =
+    claimStatus === "paid"
+      ? m.status_paid()
+      : claimStatus === "submitted"
+        ? m.status_submitted()
+        : claimStatus === "draft"
+          ? m.status_draft()
+          : "";
+  const label = claimLabel
+    ? statusText
+      ? `${claimLabel} · ${statusText}`
+      : claimLabel
+    : statusText || m.in_claim();
+  const variant = claimStatus === "paid" ? "success" : "outline";
+  const badge = (
+    <Badge variant={variant}>
+      {locked ? <LockIcon className="size-3" /> : null}
+      {label}
+    </Badge>
+  );
+  return locked ? <Hint text={m.trip_locked_text()}>{badge}</Hint> : badge;
 }
 
 /** Key/value rows for summaries. */

@@ -44,6 +44,11 @@ export const zActiveRate = z.object({
 export const zAdvance = z.object({
     amount: z.coerce.bigint().gte(BigInt(1)).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
     claimId: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }).nullable(),
+    claimStatus: z.enum([
+        'draft',
+        'submitted',
+        'paid'
+    ]).optional(),
     date: z.iso.date(),
     id: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
     locked: z.boolean(),
@@ -449,6 +454,11 @@ export const zSubmitInput = z.object({
 export const zTrip = z.object({
     claimId: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }).nullable(),
     claimLabel: z.string().optional(),
+    claimStatus: z.enum([
+        'draft',
+        'submitted',
+        'paid'
+    ]).optional(),
     crossesDateLine: z.boolean().optional(),
     days: z.array(zDayDto).optional(),
     destination: z.string().max(300).optional(),
@@ -494,6 +504,11 @@ export const zTripInput = z.object({
 export const zTripListItem = z.object({
     claimId: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }).nullable(),
     claimLabel: z.string().optional(),
+    claimStatus: z.enum([
+        'draft',
+        'submitted',
+        'paid'
+    ]).optional(),
     crossesDateLine: z.boolean().optional(),
     days: z.array(zDayDto).optional(),
     destination: z.string().max(300).optional(),
@@ -566,6 +581,12 @@ export const zVatPortion = z.object({
 
 export const zExpense = z.object({
     claimId: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }).nullable(),
+    claimLabel: z.string().optional(),
+    claimStatus: z.enum([
+        'draft',
+        'submitted',
+        'paid'
+    ]).optional(),
     costType: z.enum([
         'transport',
         'meals',
@@ -718,6 +739,12 @@ export const zExpenseResult = z.object({
 
 export const zOutlayListItem = z.object({
     claimId: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }).nullable(),
+    claimLabel: z.string().optional(),
+    claimStatus: z.enum([
+        'draft',
+        'submitted',
+        'paid'
+    ]).optional(),
     costType: z.enum([
         'transport',
         'meals',

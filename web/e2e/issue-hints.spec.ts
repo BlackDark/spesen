@@ -71,7 +71,7 @@ test("badges explain warnings on hover and the opened item shows the reason", as
   await page.getByRole("button", { name: "Einreichen", exact: true }).click();
   await expect(page.getByText(/Abrechnung A-\d{4}-\d{3} eingereicht/)).toBeVisible();
   await page.goto("/outlays");
-  await page.getByText("Festgeschrieben").hover();
+  await page.getByText(/A-\d{4}-\d{3} · Eingereicht/).hover();
   await expect(tooltip(page)).toContainText("Zum Ändern die Abrechnung mit Begründung entsperren.");
 });
 
@@ -86,6 +86,6 @@ test("receipt badges explain what is left to do", async ({ page }) => {
   await page.keyboard.press("Escape");
   await page.getByText("prüfen", { exact: true }).hover();
   await expect(tooltip(page)).toContainText("Öffne den Beleg und bestätige");
-  await page.getByText("nicht zugeordnet").hover();
+  await page.getByText("nicht zugeordnet", { exact: true }).hover();
   await expect(tooltip(page).filter({ hasText: "Ordne den Beleg beim Erfassen" })).toBeVisible();
 });
