@@ -212,6 +212,7 @@ func scanTrip(rows *sql.Rows) (*Trip, error) {
 	if err := rows.Scan(&t.ID, &t.EmployerID, &t.ClaimID, &t.ClaimLabel, &status, &t.Purpose, &t.Destination, &startAt, &t.StartTZ, &endAt, &t.EndTZ, &t.Project, &t.Notes, &t.CrossesDateLine, &t.WorkLocation, &t.ThreeMonthAssessment, &t.Version); err != nil {
 		return nil, err
 	}
+	t.ClaimStatus = status
 	t.Locked = status == "submitted" || status == "paid"
 	t.Start, t.StartDate = localString(startAt, t.StartTZ)
 	t.End, t.EndDate = localString(endAt, t.EndTZ)

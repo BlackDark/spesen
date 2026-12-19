@@ -77,13 +77,14 @@ type TripInput struct {
 // Trip is a stored trip.
 type Trip struct {
 	TripInput
-	ID         int64  `json:"id"`
-	EmployerID int64  `json:"employerId"`
-	ClaimID    *int64 `json:"claimId"`
-	ClaimLabel string `json:"claimLabel,omitempty"`
-	Locked     bool   `json:"locked"`
-	StartDate  string `json:"startDate"`
-	EndDate    string `json:"endDate"`
+	ID          int64  `json:"id"`
+	EmployerID  int64  `json:"employerId"`
+	ClaimID     *int64 `json:"claimId"`
+	ClaimLabel  string `json:"claimLabel,omitempty"`
+	ClaimStatus string `json:"claimStatus,omitempty" enum:"draft,submitted,paid"`
+	Locked      bool   `json:"locked"`
+	StartDate   string `json:"startDate"`
+	EndDate     string `json:"endDate"`
 }
 
 func parseLocal(s, tz string) (time.Time, error) {

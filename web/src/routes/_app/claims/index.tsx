@@ -10,6 +10,7 @@ import {
   listAdvancesOptions,
   listClaimsOptions,
 } from "@/api/gen/@tanstack/react-query.gen";
+import type { Advance, Claim } from "@/api/gen/types.gen";
 import { ClaimStatusBadge, Money, PageHeader } from "@/components/common";
 import { EmptyState } from "@/components/empty-state";
 import { FormField } from "@/components/form-field";
@@ -21,21 +22,34 @@ import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle }
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { invalidate } from "@/lib/api";
 import { formatDate, parseAmount, quarterOf, todayISO } from "@/lib/format";
 import { m } from "@/paraglide/messages";
 
+type ListTab = "open" | "paid";
+
 export const Route = createFileRoute("/_app/claims/")({
-  validateSearch: (s: Record<string, unknown>): { new?: boolean } => ({
+  validateSearch: (s: Record<string, unknown>): { new?: boolean; tab?: ListTab } => ({
     new: s.new === true || s.new === "true" ? true : undefined,
+    tab: s.tab === "paid" ? "paid" : undefined,
   }),
   component: Claims,
 });
 
 function Claims() {
   const search = Route.useSearch();
+  const navigate = useNavigate();
   const { data, isLoading } = useQuery(listClaimsOptions());
+  const { data: advances = [] } = useQuery(listAdvancesOptions());
   const [creating, setCreating] = useState(!!search.new);
+  const openClaims = (data ?? []).filter((c) => c.status !== "paid");
+  const paidClaims = (data ?? []).filter((c) => c.status === "paid");
+  const openAdvances = advances.filter((a) => a.claimStatus !== "paid");
+  const paidAdvances = advances.filter((a) => a.claimStatus === "paid");
+  const activeTab: ListTab = search.tab ?? "open";
+  const setTab = (v: string) =>
+    navigate({ to: "/claims", search: v === "paid" ? { tab: "paid" } : {}, replace: true });
   const newButton = (
     <Button onClick={() => setCreating(true)}>
       <PlusIcon />
@@ -47,40 +61,95 @@ function Claims() {
       <PageHeader title={m.nav_claims()} description={m.claims_subtitle()} actions={newButton} />
       {isLoading ? (
         <Skeleton className="h-40" />
-      ) : !data?.length ? (
-        <EmptyState
-          icon={FileTextIcon}
-          title={m.no_claims_yet()}
-          text={m.no_claims_text()}
-          action={newButton}
-        />
+      ) : !data?.length && !paidAdvances.length ? (
+        <>
+          <EmptyState
+            icon={FileTextIcon}
+            title={m.no_claims_yet()}
+            text={m.no_claims_text()}
+            action={newButton}
+          />
+          <Advances items={openAdvances} canAdd />
+        </>
       ) : (
-        <Card className="gap-0 divide-y py-0">
-          {data.map((c) => (
-            <Link
-              key={c.id}
-              to="/claims/$claimId"
-              params={{ claimId: String(c.id) }}
-              className="flex items-center gap-3 px-4 py-3.5 hover:bg-accent/60 sm:px-5"
-            >
-              <div className="grid min-w-0 flex-1 gap-1">
-                <span className="truncate font-medium">{c.title || m.claim_untitled()}</span>
-                <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                  {formatDate(c.periodStart)} – {formatDate(c.periodEnd)}
-                  {c.number ? <span>· {c.number}</span> : null}
-                  {c.currentVersion > 1 ? <Badge variant="outline">v{c.currentVersion}</Badge> : null}
-                </span>
-              </div>
-              {c.status !== "draft" ? <Money cents={c.payout} strong /> : null}
-              <ClaimStatusBadge status={c.status} />
-              <ChevronRightIcon className="size-4 text-muted-foreground" />
-            </Link>
-          ))}
-        </Card>
+        <Tabs value={activeTab} onValueChange={setTab}>
+          <TabsList>
+            <TabsTrigger value="open">
+              {m.tab_open()}
+              {openClaims.length ? <Badge>{openClaims.length}</Badge> : null}
+            </TabsTrigger>
+            <TabsTrigger value="paid">
+              {m.tab_paid()}
+              {paidClaims.length ? <Badge variant="secondary">{paidClaims.length}</Badge> : null}
+            </TabsTrigger>
+          </TabsList>
+          <TabsContent value="open">
+            {openClaims.length ? (
+              <ClaimList claims={openClaims} />
+            ) : (
+              <EmptyState
+                icon={FileTextIcon}
+                title={m.no_open_claims()}
+                text={m.no_open_claims_text()}
+                action={
+                  <div className="flex flex-wrap justify-center gap-2">
+                    {newButton}
+                    <Button variant="outline" onClick={() => setTab("paid")}>
+                      {m.show_paid({ count: String(paidClaims.length) })}
+                    </Button>
+                  </div>
+                }
+              />
+            )}
+            <Advances items={openAdvances} canAdd />
+          </TabsContent>
+          <TabsContent value="paid">
+            {paidClaims.length ? (
+              <ClaimList claims={paidClaims} />
+            ) : (
+              <p className="text-sm text-muted-foreground">{m.no_paid_claims()}</p>
+            )}
+            {paidAdvances.length ? <Advances items={paidAdvances} /> : null}
+          </TabsContent>
+        </Tabs>
       )}
-      <Advances />
-      <NewClaimDialog open={creating} onOpenChange={setCreating} />
+      <NewClaimDialog
+        open={creating}
+        onOpenChange={(o) => {
+          setCreating(o);
+          if (!o && search.new) {
+            navigate({ to: "/claims", search: search.tab ? { tab: search.tab } : {}, replace: true });
+          }
+        }}
+      />
     </>
+  );
+}
+
+function ClaimList({ claims }: { claims: Claim[] }) {
+  return (
+    <Card className="gap-0 divide-y py-0">
+      {claims.map((c) => (
+        <Link
+          key={c.id}
+          to="/claims/$claimId"
+          params={{ claimId: String(c.id) }}
+          className="flex items-center gap-3 px-4 py-3.5 hover:bg-accent/60 sm:px-5"
+        >
+          <div className="grid min-w-0 flex-1 gap-1">
+            <span className="truncate font-medium">{c.title || m.claim_untitled()}</span>
+            <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+              {formatDate(c.periodStart)} – {formatDate(c.periodEnd)}
+              {c.number ? <span>· {c.number}</span> : null}
+              {c.currentVersion > 1 ? <Badge variant="outline">v{c.currentVersion}</Badge> : null}
+            </span>
+          </div>
+          {c.status !== "draft" ? <Money cents={c.payout} strong /> : null}
+          <ClaimStatusBadge status={c.status} />
+          <ChevronRightIcon className="size-4 text-muted-foreground" />
+        </Link>
+      ))}
+    </Card>
   );
 }
 
@@ -145,8 +214,7 @@ function NewClaimDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
   );
 }
 
-function Advances() {
-  const { data = [] } = useQuery(listAdvancesOptions());
+function Advances({ items, canAdd }: { items: Advance[]; canAdd?: boolean }) {
   const [open, setOpen] = useState(false);
   const [f, setF] = useState({ date: todayISO(), amount: "", note: "" });
   const refresh = () => invalidate("listAdvances");
@@ -164,19 +232,21 @@ function Advances() {
       <CardHeader>
         <CardTitle>{m.advances()}</CardTitle>
         <CardDescription>{m.advances_hint()}</CardDescription>
-        <CardAction>
-          <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
-            <PiggyBankIcon />
-            {m.add_advance()}
-          </Button>
-        </CardAction>
+        {canAdd ? (
+          <CardAction>
+            <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
+              <PiggyBankIcon />
+              {m.add_advance()}
+            </Button>
+          </CardAction>
+        ) : null}
       </CardHeader>
       <CardContent>
-        {data.length === 0 ? (
+        {items.length === 0 ? (
           <p className="text-sm text-muted-foreground">{m.no_advances()}</p>
         ) : (
           <ul className="divide-y">
-            {data.map((a) => (
+            {items.map((a) => (
               <li key={a.id} className="flex items-center justify-between gap-3 py-2 text-sm">
                 <span className="grid">
                   <span>

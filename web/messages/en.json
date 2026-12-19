@@ -575,5 +575,22 @@
   "err_token_limit": "You have too many tokens. Delete one first.",
   "agent_command_hint": "Claude Code: run this command and paste the token when it asks, so the token stays out of your shell history.",
   "agent_tokens_failed": "The tokens could not be loaded.",
-  "agent_tokens_stale": "The tokens could not be refreshed; the list may be out of date."
+  "agent_tokens_stale": "The tokens could not be refreshed; the list may be out of date.",
+  "no_assigned_receipts": "No assigned receipts yet.",
+  "no_open_claims": "No open claims",
+  "no_open_claims_text": "All claims have been paid.",
+  "no_open_outlays": "No open outlays",
+  "no_open_outlays_text": "All recorded outlays have already been paid.",
+  "no_open_trips": "No open trips",
+  "no_open_trips_text": "All recorded trips have already been paid.",
+  "no_paid_claims": "No paid claims yet.",
+  "no_paid_outlays": "No paid outlays yet.",
+  "no_paid_trips": "No paid trips yet.",
+  "no_unassigned_receipts": "No unassigned receipts",
+  "no_unassigned_receipts_text": "Every confirmed receipt is linked to an expense.",
+  "show_paid": "Show paid ({count})",
+  "tab_assigned": "Assigned",
+  "tab_open": "Open",
+  "tab_paid": "Paid",
+  "tab_unassigned": "Unassigned"
 }

@@ -161,6 +161,14 @@
               "null"
             ]
           },
+          "claimStatus": {
+            "enum": [
+              "draft",
+              "submitted",
+              "paid"
+            ],
+            "type": "string"
+          },
           "date": {
             "format": "date",
             "type": "string"
@@ -888,6 +896,17 @@
               "null"
             ]
           },
+          "claimLabel": {
+            "type": "string"
+          },
+          "claimStatus": {
+            "enum": [
+              "draft",
+              "submitted",
+              "paid"
+            ],
+            "type": "string"
+          },
           "costType": {
             "enum": [
               "transport",
@@ -1590,6 +1609,17 @@
               "integer",
               "null"
             ]
+          },
+          "claimLabel": {
+            "type": "string"
+          },
+          "claimStatus": {
+            "enum": [
+              "draft",
+              "submitted",
+              "paid"
+            ],
+            "type": "string"
           },
           "costType": {
             "enum": [
@@ -2440,6 +2470,14 @@
           "claimLabel": {
             "type": "string"
           },
+          "claimStatus": {
+            "enum": [
+              "draft",
+              "submitted",
+              "paid"
+            ],
+            "type": "string"
+          },
           "crossesDateLine": {
             "description": "every day then needs a confirmed schedule (C09)",
             "type": "boolean"
@@ -2675,6 +2713,14 @@
             ]
           },
           "claimLabel": {
+            "type": "string"
+          },
+          "claimStatus": {
+            "enum": [
+              "draft",
+              "submitted",
+              "paid"
+            ],
             "type": "string"
           },
           "crossesDateLine": {
