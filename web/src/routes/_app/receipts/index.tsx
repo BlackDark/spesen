@@ -23,6 +23,7 @@ import { CollapsibleSection } from "@/components/collapsible-section";
 import { PageHeader } from "@/components/common";
 import { EmptyState } from "@/components/empty-state";
 import { Hint } from "@/components/hint";
+import { FilterEmpty, ListFilterBar } from "@/components/list-filter-bar";
 import { Message } from "@/components/message";
 import { ReceiptCapture, ReceiptFilePicker, useUploadReceipts } from "@/components/receipt-capture";
 import { ReceiptFolders } from "@/components/receipt-folders";
@@ -37,6 +38,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { invalidate } from "@/lib/api";
 import { formatDate, formatWeekday } from "@/lib/format";
+import { collectYears, filterItems, parseYearParam } from "@/lib/list-filter";
 import { useReceipts } from "@/lib/receipts";
 import { useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
@@ -46,53 +48,71 @@ type ReceiptTab = "inbox" | "unassigned" | "assigned" | "void";
 const RECEIPT_TABS: readonly ReceiptTab[] = ["inbox", "unassigned", "assigned", "void"];
 
 export const Route = createFileRoute("/_app/receipts/")({
-  validateSearch: (s: Record<string, unknown>): { focus?: number; tab?: ReceiptTab } => ({
+  validateSearch: (s: Record<string, unknown>): { focus?: number; tab?: ReceiptTab; year?: number } => ({
     focus: s.focus ? Number(s.focus) : undefined,
     tab: RECEIPT_TABS.includes(s.tab as ReceiptTab) ? (s.tab as ReceiptTab) : undefined,
+    year: parseYearParam(s.year),
   }),
   component: Receipts,
 });
 
 function Receipts() {
-  const { focus, tab } = Route.useSearch();
+  const { focus, tab, year } = Route.useSearch();
   const navigate = useNavigate();
   const { data = [], isLoading } = useReceipts();
   const { data: session } = useSession();
   const upload = useUploadReceipts();
   const [dragging, setDragging] = useState(false);
-  const inbox = data.filter((r) => r.status === "inbox");
-  const unassigned = data.filter((r) => r.status === "confirmed" && r.expenses.length === 0);
-  const assigned = data.filter((r) => r.status === "confirmed" && r.expenses.length > 0);
-  const voided = data.filter((r) => r.status === "void");
-  const defaultTab: ReceiptTab = inbox.length
+  const [query, setQuery] = useState("");
+  const receiptDates = (r: Receipt) => [r.createdAt, r.selfIssued?.date, ...r.expenses.map((e) => e.date)];
+  const years = collectYears(data, receiptDates);
+  const filtered = filterItems(data, {
+    year,
+    query,
+    getDates: receiptDates,
+    getFields: (r) => [
+      r.number,
+      r.filename,
+      r.note,
+      r.selfIssued?.payee,
+      r.selfIssued?.purpose,
+      ...r.expenses.flatMap((e) => [e.supplier, e.description]),
+    ],
+  });
+  const isFiltered = Boolean(year || query.trim());
+  const inbox = filtered.filter((r) => r.status === "inbox");
+  const unassigned = filtered.filter((r) => r.status === "confirmed" && r.expenses.length === 0);
+  const assigned = filtered.filter((r) => r.status === "confirmed" && r.expenses.length > 0);
+  const voided = filtered.filter((r) => r.status === "void");
+  const defaultTab: ReceiptTab = data.some((r) => r.status === "inbox")
     ? "inbox"
-    : unassigned.length
+    : data.some((r) => r.status === "confirmed" && r.expenses.length === 0)
       ? "unassigned"
-      : assigned.length
+      : data.some((r) => r.status === "confirmed" && r.expenses.length > 0)
         ? "assigned"
         : "inbox";
   const activeTab: ReceiptTab = tab ?? defaultTab;
   const open = data.find((r) => r.id === focus);
+  const updateSearch = (next: { focus?: number; tab?: ReceiptTab; year?: number }) =>
+    navigate({
+      to: "/receipts",
+      search: {
+        ...(next.focus ? { focus: next.focus } : {}),
+        ...(next.tab && next.tab !== defaultTab ? { tab: next.tab } : {}),
+        ...(next.year ? { year: next.year } : {}),
+      },
+      replace: true,
+    });
   const setTab = (v: string) => {
     const next = RECEIPT_TABS.includes(v as ReceiptTab) ? (v as ReceiptTab) : defaultTab;
-    navigate({
-      to: "/receipts",
-      search: {
-        ...(focus ? { focus } : {}),
-        ...(next !== defaultTab ? { tab: next } : {}),
-      },
-      replace: true,
-    });
+    updateSearch({ focus, tab: next, year });
   };
-  const setOpen = (r?: Receipt) =>
-    navigate({
-      to: "/receipts",
-      search: {
-        ...(r ? { focus: r.id } : {}),
-        ...(tab ? { tab } : {}),
-      },
-      replace: true,
-    });
+  const setYear = (nextYear?: number) => updateSearch({ focus, tab, year: nextYear });
+  const clearFilters = () => {
+    setQuery("");
+    if (year) setYear(undefined);
+  };
+  const setOpen = (r?: Receipt) => updateSearch({ focus: r?.id, tab, year });
 
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: drop zone; keyboard users use the upload buttons
@@ -156,9 +176,21 @@ function Receipts() {
             </TabsTrigger>
             <TabsTrigger value="void">{m.voided()}</TabsTrigger>
           </TabsList>
+          {data.length > 0 ? (
+            <ListFilterBar
+              query={query}
+              onQueryChange={setQuery}
+              placeholder={m.filter_search_receipts()}
+              year={year}
+              years={years}
+              onYearChange={setYear}
+            />
+          ) : null}
           <TabsContent value="inbox">
             {inbox.length ? (
               <Grid receipts={inbox} onOpen={setOpen} />
+            ) : isFiltered ? (
+              <FilterEmpty onClear={clearFilters} />
             ) : (
               <EmptyState icon={InboxIcon} title={m.inbox_empty()} text={m.inbox_empty_text()} />
             )}
@@ -166,6 +198,8 @@ function Receipts() {
           <TabsContent value="unassigned">
             {unassigned.length ? (
               <Grid receipts={unassigned} onOpen={setOpen} />
+            ) : isFiltered ? (
+              <FilterEmpty onClear={clearFilters} />
             ) : (
               <EmptyState
                 icon={ReceiptIcon}
@@ -177,6 +211,8 @@ function Receipts() {
           <TabsContent value="assigned">
             {assigned.length ? (
               <Grid receipts={assigned} onOpen={setOpen} />
+            ) : isFiltered ? (
+              <FilterEmpty onClear={clearFilters} />
             ) : (
               <p className="text-sm text-muted-foreground">{m.no_assigned_receipts()}</p>
             )}
@@ -184,6 +220,8 @@ function Receipts() {
           <TabsContent value="void">
             {voided.length ? (
               <Grid receipts={voided} onOpen={setOpen} />
+            ) : isFiltered ? (
+              <FilterEmpty onClear={clearFilters} />
             ) : (
               <p className="text-sm text-muted-foreground">{m.no_voided()}</p>
             )}
