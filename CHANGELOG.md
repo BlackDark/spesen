@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.9.1](https://github.com/BlackDark/spesen/compare/v0.9.0...v0.9.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* **deps:** update module github.com/anthropics/anthropic-sdk-go/v2 to v2.25.0 ([#181](https://github.com/BlackDark/spesen/issues/181)) ([80cb2bf](https://github.com/BlackDark/spesen/commit/80cb2bf619dedd00570817b576b800fc7a6f0dab))
+
+
+### Refactoring
+
+* **deps:** update dependencies (non-major) ([#180](https://github.com/BlackDark/spesen/issues/180)) ([35388cb](https://github.com/BlackDark/spesen/commit/35388cbd56ae2076797a336abde632d55b4ebe85))
+* **deps:** update dependency lucide-react to v1.93.0 ([#184](https://github.com/BlackDark/spesen/issues/184)) ([7181f41](https://github.com/BlackDark/spesen/commit/7181f41d73bfe9191f23aa09f89ab5a6c5bbc1cd))
+
 ## [0.9.0](https://github.com/BlackDark/spesen/compare/v0.8.1...v0.9.0) (2026-12-18)
 
 
