@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.11.0](https://github.com/BlackDark/spesen/compare/v0.10.0...v0.11.0) (2026-12-19)
+
+
+### Features
+
+* add year filter and text search to list pages ([#187](https://github.com/BlackDark/spesen/issues/187)) ([1e76925](https://github.com/BlackDark/spesen/commit/1e76925e33a6f78bb3def2415862b5e6333f2bf9))
+
+
+### Bug Fixes
+
+* **deps:** update module golang.org/x/net to v0.65.0 ([#182](https://github.com/BlackDark/spesen/issues/182)) ([a8fd235](https://github.com/BlackDark/spesen/commit/a8fd235e0879a1c898abc99a0571aacd064adbb4))
+
 ## [0.10.0](https://github.com/BlackDark/spesen/compare/v0.9.0...v0.10.0) (2026-12-19)
 
 
