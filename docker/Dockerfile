@@ -5,7 +5,7 @@
 FROM --platform=$BUILDPLATFORM node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS web
 WORKDIR /src/web
 # Node 26 images ship no corepack; keep in sync with packageManager in web/package.json
-ARG PNPM_VERSION=12.29.0
+ARG PNPM_VERSION=12.30.0
 RUN npm install --global "pnpm@${PNPM_VERSION}"
 COPY web/package.json web/pnpm-lock.yaml web/pnpm-workspace.yaml ./
 COPY web/tools/codegen/package.json tools/codegen/package.json
