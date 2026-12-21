@@ -25,7 +25,7 @@ func TestA22SubmissionInS3(t *testing.T) {
 	}
 
 	openTestApp(t, t.TempDir(), store)
-	if rep := must(a.Verify(ctx)); len(rep.Problems) != 0 || rep.Receipts != 1 || rep.Exports != 2 {
+	if rep := must(a.Verify(ctx)); len(rep.Problems) != 0 || rep.Receipts != 1 || rep.Exports != 3 { // full PDF, summary PDF and ZIP
 		t.Errorf("verify: %+v", rep)
 	}
 }
