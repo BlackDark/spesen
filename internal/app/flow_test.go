@@ -92,6 +92,17 @@ func receipt(t *testing.T, a *App, u *User, name string, n byte) int64 {
 	return r.ID
 }
 
+// checkKeyFacts asserts that the PDF metadata names the claim's key facts
+// under the labels document-reading tools such as DATEV search for (P16).
+func checkKeyFacts(t *testing.T, pdf []byte, want ...string) {
+	t.Helper()
+	for _, w := range want {
+		if !bytes.Contains(pdf, []byte(w)) {
+			t.Errorf("PDF metadata lacks %q", w)
+		}
+	}
+}
+
 // TestF01FirstWorkingFlow is the mandatory first flow (docs/ACCEPTANCE.md).
 func TestF01FirstWorkingFlow(t *testing.T) {
 	a := newTestApp(t)
@@ -146,6 +157,7 @@ func TestF01FirstWorkingFlow(t *testing.T) {
 		t.Fatalf("after submit: %+v", claim)
 	}
 	pdf1, _ := must2(a.VersionFile(ctx, u, claim.ID, 1, "pdf"))
+	checkKeyFacts(t, pdf1, "Belegnummer: "+claim.Number, "Gesamtbetrag: 282,80 €", "Zahlbetrag: 182,80 €", "Zahlungsempfänger: User A")
 	zip1, _ := must2(a.VersionFile(ctx, u, claim.ID, 1, "zip"))
 	checkZip(t, zip1, 3)
 

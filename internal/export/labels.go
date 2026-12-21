@@ -3,8 +3,9 @@ package export
 // labels are the PDF texts per locale. Issue codes mirror the UI catalog.
 var labels = map[string]map[string]any{
 	"de": {
-		"kicker": "Reisekosten und Auslagen", "title": "Abrechnung", "claim": "Abrechnung", "number": "Nummer", "version": "Version",
-		"period": "Zeitraum", "submitted": "Eingereicht", "employee": "Mitarbeiter/in", "employer": "Arbeitgeber",
+		"kicker": "Reisekosten und Auslagen", "title": "Abrechnung", "claim": "Abrechnung", "version": "Version",
+		"documentType": "Reisekostenabrechnung", "documentNumber": "Belegnummer", "documentDate": "Belegdatum", "servicePeriod": "Leistungszeitraum",
+		"claimPayee": "Zahlungsempfänger", "totalAmount": "Gesamtbetrag", "amountPayable": "Zahlbetrag", "employee": "Mitarbeiter/in", "employer": "Arbeitgeber",
 		"employeeNumber": "Personalnummer", "iban": "IBAN", "email": "E-Mail", "claimTitle": "Bezeichnung",
 		"correction": "Korrigierte Fassung", "summary": "Zusammenfassung", "travelTotal": "Reisekosten",
 		"outlaysTotal": "Sonstige Auslagen", "reimbursement": "Erstattungsbetrag", "lessAdvances": "abzüglich Vorschüsse",
@@ -41,8 +42,9 @@ var labels = map[string]map[string]any{
 		"issueCodes": issueCodesDE,
 	},
 	"en": {
-		"kicker": "Travel and out-of-pocket expenses", "title": "Expense claim", "claim": "Claim", "number": "Number", "version": "Version",
-		"period": "Period", "submitted": "Submitted", "employee": "Employee", "employer": "Employer",
+		"kicker": "Travel and out-of-pocket expenses", "title": "Expense claim", "claim": "Claim", "version": "Version",
+		"documentType": "Expense claim", "documentNumber": "Document number", "documentDate": "Document date", "servicePeriod": "Service period",
+		"claimPayee": "Payee", "totalAmount": "Total amount", "amountPayable": "Amount payable", "employee": "Employee", "employer": "Employer",
 		"employeeNumber": "Employee number", "iban": "IBAN", "email": "Email", "claimTitle": "Title",
 		"correction": "Corrected version", "summary": "Summary", "travelTotal": "Travel expenses",
 		"outlaysTotal": "Standalone outlays", "reimbursement": "Reimbursement total", "lessAdvances": "less advances",
