@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.12.0](https://github.com/BlackDark/spesen/compare/v0.11.0...v0.12.0) (2026-12-21)
+
+
+### Features
+
+* **export:** add a summary PDF without receipt pages ([#196](https://github.com/BlackDark/spesen/issues/196)) ([4d1d1f5](https://github.com/BlackDark/spesen/commit/4d1d1f5aab0fc310c23cf01165329940afc431eb))
+* **export:** name the claim's key facts for document-reading tools ([#195](https://github.com/BlackDark/spesen/issues/195)) ([7c81688](https://github.com/BlackDark/spesen/commit/7c8168858e41913d085e03caa6ccf8de8fc18ccb))
+
+
+### Refactoring
+
+* **deps:** update dependency lucide-react to v1.94.0 ([#192](https://github.com/BlackDark/spesen/issues/192)) ([e93e351](https://github.com/BlackDark/spesen/commit/e93e3510159f60ccdf84f9acbcf7258df302e838))
+
 ## [0.11.0](https://github.com/BlackDark/spesen/compare/v0.10.0...v0.11.0) (2026-12-19)
 
 
