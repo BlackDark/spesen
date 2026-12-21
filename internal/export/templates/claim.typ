@@ -9,7 +9,6 @@
 #let line-color = rgb("#e2e8f0")
 #let soft = rgb("#f1f5f9")
 
-#set document(title: L.title + " " + s.claim.number, author: s.user.name)
 #set text(font: "Inter", size: 9pt, lang: lang, fill: rgb("#0f172a"))
 #set par(leading: 0.55em)
 #set page(
@@ -93,6 +92,28 @@
   ..pairs.filter(p => p.at(1) != none and p.at(1) != "").map(p => (text(fill: muted, p.at(0)), p.at(1))).flatten(),
 )
 
+// Key facts in the labels document-reading tools (e.g. DATEV) search for, so
+// they take the claim's values and not those of the receipt pages appended
+// below. The same facts fill the PDF metadata.
+#let t = s.totals
+#let period = date(s.claim.periodStart) + " – " + date(s.claim.periodEnd)
+#let key-facts = (
+  (L.documentNumber, s.claim.number),
+  (L.version, str(s.claim.version)),
+  (L.documentDate, date(s.claim.submittedAt)),
+  (L.servicePeriod, period),
+  (L.claimPayee, s.user.name),
+  ..if s.user.iban != "" { ((L.iban, s.user.iban),) },
+  (L.totalAmount, money(t.reimbursement)),
+  ..if t.advances > 0 { ((if t.repayment { L.repayment } else { L.amountPayable }, money(calc.abs(t.payout))),) },
+)
+#set document(
+  title: L.documentType + " " + s.claim.number,
+  author: s.user.name,
+  description: key-facts.map(((k, v)) => k + ": " + v).join("; "),
+  keywords: (L.documentType, s.claim.number, s.user.name, s.employer.name),
+)
+
 // ── Title ──────────────────────────────────────────────────────────────
 #grid(
   columns: (1fr, auto),
@@ -105,10 +126,7 @@
   box(fill: soft, inset: (x: 10pt, y: 7pt), radius: 4pt)[
     #set text(size: 8pt)
     #grid(columns: (auto, auto), column-gutter: 8pt, row-gutter: 4pt, align: (left, right),
-      text(fill: muted, L.number), text(weight: "semibold", s.claim.number),
-      text(fill: muted, L.version), str(s.claim.version),
-      text(fill: muted, L.period), date(s.claim.periodStart) + " – " + date(s.claim.periodEnd),
-      text(fill: muted, L.submitted), date(s.claim.submittedAt),
+      ..key-facts.map(((k, v)) => (text(fill: muted, k), text(weight: "semibold", v))).flatten(),
     )
   ],
 )
@@ -144,7 +162,6 @@
 
 // ── Summary ────────────────────────────────────────────────────────────
 #section(L.summary)
-#let t = s.totals
 #block(stroke: 0.8pt + line-color, radius: 5pt, inset: 0pt, clip: true, width: 100%)[
   #set text(size: 9.5pt)
   #table(
