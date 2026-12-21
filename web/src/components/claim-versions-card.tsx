@@ -44,6 +44,15 @@ export function ClaimVersionsCard({ claim }: { claim: Claim }) {
                   <DownloadIcon />
                   PDF
                 </a>
+                {v.summarySha256 ? (
+                  <a
+                    href={`/api/claims/${claim.id}/versions/${v.version}/summary`}
+                    className={buttonVariants({ variant: "outline", size: "sm" })}
+                  >
+                    <DownloadIcon />
+                    {m.summary_pdf_short()}
+                  </a>
+                ) : null}
                 <a
                   href={`/api/claims/${claim.id}/versions/${v.version}/zip`}
                   className={buttonVariants({ variant: "outline", size: "sm" })}

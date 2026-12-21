@@ -28,13 +28,14 @@ func (in ClaimInput) validate() error {
 
 // ClaimVersion is a submitted, immutable version.
 type ClaimVersion struct {
-	Version      int    `json:"version"`
-	SubmittedAt  string `json:"submittedAt"`
-	Payout       int64  `json:"payout"`
-	PDFSHA256    string `json:"pdfSha256"`
-	ZipSHA256    string `json:"zipSha256"`
-	SupersededAt string `json:"supersededAt,omitempty"`
-	UnlockReason string `json:"unlockReason,omitempty"`
+	Version       int    `json:"version"`
+	SubmittedAt   string `json:"submittedAt"`
+	Payout        int64  `json:"payout"`
+	PDFSHA256     string `json:"pdfSha256"`
+	SummarySHA256 string `json:"summarySha256,omitempty" doc:"empty for versions submitted before the summary PDF existed"`
+	ZipSHA256     string `json:"zipSha256"`
+	SupersededAt  string `json:"supersededAt,omitempty"`
+	UnlockReason  string `json:"unlockReason,omitempty"`
 }
 
 // Claim is an Abrechnung.
@@ -132,9 +133,9 @@ func (a *App) loadClaims(ctx context.Context, q querier, userID int64, where str
 			return nil, err
 		}
 		if c.Versions, err = queryAll(ctx, q, func(rows *sql.Rows) (v ClaimVersion, err error) {
-			err = rows.Scan(&v.Version, &v.SubmittedAt, &v.Payout, &v.PDFSHA256, &v.ZipSHA256, &v.SupersededAt, &v.UnlockReason)
+			err = rows.Scan(&v.Version, &v.SubmittedAt, &v.Payout, &v.PDFSHA256, &v.SummarySHA256, &v.ZipSHA256, &v.SupersededAt, &v.UnlockReason)
 			return v, err
-		}, `SELECT version, submitted_at, payout, pdf_sha256, zip_sha256, coalesce(superseded_at, ''), unlock_reason FROM claim_versions WHERE claim_id = ? ORDER BY version DESC`, c.ID); err != nil {
+		}, `SELECT version, submitted_at, payout, pdf_sha256, summary_sha256, zip_sha256, coalesce(superseded_at, ''), unlock_reason FROM claim_versions WHERE claim_id = ? ORDER BY version DESC`, c.ID); err != nil {
 			return nil, err
 		}
 		if c.Status != "draft" && len(c.Versions) > 0 {

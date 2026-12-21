@@ -16,7 +16,7 @@
 ## Claims, exports and audit trail
 
 - **Flexible claim periods**: quarterly, monthly or custom claims with advances, blockers, warnings and payment tracking.
-- **One readable PDF + ZIP**: summary, per-day calculation with rule IDs and rate sources, and all receipt pages in one PDF, plus a ZIP with originals, CSV and JSON for the employer.
+- **One readable PDF + ZIP**: summary, per-day calculation with rule IDs and rate sources, and all receipt pages in one PDF, a second PDF without receipt pages for accounting software such as DATEV, plus a ZIP with originals, CSV and JSON for the employer.
 - **Immutable versions**: submitted claims are frozen; unlocking with a reason creates a new version while the previous PDF stays byte-identical.
 
 ## Operations and integrations

@@ -30,11 +30,15 @@ func (a *App) Verify(ctx context.Context) (*VerifyReport, error) {
 	versions, err := queryAll(ctx, a.DB, func(rows *sql.Rows) ([]item, error) {
 		var number string
 		var version int
-		var pdf, zip item
-		err := rows.Scan(&number, &version, &pdf.key, &pdf.sum, &zip.key, &zip.sum)
+		var pdf, summary, zip item
+		err := rows.Scan(&number, &version, &pdf.key, &pdf.sum, &summary.key, &summary.sum, &zip.key, &zip.sum)
 		pdf.label, zip.label = fmt.Sprintf("%s v%d PDF", number, version), fmt.Sprintf("%s v%d ZIP", number, version)
-		return []item{pdf, zip}, err
-	}, `SELECT coalesce(c.number, ''), v.version, v.pdf_key, v.pdf_sha256, v.zip_key, v.zip_sha256 FROM claim_versions v JOIN claims c ON c.id = v.claim_id`)
+		summary.label = fmt.Sprintf("%s v%d summary PDF", number, version)
+		if summary.key == "" {
+			return []item{pdf, zip}, err
+		}
+		return []item{pdf, summary, zip}, err
+	}, `SELECT coalesce(c.number, ''), v.version, v.pdf_key, v.pdf_sha256, v.summary_key, v.summary_sha256, v.zip_key, v.zip_sha256 FROM claim_versions v JOIN claims c ON c.id = v.claim_id`)
 	if err != nil {
 		return nil, err
 	}

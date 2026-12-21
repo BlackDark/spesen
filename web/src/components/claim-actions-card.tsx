@@ -103,6 +103,15 @@ export function ClaimActionsCard({ p, onDone }: { p: Preview; onDone: () => void
               <FileTextIcon />
               {m.download_pdf()}
             </a>
+            {latest.summarySha256 ? (
+              <a
+                href={`/api/claims/${id}/versions/${latest.version}/summary`}
+                className={buttonVariants({ variant: "outline" })}
+              >
+                <FileTextIcon />
+                {m.download_summary_pdf()}
+              </a>
+            ) : null}
             <a
               href={`/api/claims/${id}/versions/${latest.version}/zip`}
               className={buttonVariants({ variant: "outline" })}
@@ -110,6 +119,9 @@ export function ClaimActionsCard({ p, onDone }: { p: Preview; onDone: () => void
               <FileArchiveIcon />
               {m.download_zip()}
             </a>
+            {latest.summarySha256 ? (
+              <p className="text-xs text-muted-foreground">{m.download_summary_hint()}</p>
+            ) : null}
           </>
         ) : null}
         {c.status === "submitted" ? (

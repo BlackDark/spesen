@@ -48,30 +48,41 @@ func ExtractFonts(dir string) error {
 
 // Artifacts are the generated, verified export files.
 type Artifacts struct {
-	PDFPath, ZipPath string
-	PDFSHA, ZipSHA   string
+	PDFPath, SummaryPath, ZipPath string
+	PDFSHA, SummarySHA, ZipSHA    string
 }
 
 // Evidence loads a receipt's original bytes.
 type Evidence func(storageKey string) ([]byte, error)
 
 // Build renders the claim PDF (summary plus receipt pages, images without
-// metadata) and the ZIP with unchanged originals, snapshot JSON, CSVs and a SHA-256 manifest (P16).
+// metadata), the summary PDF without receipt pages, and the ZIP with both
+// PDFs, unchanged originals, snapshot JSON, CSVs and a SHA-256 manifest (P16).
 func Build(ctx context.Context, t *Typst, snap *Snapshot, countries map[string]string, evidence Evidence, dir string) (*Artifacts, error) {
 	originals, err := loadOriginals(snap.Receipts, evidence)
 	if err != nil {
 		return nil, err
 	}
-	pdfPath, err := renderPDF(ctx, t, snap, countries, originals, dir)
-	if err != nil {
+	if err := writeProject(snap, countries, originals, dir); err != nil {
+		return nil, err
+	}
+	pdfPath, summaryPath := filepath.Join(dir, "claim.pdf"), filepath.Join(dir, "summary.pdf")
+	if err := t.Compile(ctx, dir, "claim.typ", pdfPath, "pdf", 0); err != nil {
+		return nil, err
+	}
+	if err := t.Compile(ctx, dir, "claim.typ", summaryPath, "pdf", 0, "variant=summary"); err != nil {
 		return nil, err
 	}
 	pdf, err := os.ReadFile(pdfPath)
 	if err != nil {
 		return nil, err
 	}
+	summary, err := os.ReadFile(summaryPath)
+	if err != nil {
+		return nil, err
+	}
 	base := fmt.Sprintf("%s-v%d", snap.Claim.Number, snap.Claim.Version)
-	archive, err := buildZip(snap, zipEntry{base + ".pdf", pdf}, originals)
+	archive, err := buildZip(snap, []zipEntry{{base + ".pdf", pdf}, {base + "-summary.pdf", summary}}, originals)
 	if err != nil {
 		return nil, err
 	}
@@ -79,7 +90,7 @@ func Build(ctx context.Context, t *Typst, snap *Snapshot, countries map[string]s
 	if err := os.WriteFile(zipPath, archive, 0o640); err != nil {
 		return nil, err
 	}
-	return &Artifacts{PDFPath: pdfPath, ZipPath: zipPath, PDFSHA: hexSum(pdf), ZipSHA: hexSum(archive)}, nil
+	return &Artifacts{PDFPath: pdfPath, SummaryPath: summaryPath, ZipPath: zipPath, PDFSHA: hexSum(pdf), SummarySHA: hexSum(summary), ZipSHA: hexSum(archive)}, nil
 }
 
 type zipEntry struct {
@@ -107,15 +118,16 @@ func loadOriginals(receipts []Receipt, evidence Evidence) ([]zipEntry, error) {
 	return out, nil
 }
 
-// renderPDF compiles the claim template in dir and returns the PDF's path.
-func renderPDF(ctx context.Context, t *Typst, snap *Snapshot, countries map[string]string, originals []zipEntry, dir string) (string, error) {
+// writeProject writes the Typst project into dir: the receipt files, the
+// data and the claim template.
+func writeProject(snap *Snapshot, countries map[string]string, originals []zipEntry, dir string) error {
 	for _, o := range originals {
 		p := filepath.Join(dir, filepath.FromSlash(o.name))
 		if err := os.MkdirAll(filepath.Dir(p), 0o750); err != nil {
-			return "", err
+			return err
 		}
 		if err := os.WriteFile(p, StripMetadata(o.data), 0o640); err != nil {
-			return "", err
+			return err
 		}
 	}
 	used := map[string]string{}
@@ -134,35 +146,30 @@ func renderPDF(ctx context.Context, t *Typst, snap *Snapshot, countries map[stri
 		"generatedAt": formatStamp(snap.GeneratedAt, snap.Locale),
 	})
 	if err != nil {
-		return "", err
+		return err
 	}
 	tpl, err := templates.ReadFile("templates/claim.typ")
 	if err != nil {
-		return "", err
+		return err
 	}
 	if err := os.WriteFile(filepath.Join(dir, "data.json"), data, 0o640); err != nil {
-		return "", err
+		return err
 	}
-	if err := os.WriteFile(filepath.Join(dir, "claim.typ"), tpl, 0o640); err != nil {
-		return "", err
-	}
-	path := filepath.Join(dir, "claim.pdf")
-	return path, t.Compile(ctx, dir, "claim.typ", path, "pdf", 0)
+	return os.WriteFile(filepath.Join(dir, "claim.typ"), tpl, 0o640)
 }
 
-func buildZip(snap *Snapshot, pdf zipEntry, originals []zipEntry) ([]byte, error) {
+func buildZip(snap *Snapshot, pdfs []zipEntry, originals []zipEntry) ([]byte, error) {
 	snapJSON, err := json.MarshalIndent(snap, "", "  ")
 	if err != nil {
 		return nil, err
 	}
-	entries := append([]zipEntry{
-		pdf,
+	entries := slices.Concat(pdfs, []zipEntry{
 		{"snapshot-v1.json", snapJSON},
 		{"expenses-v1.csv", expensesCSV(snap)},
 		{"travel-days-v1.csv", daysCSV(snap)},
 		{"mileage-v1.csv", mileageCSV(snap)},
 		{"README.txt", []byte(readme)},
-	}, originals...)
+	}, originals)
 	var manifest strings.Builder
 	for _, e := range entries {
 		fmt.Fprintf(&manifest, "%s  %s\n", hexSum(e.data), e.name)
@@ -187,6 +194,7 @@ func buildZip(snap *Snapshot, pdf zipEntry, originals []zipEntry) ([]byte, error
 
 const readme = `Contents
 - <number>-v<version>.pdf: claim summary with calculation details and all receipt pages
+- <number>-v<version>-summary.pdf: the same without receipt pages, for document-reading tools
 - snapshot-v1.json: frozen inputs, rates, results and evidence references (schema version 1)
 - expenses-v1.csv, travel-days-v1.csv, mileage-v1.csv: tabular extracts
 - evidence/: unchanged original receipt files

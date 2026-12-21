@@ -158,6 +158,16 @@ func TestF01FirstWorkingFlow(t *testing.T) {
 	}
 	pdf1, _ := must2(a.VersionFile(ctx, u, claim.ID, 1, "pdf"))
 	checkKeyFacts(t, pdf1, "Belegnummer: "+claim.Number, "Gesamtbetrag: 282,80 €", "Zahlbetrag: 182,80 €", "Zahlungsempfänger: User A")
+	summary1, name := must2(a.VersionFile(ctx, u, claim.ID, 1, "summary"))
+	if name != claim.Number+"-v1-summary.pdf" {
+		t.Errorf("summary name = %q", name)
+	}
+	checkKeyFacts(t, summary1, "Belegnummer: "+claim.Number, "Gesamtbetrag: 282,80 €")
+	// The three receipts are single-page images: the full PDF has three more pages.
+	fullPages, summaryPages := must(a.Typst.PDFInfo(ctx, pdf1)), must(a.Typst.PDFInfo(ctx, summary1))
+	if fullPages != summaryPages+3 {
+		t.Errorf("pages: full %d, summary %d, want 3 receipt pages apart", fullPages, summaryPages)
+	}
 	zip1, _ := must2(a.VersionFile(ctx, u, claim.ID, 1, "zip"))
 	checkZip(t, zip1, 3)
 
@@ -205,7 +215,7 @@ func TestF01FirstWorkingFlow(t *testing.T) {
 	}
 	defer conn2.Close()
 	rep := must((&App{DB: conn2, Files: must(NewFiles(restored, nil))}).Verify(ctx))
-	if len(rep.Problems) != 0 || rep.Receipts != 3 || rep.Exports != 4 {
+	if len(rep.Problems) != 0 || rep.Receipts != 3 || rep.Exports != 6 { // full PDF, summary PDF and ZIP of two versions
 		t.Fatalf("restore verify: %+v", rep)
 	}
 	var restoredPayout int64
@@ -257,6 +267,15 @@ func checkZip(t *testing.T, b []byte, evidence int) {
 	}
 	if n != evidence {
 		t.Errorf("evidence files = %d, want %d", n, evidence)
+	}
+	pdfs := 0
+	for name := range files {
+		if strings.HasSuffix(name, ".pdf") && !strings.HasPrefix(name, "evidence/") {
+			pdfs++
+		}
+	}
+	if pdfs != 2 {
+		t.Errorf("claim PDFs in zip = %d, want full and summary", pdfs)
 	}
 	for _, want := range []string{"snapshot-v1.json", "expenses-v1.csv", "travel-days-v1.csv", "mileage-v1.csv"} {
 		if _, ok := files[want]; !ok {

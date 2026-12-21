@@ -122,6 +122,10 @@ export type ClaimVersion = {
     payout: number;
     pdfSha256: string;
     submittedAt: string;
+    /**
+     * empty for versions submitted before the summary PDF existed
+     */
+    summarySha256?: string;
     supersededAt?: string;
     unlockReason?: string;
     version: number;
@@ -1502,6 +1506,34 @@ export type DownloadClaimPdfResponses = {
 };
 
 export type DownloadClaimPdfResponse = DownloadClaimPdfResponses[keyof DownloadClaimPdfResponses];
+
+export type DownloadClaimSummaryPdfData = {
+    body?: never;
+    path: {
+        id: number;
+        version: number;
+    };
+    query?: never;
+    url: '/api/claims/{id}/versions/{version}/summary';
+};
+
+export type DownloadClaimSummaryPdfErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type DownloadClaimSummaryPdfError = DownloadClaimSummaryPdfErrors[keyof DownloadClaimSummaryPdfErrors];
+
+export type DownloadClaimSummaryPdfResponses = {
+    /**
+     * OK
+     */
+    200: string;
+};
+
+export type DownloadClaimSummaryPdfResponse = DownloadClaimSummaryPdfResponses[keyof DownloadClaimSummaryPdfResponses];
 
 export type DownloadClaimZipData = {
     body?: never;

@@ -24,7 +24,7 @@ Spreadsheets and paper forms get German per-diem rules wrong (8-hour threshold, 
 
 - **Exact allowances**: German meal allowances with meal deductions, foreign rates 2024–2027 (2027 provisional), lodging and mileage — every line cites its rule ID and rate source.
 - **Receipts that stay original**: photo or PDF upload, visual check, permanent receipt numbers, SHA-256 checksums and duplicate detection.
-- **One readable PDF + ZIP**: summary, per-day calculation and all receipt pages in one PDF, plus a ZIP with originals, CSV and JSON for payroll.
+- **One readable PDF + ZIP**: summary, per-day calculation and all receipt pages in one PDF, a PDF without receipt pages for DATEV and other accounting software, plus a ZIP with originals, CSV and JSON for payroll.
 - **Corrections without losing history**: submitted claims are frozen; unlocking with a reason creates a new version while the old PDF stays byte-identical.
 
 ## Install

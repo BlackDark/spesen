@@ -48,7 +48,7 @@ func (a *App) SubmitClaim(ctx context.Context, u *User, id int64, in SubmitInput
 		if err := freezeDays(ctx, tx, id, p.Trips); err != nil {
 			return err
 		}
-		return a.audit(ctx, tx, u.ID, u.ID, "claim", id, "submit", "", map[string]any{"number": snap.Claim.Number, "version": snap.Claim.Version, "payout": p.Totals.Payout, "pdfSha256": files.pdfSHA, "zipSha256": files.zipSHA, "warningsAcknowledged": len(p.Warnings)})
+		return a.audit(ctx, tx, u.ID, u.ID, "claim", id, "submit", "", map[string]any{"number": snap.Claim.Number, "version": snap.Claim.Version, "payout": p.Totals.Payout, "pdfSha256": files.pdfSHA, "summarySha256": files.summarySHA, "zipSha256": files.zipSHA, "warningsAcknowledged": len(p.Warnings)})
 	})
 	if err != nil {
 		for _, k := range stored {
@@ -114,13 +114,13 @@ func (a *App) claimNumber(ctx context.Context, tx *sql.Tx, userID int64, c *Clai
 
 // storedExport is an export whose files are in storage.
 type storedExport struct {
-	pdfKey, zipKey string
-	pdfSHA, zipSHA string
+	pdfKey, summaryKey, zipKey string
+	pdfSHA, summarySHA, zipSHA string
 }
 
 // keys lists the files that reached storage, also after a partial failure.
 func (e storedExport) keys() []string {
-	return slices.DeleteFunc([]string{e.pdfKey, e.zipKey}, func(k string) bool { return k == "" })
+	return slices.DeleteFunc([]string{e.pdfKey, e.summaryKey, e.zipKey}, func(k string) bool { return k == "" })
 }
 
 // publishExport renders the snapshot in staging and moves its files into storage.
@@ -140,8 +140,11 @@ func (a *App) publishExport(ctx context.Context, tx *sql.Tx, snap *export.Snapsh
 		a.Log.Error("export failed", "claim", snap.Claim.ID, "err", err)
 		return stored, &Error{Status: 500, Code: "export.failed", Message: "the export could not be generated; the claim is still a draft"}
 	}
-	stored.pdfSHA, stored.zipSHA = art.PDFSHA, art.ZipSHA
+	stored.pdfSHA, stored.summarySHA, stored.zipSHA = art.PDFSHA, art.SummarySHA, art.ZipSHA
 	if stored.pdfKey, err = a.Files.PutFile(ctx, "exports", ".pdf", art.PDFPath, art.PDFSHA); err != nil {
+		return stored, err
+	}
+	if stored.summaryKey, err = a.Files.PutFile(ctx, "exports", ".pdf", art.SummaryPath, art.SummarySHA); err != nil {
 		return stored, err
 	}
 	stored.zipKey, err = a.Files.PutFile(ctx, "exports", ".zip", art.ZipPath, art.ZipSHA)
@@ -158,8 +161,8 @@ func (a *App) storeVersion(ctx context.Context, tx *sql.Tx, p *Preview, snap *ex
 	if _, err := tx.ExecContext(ctx, `UPDATE claim_versions SET superseded_at = ? WHERE claim_id = ? AND superseded_at IS NULL`, now, id); err != nil {
 		return err
 	}
-	if _, err := tx.ExecContext(ctx, `INSERT INTO claim_versions(claim_id, version, snapshot_json, payout, pdf_key, pdf_sha256, zip_key, zip_sha256, submitted_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		id, version, string(snapJSON), p.Totals.Payout, files.pdfKey, files.pdfSHA, files.zipKey, files.zipSHA, now); err != nil {
+	if _, err := tx.ExecContext(ctx, `INSERT INTO claim_versions(claim_id, version, snapshot_json, payout, pdf_key, pdf_sha256, summary_key, summary_sha256, zip_key, zip_sha256, submitted_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		id, version, string(snapJSON), p.Totals.Payout, files.pdfKey, files.pdfSHA, files.summaryKey, files.summarySHA, files.zipKey, files.zipSHA, now); err != nil {
 		return err
 	}
 	res, err := tx.ExecContext(ctx, `UPDATE claims SET status = 'submitted', current_version = ?, version = version + 1, updated_at = ? WHERE id = ? AND status = 'draft' AND current_version = ?`, version, now, id, p.Claim.CurrentVersion)
@@ -188,16 +191,24 @@ func freezeDays(ctx context.Context, tx *sql.Tx, claimID int64, trips []PreviewT
 	return nil
 }
 
-// VersionFile returns the stored PDF or ZIP bytes of a submitted version.
+// VersionFile returns the stored bytes of a submitted version's full PDF
+// ("pdf"), summary PDF without receipt pages ("summary") or ZIP ("zip").
 func (a *App) VersionFile(ctx context.Context, u *User, id int64, version int, kind string) ([]byte, string, error) {
-	var pdfKey, zipKey, number string
-	err := a.DB.QueryRowContext(ctx, `SELECT v.pdf_key, v.zip_key, coalesce(c.number, '') FROM claim_versions v JOIN claims c ON c.id = v.claim_id WHERE c.id = ? AND c.user_id = ? AND v.version = ?`, id, u.ID, version).Scan(&pdfKey, &zipKey, &number)
+	var pdfKey, summaryKey, zipKey, number string
+	err := a.DB.QueryRowContext(ctx, `SELECT v.pdf_key, v.summary_key, v.zip_key, coalesce(c.number, '') FROM claim_versions v JOIN claims c ON c.id = v.claim_id WHERE c.id = ? AND c.user_id = ? AND v.version = ?`, id, u.ID, version).Scan(&pdfKey, &summaryKey, &zipKey, &number)
 	if err != nil {
 		return nil, "", notFound(err)
 	}
-	key, name := pdfKey, fmt.Sprintf("%s-v%d.pdf", number, version)
-	if kind == "zip" {
-		key, name = zipKey, fmt.Sprintf("%s-v%d.zip", number, version)
+	base := fmt.Sprintf("%s-v%d", number, version)
+	key, name := pdfKey, base+".pdf"
+	switch kind {
+	case "summary":
+		key, name = summaryKey, base+"-summary.pdf"
+	case "zip":
+		key, name = zipKey, base+".zip"
+	}
+	if key == "" {
+		return nil, "", ErrNotFound
 	}
 	b, err := a.Files.Read(ctx, key)
 	return b, name, err
@@ -212,16 +223,18 @@ func (a *App) recoverSubmissions(ctx context.Context) error {
 	if _, err := a.Files.Staging(""); err != nil {
 		return err
 	}
-	keys, err := queryAll(ctx, a.DB, func(rows *sql.Rows) (keys [2]string, err error) {
-		err = rows.Scan(&keys[0], &keys[1])
+	keys, err := queryAll(ctx, a.DB, func(rows *sql.Rows) (keys [3]string, err error) {
+		err = rows.Scan(&keys[0], &keys[1], &keys[2])
 		return keys, err
-	}, `SELECT pdf_key, zip_key FROM claim_versions`)
+	}, `SELECT pdf_key, summary_key, zip_key FROM claim_versions`)
 	if err != nil {
 		return err
 	}
 	referenced := map[string]bool{}
 	for _, k := range keys {
-		referenced[k[0]], referenced[k[1]] = true, true
+		for _, key := range k {
+			referenced[key] = key != ""
+		}
 	}
 	return a.Files.Sweep("exports", referenced, a.Log)
 }
