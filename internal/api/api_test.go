@@ -266,7 +266,8 @@ func TestA20Ownership(t *testing.T) {
 		for _, p := range []string{
 			fmt.Sprintf("/api/trips/%d", trip), fmt.Sprintf("/api/expenses/%d", expense), fmt.Sprintf("/api/receipts/%d", receipt),
 			fmt.Sprintf("/api/receipts/%d/file", receipt), fmt.Sprintf("/api/receipts/%d/preview", receipt), fmt.Sprintf("/api/claims/%d", claim),
-			fmt.Sprintf("/api/claims/%d/versions/1/pdf", claim), fmt.Sprintf("/api/claims/%d/versions/1/zip", claim),
+			fmt.Sprintf("/api/claims/%d/versions/1/pdf", claim), fmt.Sprintf("/api/claims/%d/versions/1/summary", claim),
+			fmt.Sprintf("/api/claims/%d/versions/1/zip", claim),
 		} {
 			if st := who.do("GET", p, nil, nil); st != 404 {
 				t.Errorf("GET %s: %d, want 404", p, st)
@@ -333,9 +334,10 @@ func TestFileDisposition(t *testing.T) {
 	number := p.Claim.Number
 
 	for path, want := range map[string]string{
-		fmt.Sprintf("/api/claims/%d/versions/1/pdf", claim): "attachment; filename*=UTF-8''" + number + "-v1.pdf",
-		fmt.Sprintf("/api/claims/%d/versions/1/zip", claim): "attachment; filename*=UTF-8''" + number + "-v1.zip",
-		fmt.Sprintf("/api/receipts/%d/preview", receipt):    "inline; filename*=",
+		fmt.Sprintf("/api/claims/%d/versions/1/pdf", claim):     "attachment; filename*=UTF-8''" + number + "-v1.pdf",
+		fmt.Sprintf("/api/claims/%d/versions/1/zip", claim):     "attachment; filename*=UTF-8''" + number + "-v1.zip",
+		fmt.Sprintf("/api/claims/%d/versions/1/summary", claim): "attachment; filename*=UTF-8''" + number + "-v1-summary.pdf",
+		fmt.Sprintf("/api/receipts/%d/preview", receipt):        "inline; filename*=",
 	} {
 		resp, err := c.http.Get(s.URL + path)
 		if err != nil {

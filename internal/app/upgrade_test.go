@@ -38,6 +38,13 @@ func TestA27UpgradePreservesRecords(t *testing.T) {
 	if claim.Status != "submitted" || len(claim.Versions) != 2 || claim.Versions[0].Payout != 19280 || claim.Versions[1].Payout != 18280 {
 		t.Errorf("submitted claim: %+v", claim)
 	}
+	// Versions from before the summary PDF have none to offer or download.
+	if v := claim.Versions[0]; v.SummarySHA256 != "" {
+		t.Errorf("old version claims a summary: %+v", v)
+	}
+	if _, _, err := a.VersionFile(ctx, u, 1, 1, "summary"); err != ErrNotFound {
+		t.Errorf("old summary download: %v, want not found", err)
+	}
 	if trip := must(a.TripDetail(ctx, u, 2)); trip.Result.Totals.Total != 4700+4200+4700+19700 {
 		t.Errorf("draft trip total = %v, want 333.00", trip.Result.Totals.Total)
 	}

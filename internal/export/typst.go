@@ -21,8 +21,9 @@ type Typst struct {
 	Timeout time.Duration
 }
 
-// Compile compiles main.typ in dir to out. format is "pdf" or "png".
-func (t *Typst) Compile(ctx context.Context, dir, main, out, format string, ppi int) error {
+// Compile compiles main.typ in dir to out. format is "pdf" or "png"; inputs
+// are key=value pairs the template reads from sys.inputs.
+func (t *Typst) Compile(ctx context.Context, dir, main, out, format string, ppi int, inputs ...string) error {
 	timeout := t.Timeout
 	if timeout == 0 {
 		timeout = 60 * time.Second
@@ -32,6 +33,9 @@ func (t *Typst) Compile(ctx context.Context, dir, main, out, format string, ppi 
 	args := []string{"compile", "--root", dir, "--format", format}
 	if t.FontDir != "" {
 		args = append(args, "--font-path", t.FontDir, "--ignore-system-fonts")
+	}
+	for _, in := range inputs {
+		args = append(args, "--input", in)
 	}
 	if format == "png" {
 		args = append(args, "--ppi", strconv.Itoa(ppi), "--pages", "1")

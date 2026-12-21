@@ -233,6 +233,8 @@ func (s *Server) registerClaims(api huma.API) {
 		}
 	}
 	authed(s, api, huma.Operation{OperationID: "downloadClaimPdf", Method: http.MethodGet, Path: "/api/claims/{id}/versions/{version}/pdf", Tags: tags}, download("pdf"))
+	authed(s, api, huma.Operation{OperationID: "downloadClaimSummaryPdf", Method: http.MethodGet, Path: "/api/claims/{id}/versions/{version}/summary", Tags: tags,
+		Summary: "Summary PDF without receipt pages", Description: "For document-reading tools such as DATEV. Not found for versions submitted before it existed."}, download("summary"))
 	authed(s, api, huma.Operation{OperationID: "downloadClaimZip", Method: http.MethodGet, Path: "/api/claims/{id}/versions/{version}/zip", Tags: tags}, download("zip"))
 }
 

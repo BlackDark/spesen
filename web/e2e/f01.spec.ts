@@ -129,6 +129,9 @@ test("F01 first working flow", async ({ page }) => {
   const pdf1 = await page.request.get(pdfHref!);
   expect(pdf1.headers()["content-type"]).toBe("application/pdf");
   const pdf1Bytes = await pdf1.body();
+  const summaryLink = page.getByRole("link", { name: "PDF ohne Belegseiten" });
+  const [summaryDownload] = await Promise.all([page.waitForEvent("download"), summaryLink.click()]);
+  expect(summaryDownload.suggestedFilename()).toMatch(/^A-\d{4}-\d{3}-v1-summary\.pdf$/);
 
   // Unlock, correct the software outlay and resubmit.
   await page.getByRole("button", { name: "Zur Korrektur entsperren" }).click();

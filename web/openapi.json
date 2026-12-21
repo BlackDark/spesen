@@ -450,6 +450,10 @@
           "submittedAt": {
             "type": "string"
           },
+          "summarySha256": {
+            "description": "empty for versions submitted before the summary PDF existed",
+            "type": "string"
+          },
           "supersededAt": {
             "type": "string"
           },
@@ -4163,6 +4167,81 @@
             "session": []
           }
         ],
+        "tags": [
+          "claims"
+        ]
+      }
+    },
+    "/api/claims/{id}/versions/{version}/summary": {
+      "get": {
+        "description": "For document-reading tools such as DATEV. Not found for versions submitted before it existed.",
+        "operationId": "downloadClaimSummaryPdf",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "contentEncoding": "base64",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Disposition": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Type": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Summary PDF without receipt pages",
         "tags": [
           "claims"
         ]

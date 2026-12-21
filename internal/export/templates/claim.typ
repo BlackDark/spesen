@@ -52,6 +52,9 @@
   if lang == "de" { p.at(2) + "." + p.at(1) + "." + p.at(0) } else { x.slice(0, 10) }
 }
 #let datetime-local(x) = date(x) + " " + x.slice(11, 16)
+// The summary variant stops after the receipt index: no receipt pages, so a
+// document-reading tool sees only the claim's own values.
+#let summary-only = sys.inputs.at("variant", default: "full") == "summary"
 #let lab(dict, key) = dict.at(key, default: key)
 #let place(loc) = {
   let name = d.countries.at(loc.country, default: loc.country)
@@ -347,9 +350,9 @@
   data-table(columns: (auto, 1fr, auto, auto), align-right: (2,),
     header: (L.receipt, L.file, L.pages, "SHA-256"),
     rows: s.receipts.map(rc => (text(weight: "semibold", rc.number), rc.filename, str(rc.pages), text(font: "DejaVu Sans Mono", size: 6.5pt, rc.sha256.slice(0, 16) + "…"))))
-  text(size: 7.6pt, fill: muted, L.receiptIndexNote)
+  text(size: 7.6pt, fill: muted, if summary-only { L.receiptIndexNoteSummary } else { L.receiptIndexNote })
 
-  for rc in s.receipts {
+  for rc in if summary-only { () } else { s.receipts } {
     if rc.kind == "self_issued" {
       pagebreak()
       let si = rc.selfIssued
