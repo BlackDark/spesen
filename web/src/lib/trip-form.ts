@@ -1,4 +1,4 @@
-import type { DayDto, JourneyDto, NightDto, StopDto, TripInput } from "@/api/gen/types.gen";
+import type { DayDTO, JourneyDTO, NightDTO, StopDTO, TripInput } from "@/api/gen/model";
 import { datesBetween, minorToInput, parseAmount } from "@/lib/format";
 import { specialDays, withoutSchedule } from "@/lib/schedule";
 
@@ -18,15 +18,15 @@ export type TripFormState = {
   tz: string;
   foreign: boolean;
   crossesDateLine: boolean;
-  stops: StopDto[];
-  days: Record<string, DayDto>;
+  stops: StopDTO[];
+  days: Record<string, DayDTO>;
   nights: Record<string, string>;
-  journeys: (JourneyDto & { km: string })[];
+  journeys: (JourneyDTO & { km: string })[];
 };
 
 /** Editable copy of a stored trip, or an empty form. */
 export function toFormState(t?: TripInput): TripFormState {
-  const days: Record<string, DayDto> = {};
+  const days: Record<string, DayDTO> = {};
   for (const d of t?.days ?? []) days[d.date] = d;
   const nights: Record<string, string> = {};
   for (const n of t?.nights ?? []) nights[n.date] = n.kind;
@@ -62,12 +62,12 @@ export function toTripInput(s: TripFormState, version?: number): TripInput {
     .map((d) => s.days[d])
     .map((d) => (d && !special.has(d.date) ? withoutSchedule(d) : d))
     .filter(
-      (d): d is DayDto => !!d && (d.breakfast || d.lunch || d.dinner || d.excluded || !!d.overrideCountry),
+      (d): d is DayDTO => !!d && (d.breakfast || d.lunch || d.dinner || d.excluded || !!d.overrideCountry),
     );
-  const nights: NightDto[] = range
+  const nights: NightDTO[] = range
     .slice(0, -1)
     .filter((d) => s.nights[d])
-    .map((d) => ({ date: d, kind: s.nights[d] as NightDto["kind"] }));
+    .map((d) => ({ date: d, kind: s.nights[d] as NightDTO["kind"] }));
   return {
     purpose: s.purpose,
     destination: s.destination || undefined,

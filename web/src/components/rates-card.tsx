@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { listRatesOptions, overrideRateMutation } from "@/api/gen/@tanstack/react-query.gen";
-import type { ActiveRate } from "@/api/gen/types.gen";
+import { getListRatesQueryOptions, getOverrideRateMutationOptions } from "@/api/gen/api";
+import type { ActiveRate } from "@/api/gen/model";
 import { FormField } from "@/components/form-field";
 import { ResponsiveDialogContent } from "@/components/responsive-dialog";
 import { Badge } from "@/components/ui/badge";
@@ -21,7 +21,7 @@ export function RatesCard() {
   const [year, setYear] = useState(new Date().getFullYear());
   const [filter, setFilter] = useState("");
   const [editing, setEditing] = useState<ActiveRate | null>(null);
-  const { data } = useQuery(listRatesOptions({ query: { year } }));
+  const { data } = useQuery(getListRatesQueryOptions({ year }));
   const years = data?.years.includes(year) ? data.years : [year, ...(data?.years ?? [])];
   const needle = filter.trim().toLowerCase();
   const rates = (data?.rates ?? []).filter((r) => rateName(r).toLowerCase().includes(needle));
@@ -97,7 +97,7 @@ function OverrideDialog({ rate, onDone }: { rate: ActiveRate; onDone: () => void
     reason: "",
   });
   const override = useMutation({
-    ...overrideRateMutation(),
+    ...getOverrideRateMutationOptions(),
     onSuccess: () => {
       qc.invalidateQueries();
       toast.success(m.rates_saved());
@@ -126,7 +126,7 @@ function OverrideDialog({ rate, onDone }: { rate: ActiveRate; onDone: () => void
         onSubmit={(e) => {
           e.preventDefault();
           if (full === null || partial === null || lodging === null) return;
-          override.mutate({ path: { id: rate.id }, body: { full, partial, lodging, reason: f.reason } });
+          override.mutate({ id: rate.id, data: { full, partial, lodging, reason: f.reason } });
         }}
       >
         <div className="grid gap-3 sm:grid-cols-3">

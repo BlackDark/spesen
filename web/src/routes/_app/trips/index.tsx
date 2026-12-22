@@ -2,8 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ChevronRightIcon, MapIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
-import { listTripsOptions } from "@/api/gen/@tanstack/react-query.gen";
-import type { TripListItem } from "@/api/gen/types.gen";
+import { getListTripsQueryOptions } from "@/api/gen/api";
+import type { TripListItem } from "@/api/gen/model";
 import { ItemClaimBadge, Money, PageHeader } from "@/components/common";
 import { EmptyState } from "@/components/empty-state";
 import { IssueCounts } from "@/components/issues";
@@ -30,7 +30,7 @@ export const Route = createFileRoute("/_app/trips/")({
 function Trips() {
   const search = Route.useSearch();
   const navigate = useNavigate();
-  const { data, isLoading } = useQuery(listTripsOptions());
+  const { data, isLoading } = useQuery(getListTripsQueryOptions());
   const [query, setQuery] = useState("");
   const allTrips = data ?? [];
   const years = collectYears(allTrips, (t) => [t.startDate, t.endDate]);

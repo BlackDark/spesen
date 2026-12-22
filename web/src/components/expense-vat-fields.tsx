@@ -1,5 +1,5 @@
 import { PlusIcon, Trash2Icon } from "lucide-react";
-import type { VatPortion } from "@/api/gen/types.gen";
+import type { VATPortion } from "@/api/gen/model";
 import { CollapsibleSection } from "@/components/collapsible-section";
 import { FormField } from "@/components/form-field";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,7 @@ import { m } from "@/paraglide/messages";
 
 export type VatRow = { rate: string; amount: string };
 
-export const toVatRows = (portions: VatPortion[], currency: string): VatRow[] =>
+export const toVatRows = (portions: VATPortion[], currency: string): VatRow[] =>
   portions.map((v) => ({
     rate: String(v.rateBp / 100),
     amount: minorToInput(v.grossMinor, exponentOf(currency)),

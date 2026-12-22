@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { DayDto } from "@/api/gen/types.gen";
+import type { DayDTO } from "@/api/gen/model";
 import { FormField } from "@/components/form-field";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,8 +12,8 @@ export function ProvidedMealsCard({
   days,
   onChange,
 }: {
-  days: DayDto[];
-  onChange: (date: string, patch: Partial<DayDto>) => void;
+  days: DayDTO[];
+  onChange: (date: string, patch: Partial<DayDTO>) => void;
 }) {
   return (
     <Card>
@@ -36,7 +36,7 @@ export function ProvidedMealsCard({
   );
 }
 
-function DayRow({ day, onChange }: { day: DayDto; onChange: (p: Partial<DayDto>) => void }) {
+function DayRow({ day, onChange }: { day: DayDTO; onChange: (p: Partial<DayDTO>) => void }) {
   const [showContrib, setShowContrib] = useState(
     !!(day.contribBreakfast || day.contribLunch || day.contribDinner),
   );

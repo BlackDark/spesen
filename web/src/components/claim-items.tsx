@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { MinusIcon, PlusIcon } from "lucide-react";
-import type { ClaimItemBody, Preview } from "@/api/gen/types.gen";
+import type { ClaimItemBody, Preview } from "@/api/gen/model";
 import { costTypeLabel, Money } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";

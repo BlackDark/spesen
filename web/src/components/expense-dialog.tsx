@@ -2,11 +2,11 @@ import { useMutation } from "@tanstack/react-query";
 import { Trash2Icon } from "lucide-react";
 import { toast } from "sonner";
 import {
-  createExpenseMutation,
-  deleteExpenseMutation,
-  updateExpenseMutation,
-} from "@/api/gen/@tanstack/react-query.gen";
-import type { Expense, Issue } from "@/api/gen/types.gen";
+  getCreateExpenseMutationOptions,
+  getDeleteExpenseMutationOptions,
+  getUpdateExpenseMutationOptions,
+} from "@/api/gen/api";
+import type { Expense, Issue } from "@/api/gen/model";
 import { ExpenseForm } from "@/components/expense-form";
 import { IssueAlerts } from "@/components/issues";
 import { ResponsiveDialogContent } from "@/components/responsive-dialog";
@@ -39,9 +39,9 @@ export function ExpenseDialog({
     finish();
     toast.success(m.expense_saved());
   };
-  const create = useMutation({ ...createExpenseMutation(), onSuccess: saved });
-  const update = useMutation({ ...updateExpenseMutation(), onSuccess: saved });
-  const del = useMutation({ ...deleteExpenseMutation(), onSuccess: finish });
+  const create = useMutation({ ...getCreateExpenseMutationOptions(), onSuccess: saved });
+  const update = useMutation({ ...getUpdateExpenseMutationOptions(), onSuccess: saved });
+  const del = useMutation({ ...getDeleteExpenseMutationOptions(), onSuccess: finish });
   return (
     <Dialog open={editing !== null} onOpenChange={(open) => !open && onClose()}>
       {editing !== null ? (
@@ -58,14 +58,16 @@ export function ExpenseDialog({
             expense={editing === "new" ? undefined : editing}
             pending={create.isPending || update.isPending}
             onSubmit={(body) =>
-              editing === "new" ? create.mutate({ body }) : update.mutate({ path: { id: editing.id }, body })
+              editing === "new"
+                ? create.mutate({ data: body })
+                : update.mutate({ id: editing.id, data: body })
             }
           />
           {editing !== "new" && !editing.claimId ? (
             <Button
               variant="ghost"
               className="mt-2 w-full text-destructive"
-              onClick={() => confirm(m.confirm_delete_expense()) && del.mutate({ path: { id: editing.id } })}
+              onClick={() => confirm(m.confirm_delete_expense()) && del.mutate({ id: editing.id })}
             >
               <Trash2Icon />
               {m.delete_expense()}

@@ -14,11 +14,11 @@ import {
 import { useState } from "react";
 import { toast } from "sonner";
 import {
-  confirmReceiptMutation,
-  deleteReceiptMutation,
-  voidReceiptMutation,
-} from "@/api/gen/@tanstack/react-query.gen";
-import type { Receipt } from "@/api/gen/types.gen";
+  getConfirmReceiptMutationOptions,
+  getDeleteReceiptMutationOptions,
+  getVoidReceiptMutationOptions,
+} from "@/api/gen/api";
+import type { Receipt } from "@/api/gen/model";
 import { CollapsibleSection } from "@/components/collapsible-section";
 import { PageHeader } from "@/components/common";
 import { EmptyState } from "@/components/empty-state";
@@ -298,21 +298,21 @@ function ReceiptDialog({ receipt, onClose }: { receipt?: Receipt; onClose: () =>
     invalidate("listReceipts", "getDashboard");
   };
   const confirmR = useMutation({
-    ...confirmReceiptMutation(),
+    ...getConfirmReceiptMutationOptions(),
     onSuccess: (r) => {
       refresh();
       toast.success(m.receipt_confirmed({ number: r.number }));
     },
   });
   const del = useMutation({
-    ...deleteReceiptMutation(),
+    ...getDeleteReceiptMutationOptions(),
     onSuccess: () => {
       refresh();
       onClose();
     },
   });
   const voidR = useMutation({
-    ...voidReceiptMutation(),
+    ...getVoidReceiptMutationOptions(),
     onSuccess: () => {
       refresh();
       onClose();
@@ -384,14 +384,14 @@ function ReceiptDialog({ receipt, onClose }: { receipt?: Receipt; onClose: () =>
           {r.status === "inbox" ? (
             <>
               <p className="text-sm text-muted-foreground">{m.confirm_receipt_text()}</p>
-              <Button onClick={() => confirmR.mutate({ path: { id: r.id } })} disabled={confirmR.isPending}>
+              <Button onClick={() => confirmR.mutate({ id: r.id })} disabled={confirmR.isPending}>
                 <CheckIcon />
                 {m.confirm_receipt()}
               </Button>
               <Button
                 variant="ghost"
                 className="text-destructive"
-                onClick={() => del.mutate({ path: { id: r.id } })}
+                onClick={() => del.mutate({ id: r.id })}
                 disabled={r.expenses.length > 0}
               >
                 <Trash2Icon />
@@ -429,7 +429,7 @@ function ReceiptDialog({ receipt, onClose }: { receipt?: Receipt; onClose: () =>
                 <Button
                   variant="outline"
                   disabled={!reason || voidR.isPending}
-                  onClick={() => voidR.mutate({ path: { id: r.id }, body: { reason } })}
+                  onClick={() => voidR.mutate({ id: r.id, data: { reason } })}
                 >
                   <BanIcon />
                   {m.void_receipt()}

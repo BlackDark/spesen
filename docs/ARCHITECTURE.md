@@ -2,7 +2,7 @@
 
 ## Technology choices
 
-Decided with the owner on 2026-10-19 (see [ADR 0001](adr/0001-go-huma-hey-api-stack.md) for why Go with Huma and Hey API). The application is called "Spesen": binary `spesen`, image `ghcr.io/blackdark/spesen`.
+Decided with the owner on 2026-10-19 (see [ADR 0001](adr/0001-go-huma-hey-api-stack.md) for why Go with Huma, [ADR 0010](adr/0010-orval-client.md) for the client generator). The application is called "Spesen": binary `spesen`, image `ghcr.io/blackdark/spesen`.
 
 | Area | Choice |
 | --- | --- |
@@ -11,11 +11,11 @@ Decided with the owner on 2026-10-19 (see [ADR 0001](adr/0001-go-huma-hey-api-st
 | Authentication | Password (Argon2id via `alexedwards/argon2id`) and OIDC (Pocket ID; `zitadel/oidc` relying party with PKCE, state and nonce). Own server-side session table, `http.CrossOriginProtection` for CSRF. |
 | Frontend | React SPA built with Vite: TanStack Router (file-based), TanStack Query, shadcn/ui (Base UI) copied into the repo, Tailwind CSS 4, lucide icons. Go embeds and serves the built SPA. |
 | Agents | MCP with the official Go SDK (`modelcontextprotocol/go-sdk`) in `internal/mcpserver`: stateless streamable HTTP with JSON responses at `/mcp`, a small set of task-shaped tools that call `internal/app` ([ADR 0009](adr/0009-mcp-for-agents.md)). |
-| API contract | Huma generates `openapi.json`; **Hey API** (`@hey-api/openapi-ts`) generates the TypeScript client, Zod schemas and TanStack Query hooks. Generated files are never edited; CI regenerates and fails on a diff. Hey API runs with TypeScript 6 in `web/tools/codegen` because TypeScript 7.0 lacks the compiler API; the app itself is type-checked with TypeScript 7. Structured error codes are translated in the UI. |
+| API contract | Huma generates `openapi.json`; **Orval** (`web/orval.config.ts`) generates the TypeScript client, Zod schemas and TanStack Query options. Generated files are never edited; CI regenerates and fails on a diff. Structured error codes are translated in the UI. |
 | Localization | Paraglide JS with `messages/{de,en}.json`; locale-aware amounts and dates. German is the default UI language. |
 | PDF | Typst CLI as a subprocess with fixed local templates and bundled fonts. Typst embeds receipt images and PDF pages, so the claim PDF can append every receipt page. |
 | Tooling | `mise.toml` pins Go, Node and pnpm 12 (also in `packageManager`). pnpm's one-day minimum release age stays on; `minimumReleaseAgeExclude` in `pnpm-workspace.yaml` lists versions taken in on purpose earlier. Biome, `tsc --noEmit`, Vitest, Playwright for the frontend; `gofmt`, `go vet`, `go test` for Go. |
-| Dependency updates | Renovate with the owner's agent-presets template (`.github/renovate.json5`): weekly, grouped, patch/minor automerged after CI, majors by hand. The codegen package stays on TypeScript 6; Typst bumps are manual because the Dockerfile pins checksums. |
+| Dependency updates | Renovate with the owner's agent-presets template (`.github/renovate.json5`): weekly, grouped, patch/minor automerged after CI, majors by hand. Typst bumps are manual because the Dockerfile pins checksums. |
 | Deployment | One multi-stage Dockerfile, nonroot runtime, linux/amd64 and linux/arm64, published to GHCR. Persistent data volume, read-only root filesystem, TLS at the reverse proxy. Docker Compose is the documented way to run it. |
 
 Keep the backend build cgo-free. Typst is an additional runtime binary; "one application container" does not mean literally one executable.

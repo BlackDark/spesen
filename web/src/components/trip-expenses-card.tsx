@@ -1,6 +1,6 @@
 import { PlusIcon, ReceiptIcon } from "lucide-react";
 import { useState } from "react";
-import type { Expense, ExpenseResult, Issue, TripDetail } from "@/api/gen/types.gen";
+import type { Expense, ExpenseResult, Issue, TripDetail } from "@/api/gen/model";
 import { costTypeLabel, Money } from "@/components/common";
 import { ExpenseDialog } from "@/components/expense-dialog";
 import { Hint } from "@/components/hint";

@@ -2,11 +2,11 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { CheckCircle2Icon, Trash2Icon } from "lucide-react";
 import {
-  deleteClaimMutation,
-  getClaimOptions,
-  setClaimItemMutation,
-} from "@/api/gen/@tanstack/react-query.gen";
-import type { Issue, Preview } from "@/api/gen/types.gen";
+  getDeleteClaimMutationOptions,
+  getGetClaimQueryOptions,
+  getSetClaimItemMutationOptions,
+} from "@/api/gen/api";
+import type { Issue, Preview } from "@/api/gen/model";
 import { ClaimActionsCard } from "@/components/claim-actions-card";
 import { ClaimItems } from "@/components/claim-items";
 import { ClaimVersionsCard } from "@/components/claim-versions-card";
@@ -27,14 +27,14 @@ function ClaimPage() {
   const { claimId } = Route.useParams();
   const id = Number(claimId);
   const navigate = useNavigate();
-  const query = getClaimOptions({ path: { id } });
+  const query = getGetClaimQueryOptions(id);
   const { data: p, isLoading, error } = useQuery(query);
   const refresh = () => {
     invalidate("getClaim", "listClaims", "listTrips", "listOutlays", "listAdvances", "getDashboard");
   };
-  const item = useMutation({ ...setClaimItemMutation(), onSuccess: refresh });
+  const item = useMutation({ ...getSetClaimItemMutationOptions(), onSuccess: refresh });
   const del = useMutation({
-    ...deleteClaimMutation(),
+    ...getDeleteClaimMutationOptions(),
     onSuccess: () => {
       refresh();
       navigate({ to: "/claims" });
@@ -61,7 +61,7 @@ function ClaimPage() {
             <Button
               variant="ghost"
               className="text-destructive"
-              onClick={() => confirm(m.confirm_delete_claim()) && del.mutate({ path: { id } })}
+              onClick={() => confirm(m.confirm_delete_claim()) && del.mutate({ id })}
             >
               <Trash2Icon />
               {m.delete()}
@@ -76,9 +76,7 @@ function ClaimPage() {
 
           <ClaimItems
             p={p}
-            onToggle={(kind, itemId, include) =>
-              item.mutate({ path: { id }, body: { kind, id: itemId, include } })
-            }
+            onToggle={(kind, itemId, include) => item.mutate({ id, data: { kind, id: itemId, include } })}
           />
           {c.versions.length ? <ClaimVersionsCard claim={c} /> : null}
         </div>

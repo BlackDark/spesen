@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { KeyRoundIcon, Loader2Icon } from "lucide-react";
 import { useState } from "react";
-import { loginMutation } from "@/api/gen/@tanstack/react-query.gen";
+import { getLoginMutationOptions } from "@/api/gen/api";
 import { Logo } from "@/components/app-shell";
 import { FormField } from "@/components/form-field";
 import { Message } from "@/components/message";
@@ -36,7 +36,7 @@ function Login() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const login = useMutation({
-    ...loginMutation(),
+    ...getLoginMutationOptions(),
     onError: () => undefined,
     onSuccess: (data) => {
       qc.clear();
@@ -66,7 +66,7 @@ function Login() {
           className="grid gap-4"
           onSubmit={(e) => {
             e.preventDefault();
-            login.mutate({ body: { username, password } });
+            login.mutate({ data: { username, password } });
           }}
         >
           <FormField label={m.username()} htmlFor="username">

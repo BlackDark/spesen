@@ -2,7 +2,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { CarIcon, LockIcon, MoreHorizontalIcon, PencilIcon, Trash2Icon } from "lucide-react";
 import { toast } from "sonner";
-import { deleteTripMutation, getTripOptions } from "@/api/gen/@tanstack/react-query.gen";
+import { getDeleteTripMutationOptions, getGetTripQueryOptions } from "@/api/gen/api";
 import { BackLink, costTypeLabel, Money, PageHeader, Row } from "@/components/common";
 import { IssueList } from "@/components/issues";
 import { nightKinds } from "@/components/lodging-card";
@@ -28,10 +28,10 @@ function TripPage() {
   const { tripId } = Route.useParams();
   const id = Number(tripId);
   const navigate = useNavigate();
-  const query = getTripOptions({ path: { id } });
+  const query = getGetTripQueryOptions(id);
   const { data, isLoading, error } = useQuery(query);
   const del = useMutation({
-    ...deleteTripMutation(),
+    ...getDeleteTripMutationOptions(),
     onSuccess: () => {
       invalidate("listTrips");
       toast.success(m.trip_deleted());
@@ -76,7 +76,7 @@ function TripPage() {
                   <DropdownMenuItem
                     variant="destructive"
                     onClick={() => {
-                      if (confirm(m.confirm_delete_trip())) del.mutate({ path: { id } });
+                      if (confirm(m.confirm_delete_trip())) del.mutate({ id });
                     }}
                   >
                     <Trash2Icon />

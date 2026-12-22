@@ -2,8 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { PlusIcon, ReceiptIcon, WalletIcon } from "lucide-react";
 import { useState } from "react";
-import { listOutlaysOptions } from "@/api/gen/@tanstack/react-query.gen";
-import type { OutlayListItem } from "@/api/gen/types.gen";
+import { getListOutlaysQueryOptions } from "@/api/gen/api";
+import type { OutlayListItem } from "@/api/gen/model";
 import { costTypeLabel, ItemClaimBadge, Money, PageHeader } from "@/components/common";
 import { EmptyState } from "@/components/empty-state";
 import { ExpenseDialog } from "@/components/expense-dialog";
@@ -33,7 +33,7 @@ export const Route = createFileRoute("/_app/outlays/")({
 function Outlays() {
   const search = Route.useSearch();
   const navigate = useNavigate();
-  const { data, isLoading } = useQuery(listOutlaysOptions());
+  const { data, isLoading } = useQuery(getListOutlaysQueryOptions());
   const [editing, setEditing] = useState<OutlayListItem | "new" | null>(search.new ? "new" : null);
   const [query, setQuery] = useState("");
   const allOutlays = data ?? [];

@@ -1,4 +1,4 @@
-import type { Hospitality } from "@/api/gen/types.gen";
+import type { Hospitality } from "@/api/gen/model";
 import { FormField } from "@/components/form-field";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";

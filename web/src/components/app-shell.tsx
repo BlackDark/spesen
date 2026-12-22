@@ -13,7 +13,7 @@ import {
   WalletIcon,
 } from "lucide-react";
 import type * as React from "react";
-import { logoutMutation } from "@/api/gen/@tanstack/react-query.gen";
+import { getLogoutMutationOptions } from "@/api/gen/api";
 import { ReceiptCapture } from "@/components/receipt-capture";
 import { Button } from "@/components/ui/button";
 import {
@@ -47,7 +47,7 @@ export function AppShell() {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const logout = useMutation({
-    ...logoutMutation(),
+    ...getLogoutMutationOptions(),
     onSuccess: (data) => {
       qc.clear();
       qc.setQueryData(sessionQuery.queryKey, data);
@@ -104,7 +104,7 @@ export function AppShell() {
           </Link>
           <Button
             variant="ghost"
-            onClick={() => logout.mutate({})}
+            onClick={() => logout.mutate()}
             className="h-auto justify-start gap-3 border-0 px-3 py-2 font-normal text-muted-foreground hover:bg-accent"
           >
             <LogOutIcon className="size-4.5" />
@@ -142,7 +142,7 @@ export function AppShell() {
                 {m.nav_admin()}
               </DropdownMenuItem>
             ) : null}
-            <DropdownMenuItem onClick={() => logout.mutate({})}>
+            <DropdownMenuItem onClick={() => logout.mutate()}>
               <LogOutIcon />
               {m.logout()}
             </DropdownMenuItem>

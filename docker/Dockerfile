@@ -8,7 +8,6 @@ WORKDIR /src/web
 ARG PNPM_VERSION=12.30.1
 RUN npm install --global "pnpm@${PNPM_VERSION}"
 COPY web/package.json web/pnpm-lock.yaml web/pnpm-workspace.yaml ./
-COPY web/tools/codegen/package.json tools/codegen/package.json
 COPY web/project.inlang project.inlang
 COPY web/messages messages
 RUN pnpm install --frozen-lockfile

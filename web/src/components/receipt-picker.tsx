@@ -2,8 +2,8 @@ import { useMutation } from "@tanstack/react-query";
 import { CheckIcon, ExternalLinkIcon, FileIcon, PlusIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { confirmReceiptMutation } from "@/api/gen/@tanstack/react-query.gen";
-import type { Receipt } from "@/api/gen/types.gen";
+import { getConfirmReceiptMutationOptions } from "@/api/gen/api";
+import type { Receipt } from "@/api/gen/model";
 import { Message } from "@/components/message";
 import { ReceiptCapture, ReceiptFilePicker } from "@/components/receipt-capture";
 import { ReadingPending } from "@/components/receipt-reading";
@@ -75,7 +75,7 @@ export function ReceiptPicker({
 /** Large preview with the confirm action, so a receipt can be checked while the expense is entered. */
 function PendingReceipt({ receipt, onConfirmed }: { receipt: Receipt; onConfirmed: () => void }) {
   const confirmR = useMutation({
-    ...confirmReceiptMutation(),
+    ...getConfirmReceiptMutationOptions(),
     onSuccess: (r) => {
       invalidate("getDashboard", "listOutlays", "getTrip", "listTrips");
       toast.success(m.receipt_confirmed({ number: r.number }));
@@ -114,7 +114,7 @@ function PendingReceipt({ receipt, onConfirmed }: { receipt: Receipt; onConfirme
           variant="outline"
           aria-label={m.confirm_receipt_for({ name })}
           className="justify-self-start"
-          onClick={() => confirmR.mutate({ path: { id: receipt.id } })}
+          onClick={() => confirmR.mutate({ id: receipt.id })}
           disabled={confirmR.isPending}
         >
           <CheckIcon />

@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { listReceiptFoldersOptions } from "@/api/gen/@tanstack/react-query.gen";
+import { getListReceiptFoldersQueryOptions } from "@/api/gen/api";
 import { ConnectionTest } from "@/components/connection-test";
 import { ReceiptFolders } from "@/components/receipt-folders";
 import { Badge } from "@/components/ui/badge";
@@ -21,7 +21,7 @@ export function ReaderCard() {
 }
 
 export function FolderCard() {
-  const { data: folders } = useQuery(listReceiptFoldersOptions());
+  const { data: folders } = useQuery(getListReceiptFoldersQueryOptions());
   if (!folders) return null;
   return (
     <IntegrationCard

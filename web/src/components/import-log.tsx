@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { listImportLogOptions } from "@/api/gen/@tanstack/react-query.gen";
-import type { ImportLogEntry } from "@/api/gen/types.gen";
+import { getListImportLogQueryOptions } from "@/api/gen/api";
+import type { ImportLogEntry } from "@/api/gen/model";
 import { Message } from "@/components/message";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -26,7 +26,7 @@ function origin({ source, reader, durationMs }: ImportLogEntry): string {
 }
 
 export function ImportLogCard() {
-  const { data, error, refetch } = useQuery({ ...listImportLogOptions(), refetchOnMount: "always" });
+  const { data, error, refetch } = useQuery({ ...getListImportLogQueryOptions(), refetchOnMount: "always" });
   return (
     <Card>
       <CardHeader>

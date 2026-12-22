@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { listReceiptFoldersOptions } from "@/api/gen/@tanstack/react-query.gen";
-import type { WatchedFolder } from "@/api/gen/types.gen";
+import { getListReceiptFoldersQueryOptions } from "@/api/gen/api";
+import type { WatchedFolder } from "@/api/gen/model";
 import { Message } from "@/components/message";
 import { errorText } from "@/lib/api";
 import { formatTimestamp } from "@/lib/format";
@@ -8,7 +8,7 @@ import { m } from "@/paraglide/messages";
 
 /** Folders imported into the user's inbox, with what needs attention. */
 export function ReceiptFolders() {
-  const { data = [] } = useQuery(listReceiptFoldersOptions());
+  const { data = [] } = useQuery(getListReceiptFoldersQueryOptions());
   return data.map((f) => <ReceiptFolder key={f.name} folder={f} />);
 }
 

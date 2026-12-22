@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { getTripOptions, updateTripMutation } from "@/api/gen/@tanstack/react-query.gen";
+import { getGetTripQueryOptions, getUpdateTripMutationOptions } from "@/api/gen/api";
 import { BackLink, PageHeader } from "@/components/common";
 import { TripForm } from "@/components/trip-form";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -15,11 +15,11 @@ function EditTrip() {
   const id = Number(tripId);
   const qc = useQueryClient();
   const navigate = useNavigate();
-  const { data } = useQuery(getTripOptions({ path: { id } }));
+  const { data } = useQuery(getGetTripQueryOptions(id));
   const update = useMutation({
-    ...updateTripMutation(),
+    ...getUpdateTripMutationOptions(),
     onSuccess: (d) => {
-      qc.setQueryData(getTripOptions({ path: { id } }).queryKey, d);
+      qc.setQueryData(getGetTripQueryOptions(id).queryKey, d);
       invalidate("listTrips");
       toast.success(m.trip_saved());
       navigate({ to: "/trips/$tripId", params: { tripId } });
@@ -41,7 +41,7 @@ function EditTrip() {
           version={data.trip.version}
           submitLabel={m.save_changes()}
           pending={update.isPending}
-          onSubmit={(body) => update.mutate({ path: { id }, body })}
+          onSubmit={(body) => update.mutate({ id, data: body })}
         />
       ) : (
         <Skeleton className="h-96" />
