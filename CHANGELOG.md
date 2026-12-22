@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.1](https://github.com/BlackDark/spesen/compare/v0.12.0...v0.12.1) (2026-12-22)
+
+
+### Refactoring
+
+* **web:** generate the API client with Orval ([#197](https://github.com/BlackDark/spesen/issues/197)) ([023ddb7](https://github.com/BlackDark/spesen/commit/023ddb7ba11984ce9b23b386d7e6e0a8905ebfe4))
+
 ## [0.12.0](https://github.com/BlackDark/spesen/compare/v0.11.0...v0.12.0) (2026-12-21)
 
 
