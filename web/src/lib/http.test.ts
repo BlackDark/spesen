@@ -1,5 +1,6 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { changePassword, getClaim, getEmployer, getTrip, uploadReceipt } from "@/api/gen/api";
+import { http } from "@/lib/http";
 
 // The real generated operations over a stubbed fetch: checks http.ts together with orval.config.ts.
 function answer(status: number, body?: unknown, contentType = "application/json") {
@@ -26,6 +27,13 @@ test("throws the API's error body", async () => {
 test("accepts an empty answer", async () => {
   answer(204);
   await expect(changePassword({ current: "a", next: "b" })).resolves.toBeUndefined();
+});
+
+test("returns a file unchanged", async () => {
+  const bytes = new Uint8Array([0xff, 0xfe, 0x00]);
+  vi.stubGlobal("fetch", async () => new Response(bytes, { headers: { "content-type": "application/pdf" } }));
+  const file = await http<Blob>("/api/receipts/1/file");
+  expect(new Uint8Array(await file.arrayBuffer())).toEqual(bytes);
 });
 
 test("encodes path parameters", async () => {

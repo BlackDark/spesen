@@ -16,7 +16,7 @@ export async function http<T>(
 /** JSON → value, text → string, other media types → Blob, no content → undefined. */
 async function readBody(res: Response): Promise<unknown> {
   const type = res.headers.get("content-type");
-  if (!type) return (await res.text()) || undefined;
+  if (!type || res.status === 204) return (await res.text()) || undefined;
   if (type.includes("json")) {
     const text = await res.text();
     return text ? JSON.parse(text) : undefined;
