@@ -1,5 +1,5 @@
 import { PlusIcon, Trash2Icon } from "lucide-react";
-import type { LocationOption, StopDto } from "@/api/gen/types.gen";
+import type { LocationOption, StopDTO } from "@/api/gen/model";
 import { FormField } from "@/components/form-field";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,13 +17,13 @@ export function ItineraryCard({
   locations,
   onChange,
 }: {
-  stops: StopDto[];
+  stops: StopDTO[];
   departure: string;
   arrival: string;
   tz: string;
   countries: [string, string][];
   locations: LocationOption[];
-  onChange: (stops: StopDto[]) => void;
+  onChange: (stops: StopDTO[]) => void;
 }) {
   return (
     <Card>
@@ -34,7 +34,7 @@ export function ItineraryCard({
       <CardContent className="grid gap-3">
         {stops.map((st, i) => {
           const cities = locations.filter((l) => l.country === st.country && l.city);
-          const update = (patch: Partial<StopDto>) =>
+          const update = (patch: Partial<StopDTO>) =>
             onChange(stops.map((x, j) => (j === i ? { ...x, ...patch } : x)));
           return (
             <div

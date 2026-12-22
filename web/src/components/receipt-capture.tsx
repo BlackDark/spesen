@@ -3,7 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { CameraIcon, Loader2Icon } from "lucide-react";
 import { useRef } from "react";
 import { toast } from "sonner";
-import { uploadReceipt } from "@/api/gen/sdk.gen";
+import { uploadReceipt } from "@/api/gen/api";
 import { Button } from "@/components/ui/button";
 import { errorText, invalidate } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -21,12 +21,7 @@ export function useUploadReceipts() {
     mutationFn: async (files: File[]) => {
       const results = [];
       for (const file of files) {
-        const { data } = await uploadReceipt({
-          query: { filename: file.name },
-          body: file,
-          throwOnError: true,
-        });
-        results.push(data);
+        results.push(await uploadReceipt(file, { filename: file.name }));
       }
       return results;
     },

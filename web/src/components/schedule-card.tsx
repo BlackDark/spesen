@@ -1,4 +1,4 @@
-import type { DayDto, LocationOption } from "@/api/gen/types.gen";
+import type { DayDTO, LocationOption } from "@/api/gen/model";
 import { FormField } from "@/components/form-field";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -13,11 +13,11 @@ export function ScheduleCard({
   locations,
   onChange,
 }: {
-  days: DayDto[];
+  days: DayDTO[];
   special: Set<string>;
   countries: [string, string][];
   locations: LocationOption[];
-  onChange: (date: string, patch: Partial<DayDto>) => void;
+  onChange: (date: string, patch: Partial<DayDTO>) => void;
 }) {
   return (
     <Card>
@@ -75,7 +75,7 @@ export function ScheduleCard({
                         id={`type-${day.date}`}
                         value={day.dayType ?? ""}
                         onChange={(e) =>
-                          onChange(day.date, { dayType: e.target.value as NonNullable<DayDto["dayType"]> })
+                          onChange(day.date, { dayType: e.target.value as NonNullable<DayDTO["dayType"]> })
                         }
                         required
                       >

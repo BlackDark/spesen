@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { getEmployerOptions } from "@/api/gen/@tanstack/react-query.gen";
-import type { Expense, ExpenseInput, Suggestion, VatPortion } from "@/api/gen/types.gen";
+import { getGetEmployerQueryOptions } from "@/api/gen/api";
+import type { Expense, ExpenseInput, Suggestion, VATPortion } from "@/api/gen/model";
 import { costTypeLabel } from "@/components/common";
 import { type Fx, FxFields } from "@/components/expense-fx-fields";
 import {
@@ -91,7 +91,7 @@ export function ExpenseForm({
   const [filledFrom, setFilledFrom] = useState<Suggestion | null>(null);
   const { data: receipts = [] } = useReceipts();
   const uploading = useUploadingReceipts();
-  const { data: employer } = useQuery(getEmployerOptions());
+  const { data: employer } = useQuery(getGetEmployerQueryOptions());
 
   /** Takes over suggested values where the user has not entered anything yet. */
   const fill = (s: Suggestion) => {
@@ -118,7 +118,7 @@ export function ExpenseForm({
     e.preventDefault();
     const gross = parseAmount(amount, exp);
     if (!gross || gross <= 0) return setError(m.amount_invalid());
-    const vat: VatPortion[] = [];
+    const vat: VATPortion[] = [];
     for (const r of vatRows) {
       const g = parseAmount(r.amount, exp);
       const rate = Number(r.rate.replace(",", "."));

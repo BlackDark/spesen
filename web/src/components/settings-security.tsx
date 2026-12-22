@@ -2,7 +2,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { KeyRoundIcon, LinkIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { changePasswordMutation, listAuditOptions } from "@/api/gen/@tanstack/react-query.gen";
+import { getChangePasswordMutationOptions, getListAuditQueryOptions } from "@/api/gen/api";
 import { CollapsibleSection } from "@/components/collapsible-section";
 import { FormField } from "@/components/form-field";
 import { Button } from "@/components/ui/button";
@@ -16,7 +16,7 @@ export function SecurityCard() {
   const { data: session } = useSession();
   const [pw, setPw] = useState({ current: "", next: "" });
   const change = useMutation({
-    ...changePasswordMutation(),
+    ...getChangePasswordMutationOptions(),
     onSuccess: () => {
       setPw({ current: "", next: "" });
       toast.success(m.password_changed());
@@ -47,7 +47,7 @@ export function SecurityCard() {
             className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
             onSubmit={(e) => {
               e.preventDefault();
-              change.mutate({ body: pw });
+              change.mutate({ data: pw });
             }}
           >
             <FormField label={m.current_password()}>
@@ -80,7 +80,7 @@ export function SecurityCard() {
 }
 
 export function AuditCard() {
-  const { data } = useQuery(listAuditOptions({ query: { limit: 50 } }));
+  const { data } = useQuery(getListAuditQueryOptions({ limit: 50 }));
   return (
     <CollapsibleSection variant="card" title={m.audit_trail()} className="max-h-96 overflow-auto">
       <ul className="grid gap-1.5 text-xs">

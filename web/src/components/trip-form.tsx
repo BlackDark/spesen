@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { InfoIcon } from "lucide-react";
 import { useMemo, useState } from "react";
-import { listLocationsOptions, listTripsOptions } from "@/api/gen/@tanstack/react-query.gen";
-import type { DayDto, TripInput } from "@/api/gen/types.gen";
+import { getListLocationsQueryOptions, getListTripsQueryOptions } from "@/api/gen/api";
+import type { DayDTO, TripInput } from "@/api/gen/model";
 import { CollapsibleSection } from "@/components/collapsible-section";
 import { FormField } from "@/components/form-field";
 import { ItineraryCard } from "@/components/itinerary-card";
@@ -50,10 +50,10 @@ export function TripForm({
   );
   const year = Number((s.startDate || new Date().toISOString()).slice(0, 4));
   const { data: locations = [] } = useQuery({
-    ...listLocationsOptions({ query: { year } }),
+    ...getListLocationsQueryOptions({ year }),
     enabled: s.foreign || scheduleDates.length > 0,
   });
-  const { data: trips = [] } = useQuery(listTripsOptions());
+  const { data: trips = [] } = useQuery(getListTripsQueryOptions());
   const workLocations = [...new Set(trips.map((t) => t.workLocation).filter(Boolean))];
   const countries = useMemo(() => {
     const map = new Map<string, string>();
@@ -61,8 +61,8 @@ export function TripForm({
     return [...map.entries()].sort((a, b) => a[1].localeCompare(b[1]));
   }, [locations]);
 
-  const day = (d: string): DayDto => s.days[d] ?? { date: d };
-  const setDay = (d: string, patch: Partial<DayDto>) =>
+  const day = (d: string): DayDTO => s.days[d] ?? { date: d };
+  const setDay = (d: string, patch: Partial<DayDTO>) =>
     set("days", { ...s.days, [d]: { ...day(d), ...patch } });
 
   const tooLong = range.length > maxTripDays;

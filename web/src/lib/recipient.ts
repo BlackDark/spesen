@@ -1,4 +1,4 @@
-import type { ExpenseInput } from "@/api/gen/types.gen";
+import type { ExpenseInput } from "@/api/gen/model";
 
 export type Recipient = ExpenseInput["recipient"];
 

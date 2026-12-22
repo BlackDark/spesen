@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { getSessionOptions } from "@/api/gen/@tanstack/react-query.gen";
+import { getGetSessionQueryOptions } from "@/api/gen/api";
 
-export const sessionQuery = getSessionOptions();
+export const sessionQuery = getGetSessionQueryOptions();
 
 export function useSession() {
   return useQuery(sessionQuery);

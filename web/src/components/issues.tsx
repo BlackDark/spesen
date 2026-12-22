@@ -1,6 +1,6 @@
 import { AlertTriangleIcon, InfoIcon, OctagonXIcon } from "lucide-react";
 import type * as React from "react";
-import type { Issue } from "@/api/gen/types.gen";
+import type { Issue } from "@/api/gen/model";
 import { Hint } from "@/components/hint";
 import { Message } from "@/components/message";
 import { Badge } from "@/components/ui/badge";

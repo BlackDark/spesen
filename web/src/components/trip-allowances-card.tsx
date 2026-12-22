@@ -1,4 +1,4 @@
-import type { Day } from "@/api/gen/types.gen";
+import type { Day } from "@/api/gen/model";
 import { Money } from "@/components/common";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatCents, formatWeekday } from "@/lib/format";

@@ -1,7 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { Loader2Icon, SparklesIcon } from "lucide-react";
-import { readReceiptMutation } from "@/api/gen/@tanstack/react-query.gen";
-import type { Receipt, Suggestion } from "@/api/gen/types.gen";
+import { getReadReceiptMutationOptions } from "@/api/gen/api";
+import type { Receipt, Suggestion } from "@/api/gen/model";
 import { costTypeLabel } from "@/components/common";
 import { Message } from "@/components/message";
 import { Button } from "@/components/ui/button";
@@ -53,7 +53,7 @@ export function FilledFromReceipt({ suggestion }: { suggestion: Suggestion }) {
 export function ReceiptReading({ receipt }: { receipt: Receipt }) {
   const { data: session } = useSession();
   const read = useMutation({
-    ...readReceiptMutation(),
+    ...getReadReceiptMutationOptions(),
     onSettled: () => invalidate("listReceipts"),
   });
   const { reading, suggestion: s } = receipt;
@@ -79,11 +79,7 @@ export function ReceiptReading({ receipt }: { receipt: Receipt }) {
   return (
     <div className="grid gap-2">
       {reading === "failed" ? <Message variant="warning">{m.reading_failed()}</Message> : null}
-      <Button
-        variant="outline"
-        onClick={() => read.mutate({ path: { id: receipt.id } })}
-        disabled={read.isPending}
-      >
+      <Button variant="outline" onClick={() => read.mutate({ id: receipt.id })} disabled={read.isPending}>
         <SparklesIcon />
         {m.reading_start()}
       </Button>

@@ -1,4 +1,4 @@
-import type { DayDto } from "@/api/gen/types.gen";
+import type { DayDTO } from "@/api/gen/model";
 
 /** The trip dates for which the server requires a confirmed schedule (C09). */
 export function specialDays(
@@ -11,7 +11,7 @@ export function specialDays(
 }
 
 /** Removes a confirmed schedule; a location override without day type stays. */
-export function withoutSchedule(day: DayDto): DayDto {
+export function withoutSchedule(day: DayDTO): DayDTO {
   if (!day.dayType) return day;
   return { ...day, dayType: undefined, overrideCountry: "", overrideCity: "", overrideReason: "" };
 }

@@ -4,13 +4,13 @@ import { ChevronRightIcon, FileTextIcon, PiggyBankIcon, PlusIcon, Trash2Icon } f
 import { useState } from "react";
 import { toast } from "sonner";
 import {
-  createAdvanceMutation,
-  createClaimMutation,
-  deleteAdvanceMutation,
-  listAdvancesOptions,
-  listClaimsOptions,
-} from "@/api/gen/@tanstack/react-query.gen";
-import type { Advance, Claim } from "@/api/gen/types.gen";
+  getCreateAdvanceMutationOptions,
+  getCreateClaimMutationOptions,
+  getDeleteAdvanceMutationOptions,
+  getListAdvancesQueryOptions,
+  getListClaimsQueryOptions,
+} from "@/api/gen/api";
+import type { Advance, Claim } from "@/api/gen/model";
 import { ClaimStatusBadge, Money, PageHeader } from "@/components/common";
 import { EmptyState } from "@/components/empty-state";
 import { FormField } from "@/components/form-field";
@@ -43,8 +43,8 @@ export const Route = createFileRoute("/_app/claims/")({
 function Claims() {
   const search = Route.useSearch();
   const navigate = useNavigate();
-  const { data, isLoading } = useQuery(listClaimsOptions());
-  const { data: advances = [] } = useQuery(listAdvancesOptions());
+  const { data, isLoading } = useQuery(getListClaimsQueryOptions());
+  const { data: advances = [] } = useQuery(getListAdvancesQueryOptions());
   const [creating, setCreating] = useState(!!search.new);
   const [query, setQuery] = useState("");
   const allClaims = data ?? [];
@@ -206,7 +206,7 @@ function NewClaimDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
   const [period, setPeriod] = useState(() => quarterOf(today));
   const [title, setTitle] = useState("");
   const create = useMutation({
-    ...createClaimMutation(),
+    ...getCreateClaimMutationOptions(),
     onSuccess: (c) => {
       invalidate("listClaims");
       onOpenChange(false);
@@ -221,7 +221,7 @@ function NewClaimDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
           onSubmit={(e) => {
             e.preventDefault();
             create.mutate({
-              body: { title: title || undefined, periodStart: period.start, periodEnd: period.end },
+              data: { title: title || undefined, periodStart: period.start, periodEnd: period.end },
             });
           }}
         >
@@ -266,14 +266,14 @@ function Advances({ items, canAdd }: { items: Advance[]; canAdd?: boolean }) {
   const [f, setF] = useState({ date: todayISO(), amount: "", note: "" });
   const refresh = () => invalidate("listAdvances");
   const create = useMutation({
-    ...createAdvanceMutation(),
+    ...getCreateAdvanceMutationOptions(),
     onSuccess: () => {
       refresh();
       setOpen(false);
       toast.success(m.advance_saved());
     },
   });
-  const del = useMutation({ ...deleteAdvanceMutation(), onSuccess: refresh });
+  const del = useMutation({ ...getDeleteAdvanceMutationOptions(), onSuccess: refresh });
   return (
     <Card className="mt-6">
       <CardHeader>
@@ -311,7 +311,7 @@ function Advances({ items, canAdd }: { items: Advance[]; canAdd?: boolean }) {
                       variant="ghost"
                       size="icon"
                       aria-label={m.delete()}
-                      onClick={() => del.mutate({ path: { id: a.id } })}
+                      onClick={() => del.mutate({ id: a.id })}
                     >
                       <Trash2Icon />
                     </Button>
@@ -329,7 +329,7 @@ function Advances({ items, canAdd }: { items: Advance[]; canAdd?: boolean }) {
             onSubmit={(e) => {
               e.preventDefault();
               create.mutate({
-                body: { date: f.date, amount: parseAmount(f.amount) ?? 0, note: f.note || undefined },
+                data: { date: f.date, amount: parseAmount(f.amount) ?? 0, note: f.note || undefined },
               });
             }}
           >

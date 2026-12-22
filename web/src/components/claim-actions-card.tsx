@@ -11,12 +11,12 @@ import {
 import { useState } from "react";
 import { toast } from "sonner";
 import {
-  markClaimPaidMutation,
-  submitClaimMutation,
-  undoClaimPaidMutation,
-  unlockClaimMutation,
-} from "@/api/gen/@tanstack/react-query.gen";
-import type { Preview } from "@/api/gen/types.gen";
+  getMarkClaimPaidMutationOptions,
+  getSubmitClaimMutationOptions,
+  getUndoClaimPaidMutationOptions,
+  getUnlockClaimMutationOptions,
+} from "@/api/gen/api";
+import type { Preview } from "@/api/gen/model";
 import { FormField } from "@/components/form-field";
 import { Message } from "@/components/message";
 import { ResponsiveDialogContent } from "@/components/responsive-dialog";
@@ -45,7 +45,7 @@ export function ClaimActionsCard({ p, onDone }: { p: Preview; onDone: () => void
     close();
   };
   const submit = useMutation({
-    ...submitClaimMutation(),
+    ...getSubmitClaimMutationOptions(),
     onError: (e) => toast.error(errorText(e)),
     onSuccess: (r) => {
       onDone();
@@ -53,15 +53,15 @@ export function ClaimActionsCard({ p, onDone }: { p: Preview; onDone: () => void
     },
   });
   const unlock = useMutation({
-    ...unlockClaimMutation(),
+    ...getUnlockClaimMutationOptions(),
     onSuccess: finish,
   });
   const paid = useMutation({
-    ...markClaimPaidMutation(),
+    ...getMarkClaimPaidMutationOptions(),
     onSuccess: finish,
   });
   const unpaid = useMutation({
-    ...undoClaimPaidMutation(),
+    ...getUndoClaimPaidMutationOptions(),
     onSuccess: finish,
   });
   const id = c.id;
@@ -83,8 +83,8 @@ export function ClaimActionsCard({ p, onDone }: { p: Preview; onDone: () => void
               disabled={p.blockers.length > 0 || (p.warnings.length > 0 && !ack) || submit.isPending}
               onClick={() =>
                 submit.mutate({
-                  path: { id },
-                  body: { revision: p.revision, acknowledgeWarnings: ack || p.warnings.length === 0 },
+                  id,
+                  data: { revision: p.revision, acknowledgeWarnings: ack || p.warnings.length === 0 },
                 })
               }
             >
@@ -157,7 +157,7 @@ export function ClaimActionsCard({ p, onDone }: { p: Preview; onDone: () => void
               className="grid gap-3"
               onSubmit={(e) => {
                 e.preventDefault();
-                (dialog === "unlock" ? unlock : unpaid).mutate({ path: { id }, body: { reason } });
+                (dialog === "unlock" ? unlock : unpaid).mutate({ id, data: { reason } });
               }}
             >
               <FormField label={m.reason()}>
@@ -173,7 +173,7 @@ export function ClaimActionsCard({ p, onDone }: { p: Preview; onDone: () => void
               className="grid gap-3"
               onSubmit={(e) => {
                 e.preventDefault();
-                paid.mutate({ path: { id }, body: { date: paidDate, note: reason || undefined } });
+                paid.mutate({ id, data: { date: paidDate, note: reason || undefined } });
               }}
             >
               <FormField label={m.payment_date()}>

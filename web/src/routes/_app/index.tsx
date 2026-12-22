@@ -9,7 +9,7 @@ import {
   PlusIcon,
   WalletIcon,
 } from "lucide-react";
-import { getDashboardOptions } from "@/api/gen/@tanstack/react-query.gen";
+import { getGetDashboardQueryOptions } from "@/api/gen/api";
 import { ClaimStatusBadge, Money, PageHeader } from "@/components/common";
 import { Message } from "@/components/message";
 import { ReceiptCapture } from "@/components/receipt-capture";
@@ -24,7 +24,7 @@ export const Route = createFileRoute("/_app/")({ component: Dashboard });
 
 function Dashboard() {
   const user = useUser();
-  const { data, isLoading } = useQuery(getDashboardOptions());
+  const { data, isLoading } = useQuery(getGetDashboardQueryOptions());
   const firstName = user.name.split(" ")[0];
   return (
     <>

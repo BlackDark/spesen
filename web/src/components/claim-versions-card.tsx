@@ -1,5 +1,5 @@
 import { DownloadIcon } from "lucide-react";
-import type { Claim } from "@/api/gen/types.gen";
+import type { Claim } from "@/api/gen/model";
 import { Money } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";

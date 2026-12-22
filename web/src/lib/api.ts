@@ -1,11 +1,8 @@
 import { QueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { client } from "@/api/gen/client.gen";
-import type * as operations from "@/api/gen/sdk.gen";
+import type * as operations from "@/api/gen/api";
 import { formatCountry, formatDate } from "@/lib/format";
 import { m } from "@/paraglide/messages";
-
-client.setConfig({ baseUrl: "", credentials: "same-origin", throwOnError: true });
 
 /** Error body of the API (see internal/api ErrorModel). */
 export type ApiError = {
@@ -55,7 +52,14 @@ export const queryClient = new QueryClient({
   },
 });
 
+type Operations = typeof operations;
+
+/** The API operations with a query, so with a key that can be invalidated. */
+type QueryId = {
+  [K in keyof Operations]: `get${Capitalize<K>}QueryKey` extends keyof Operations ? K : never;
+}[keyof Operations];
+
 /** Marks every cached result of the named API operations as outdated and reloads those on screen. */
-export function invalidate(...ids: (keyof typeof operations)[]) {
-  return Promise.all(ids.map((_id) => queryClient.invalidateQueries({ queryKey: [{ _id }] })));
+export function invalidate(...ids: QueryId[]) {
+  return Promise.all(ids.map((id) => queryClient.invalidateQueries({ queryKey: [id] })));
 }

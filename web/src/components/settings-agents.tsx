@@ -3,11 +3,11 @@ import { CopyIcon, KeyRoundIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import {
-  createApiTokenMutation,
-  deleteApiTokenMutation,
-  listApiTokensOptions,
-} from "@/api/gen/@tanstack/react-query.gen";
-import type { NewApiToken } from "@/api/gen/types.gen";
+  getCreateApiTokenMutationOptions,
+  getDeleteApiTokenMutationOptions,
+  getListApiTokensQueryOptions,
+} from "@/api/gen/api";
+import type { NewAPIToken } from "@/api/gen/model";
 import { FormField } from "@/components/form-field";
 import { Message } from "@/components/message";
 import { Button } from "@/components/ui/button";
@@ -20,12 +20,12 @@ import { m } from "@/paraglide/messages";
 
 /** Personal access tokens that let an agent use the MCP endpoint. */
 export function AgentAccessCard() {
-  const list = useQuery(listApiTokensOptions());
+  const list = useQuery(getListApiTokensQueryOptions());
   const tokens = list.data ?? [];
   const [name, setName] = useState("");
-  const [created, setCreated] = useState<NewApiToken>();
+  const [created, setCreated] = useState<NewAPIToken>();
   const create = useMutation({
-    ...createApiTokenMutation(),
+    ...getCreateApiTokenMutationOptions(),
     onSuccess: (t) => {
       setName("");
       setCreated(t);
@@ -33,10 +33,10 @@ export function AgentAccessCard() {
     },
   });
   const remove = useMutation({
-    ...deleteApiTokenMutation(),
-    onSuccess: (_, { path }) => {
+    ...getDeleteApiTokenMutationOptions(),
+    onSuccess: (_, { id }) => {
       // A revoked secret must not stay on screen as if it still worked.
-      setCreated((shown) => (shown?.id === path.id ? undefined : shown));
+      setCreated((shown) => (shown?.id === id ? undefined : shown));
       invalidate("listApiTokens");
     },
   });
@@ -81,8 +81,7 @@ export function AgentAccessCard() {
                     aria-label={m.agent_token_delete({ name: t.name })}
                     disabled={remove.isPending}
                     onClick={() =>
-                      confirm(m.confirm_delete_agent_token({ name: t.name })) &&
-                      remove.mutate({ path: { id: t.id } })
+                      confirm(m.confirm_delete_agent_token({ name: t.name })) && remove.mutate({ id: t.id })
                     }
                   >
                     <Trash2Icon />
@@ -99,7 +98,7 @@ export function AgentAccessCard() {
           className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end"
           onSubmit={(e) => {
             e.preventDefault();
-            create.mutate({ body: { name } });
+            create.mutate({ data: { name } });
           }}
         >
           <FormField label={m.agent_token_name()}>
@@ -132,7 +131,7 @@ async function copy(text: string) {
   }
 }
 
-function CreatedToken({ token, endpoint }: { token: NewApiToken; endpoint: string }) {
+function CreatedToken({ token, endpoint }: { token: NewAPIToken; endpoint: string }) {
   // The command asks for the token, so it never lands in the shell history.
   const command = `printf 'Token: '; read -rs TOKEN; echo\nclaude mcp add --transport http spesen ${endpoint} --header "Authorization: Bearer $TOKEN"; unset TOKEN`;
   const code = "block whitespace-pre-wrap break-all rounded bg-muted px-2 py-1 font-mono text-xs select-all";

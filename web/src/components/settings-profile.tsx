@@ -2,11 +2,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 import {
-  getEmployerOptions,
-  saveEmployerMutation,
-  updateMeMutation,
-} from "@/api/gen/@tanstack/react-query.gen";
-import type { ProfileInput } from "@/api/gen/types.gen";
+  getGetEmployerQueryOptions,
+  getSaveEmployerMutationOptions,
+  getUpdateMeMutationOptions,
+} from "@/api/gen/api";
+import type { ProfileInput } from "@/api/gen/model";
 import { FormField } from "@/components/form-field";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -22,12 +22,12 @@ import { getLocale, setLocale } from "@/paraglide/runtime";
 
 export function EmployerCard() {
   const qc = useQueryClient();
-  const { data: wrapper, isLoading } = useQuery(getEmployerOptions());
+  const { data: wrapper, isLoading } = useQuery(getGetEmployerQueryOptions());
   const data = wrapper?.employer;
   const save = useMutation({
-    ...saveEmployerMutation(),
+    ...getSaveEmployerMutationOptions(),
     onSuccess: (e) => {
-      qc.setQueryData(getEmployerOptions().queryKey, { employer: e });
+      qc.setQueryData(getGetEmployerQueryOptions().queryKey, { employer: e });
       invalidate("getDashboard");
       toast.success(m.saved());
     },
@@ -47,7 +47,7 @@ export function EmployerCard() {
             e.preventDefault();
             const f = new FormData(e.currentTarget);
             save.mutate({
-              body: {
+              data: {
                 name: String(f.get("name")),
                 address: String(f.get("address")),
                 version: data?.version,
@@ -85,7 +85,7 @@ export function ProfileCard() {
     iban: user.iban,
   });
   const save = useMutation({
-    ...updateMeMutation(),
+    ...getUpdateMeMutationOptions(),
     onSuccess: (u) => {
       qc.setQueryData(sessionQuery.queryKey, (s) => (s ? { ...s, user: u } : s));
       applyTheme(u.theme as Theme);
@@ -108,7 +108,7 @@ export function ProfileCard() {
           className="grid gap-4 sm:grid-cols-2"
           onSubmit={(e) => {
             e.preventDefault();
-            save.mutate({ body: p });
+            save.mutate({ data: p });
           }}
         >
           <FormField label={m.your_name()} htmlFor="name">

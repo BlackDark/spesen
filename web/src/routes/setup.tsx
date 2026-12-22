@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { Loader2Icon } from "lucide-react";
 import { useState } from "react";
-import { setupMutation } from "@/api/gen/@tanstack/react-query.gen";
+import { getSetupMutationOptions } from "@/api/gen/api";
 import { FormField } from "@/components/form-field";
 import { Message } from "@/components/message";
 import { Button } from "@/components/ui/button";
@@ -27,7 +27,7 @@ function Setup() {
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm({ ...form, [k]: e.target.value });
   const setup = useMutation({
-    ...setupMutation(),
+    ...getSetupMutationOptions(),
     onError: () => undefined,
     onSuccess: (data) => {
       qc.setQueryData(sessionQuery.queryKey, data);
@@ -40,7 +40,7 @@ function Setup() {
         className="grid gap-4"
         onSubmit={(e) => {
           e.preventDefault();
-          setup.mutate({ body: form });
+          setup.mutate({ data: form });
         }}
       >
         <FormField label={m.setup_token()} htmlFor="token" hint={m.setup_token_hint()}>

@@ -4,10 +4,10 @@ import { UserPlusIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import {
-  createUserMutation,
-  listUsersOptions,
-  setUserActiveMutation,
-} from "@/api/gen/@tanstack/react-query.gen";
+  getCreateUserMutationOptions,
+  getListUsersQueryOptions,
+  getSetUserActiveMutationOptions,
+} from "@/api/gen/api";
 import { PageHeader } from "@/components/common";
 import { FormField } from "@/components/form-field";
 import { RatesCard } from "@/components/rates-card";
@@ -24,18 +24,18 @@ export const Route = createFileRoute("/_app/admin")({ component: Admin });
 
 function Admin() {
   const me = useUser();
-  const { data = [] } = useQuery({ ...listUsersOptions(), enabled: me.admin });
+  const { data = [] } = useQuery({ ...getListUsersQueryOptions(), enabled: me.admin });
   const refresh = () => invalidate("listUsers");
   const [f, setF] = useState({ username: "", name: "", password: "", admin: false });
   const create = useMutation({
-    ...createUserMutation(),
+    ...getCreateUserMutationOptions(),
     onSuccess: () => {
       refresh();
       setF({ username: "", name: "", password: "", admin: false });
       toast.success(m.user_created());
     },
   });
-  const setActive = useMutation({ ...setUserActiveMutation(), onSuccess: refresh });
+  const setActive = useMutation({ ...getSetUserActiveMutationOptions(), onSuccess: refresh });
   return (
     <>
       <PageHeader title={m.nav_admin()} description={m.admin_hint()} />
@@ -61,7 +61,7 @@ function Admin() {
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => setActive.mutate({ path: { id: u.id }, body: { active: !u.active } })}
+                      onClick={() => setActive.mutate({ id: u.id, data: { active: !u.active } })}
                     >
                       {u.active ? m.deactivate() : m.activate()}
                     </Button>
@@ -81,7 +81,7 @@ function Admin() {
               className="grid gap-3 sm:grid-cols-3 sm:items-end"
               onSubmit={(e) => {
                 e.preventDefault();
-                create.mutate({ body: f });
+                create.mutate({ data: f });
               }}
             >
               <FormField label={m.your_name()}>

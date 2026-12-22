@@ -2,7 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import { FilePenIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { createSelfIssuedMutation } from "@/api/gen/@tanstack/react-query.gen";
+import { getCreateSelfIssuedMutationOptions } from "@/api/gen/api";
 import { FormField } from "@/components/form-field";
 import { ResponsiveDialogContent } from "@/components/responsive-dialog";
 import { Button } from "@/components/ui/button";
@@ -20,7 +20,7 @@ export function SelfIssuedDialog({ onCreated }: { onCreated?: (id: number) => vo
   const [open, setOpen] = useState(false);
   const [f, setF] = useState({ date: todayISO(), amount: "", payee: "", purpose: "", reason: "" });
   const create = useMutation({
-    ...createSelfIssuedMutation(),
+    ...getCreateSelfIssuedMutationOptions(),
     onSuccess: (r) => {
       invalidate("listReceipts");
       toast.success(m.self_issued_created({ number: r.number }));
@@ -42,7 +42,7 @@ export function SelfIssuedDialog({ onCreated }: { onCreated?: (id: number) => vo
           onSubmit={(e) => {
             e.preventDefault();
             create.mutate({
-              body: {
+              data: {
                 date: f.date,
                 amountMinor: parseAmount(f.amount) ?? 0,
                 currency: "EUR",
