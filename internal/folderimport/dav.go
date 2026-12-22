@@ -115,7 +115,6 @@ func (d *dav) list(ctx context.Context) ([]entry, error) {
 	return out, nil
 }
 
-// open fetches a file.
 func (d *dav) open(ctx context.Context, href string) (io.ReadCloser, error) {
 	req, err := d.request(ctx, http.MethodGet, href, nil)
 	if err != nil {

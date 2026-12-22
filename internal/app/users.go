@@ -47,7 +47,6 @@ func scanUser(row interface{ Scan(...any) error }) (*User, error) {
 	return &u, nil
 }
 
-// UserByID loads a user.
 func (a *App) UserByID(ctx context.Context, id int64) (*User, error) {
 	return scanUser(a.DB.QueryRowContext(ctx, `SELECT `+userCols+` FROM users u WHERE u.id = ?`, id))
 }
@@ -207,7 +206,6 @@ func (a *App) SetActive(ctx context.Context, actor *User, id int64, active bool,
 	})
 }
 
-// ProfileInput updates the user's own profile.
 type ProfileInput struct {
 	Name           string `json:"name" minLength:"1" maxLength:"200"`
 	Email          string `json:"email" maxLength:"200" required:"false"`
@@ -218,7 +216,6 @@ type ProfileInput struct {
 	IBAN           string `json:"iban" maxLength:"40" required:"false"`
 }
 
-// UpdateProfile saves profile fields.
 func (a *App) UpdateProfile(ctx context.Context, u *User, in ProfileInput) (*User, error) {
 	err := a.tx(ctx, func(tx *sql.Tx) error {
 		_, err := tx.ExecContext(ctx, `UPDATE users SET name = ?, email = ?, locale = ?, theme = ?, employee_number = ?, address = ?, iban = ? WHERE id = ?`,
@@ -234,7 +231,6 @@ func (a *App) UpdateProfile(ctx context.Context, u *User, in ProfileInput) (*Use
 	return a.UserByID(ctx, u.ID)
 }
 
-// ChangePassword changes the user's own password.
 func (a *App) ChangePassword(ctx context.Context, u *User, current, next string) error {
 	var hash sql.NullString
 	if err := a.DB.QueryRowContext(ctx, `SELECT password_hash FROM users WHERE id = ?`, u.ID).Scan(&hash); err != nil {

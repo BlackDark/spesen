@@ -10,14 +10,12 @@ import (
 	"github.com/blackdark/spesen/internal/calc"
 )
 
-// PreviewTrip is a trip in a claim preview.
 type PreviewTrip struct {
 	Trip     *Trip            `json:"trip"`
 	Result   *calc.TripResult `json:"result"`
 	Expenses []*Expense       `json:"expenses"`
 }
 
-// PreviewOutlay is an outlay in a claim preview.
 type PreviewOutlay struct {
 	Expense *Expense           `json:"expense"`
 	Result  calc.ExpenseResult `json:"result"`

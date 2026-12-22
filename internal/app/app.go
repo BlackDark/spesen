@@ -36,7 +36,6 @@ var (
 	ErrForbidden    = &Error{Status: 403, Code: "forbidden", Message: "not allowed"}
 )
 
-// Invalid returns a validation error.
 func Invalid(code, msg string, params ...string) *Error {
 	e := &Error{Status: 422, Code: code, Message: msg}
 	if len(params) > 0 {
@@ -48,7 +47,6 @@ func Invalid(code, msg string, params ...string) *Error {
 	return e
 }
 
-// Config configures the services.
 type Config struct {
 	DataDir        string
 	Store          storage.Store // nil keeps originals and exports in DataDir

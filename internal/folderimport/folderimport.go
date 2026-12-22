@@ -72,7 +72,6 @@ type leftover struct {
 	dest string
 }
 
-// New creates a watcher for the configured folder.
 func New(cfg Config, inbox inbox, log *slog.Logger) (*Watcher, error) {
 	d, err := newDav(cfg.URL, cfg.Username, cfg.Password)
 	if err != nil {

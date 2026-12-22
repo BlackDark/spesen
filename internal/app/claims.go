@@ -103,7 +103,6 @@ func (a *App) CreateClaim(ctx context.Context, u *User, in ClaimInput) (*Claim, 
 	return a.GetClaim(ctx, u, id)
 }
 
-// ListClaims lists the user's claims.
 func (a *App) ListClaims(ctx context.Context, u *User) ([]*Claim, error) {
 	return a.loadClaims(ctx, a.DB, u.ID, "1 = 1")
 }

@@ -35,7 +35,6 @@ type ExpenseInput struct {
 	Version           int               `json:"version,omitempty"`
 }
 
-// ReceiptRef is a linked receipt.
 type ReceiptRef struct {
 	ID     int64  `json:"id"`
 	Number string `json:"number"`
@@ -44,7 +43,6 @@ type ReceiptRef struct {
 	Name   string `json:"name"`
 }
 
-// Expense is a stored expense.
 type Expense struct {
 	ExpenseInput
 	ID          int64        `json:"id"`
@@ -284,12 +282,10 @@ func (a *App) GetExpense(ctx context.Context, u *User, id int64) (*Expense, erro
 	return first(a.loadExpenses(ctx, a.DB, u.ID, "e.id = ?", id))
 }
 
-// ListOutlays lists standalone outlays.
 func (a *App) ListOutlays(ctx context.Context, u *User) ([]*Expense, error) {
 	return a.loadExpenses(ctx, a.DB, u.ID, "e.trip_id IS NULL")
 }
 
-// TripExpenses lists a trip's expenses.
 func (a *App) TripExpenses(ctx context.Context, u *User, tripID int64) ([]*Expense, error) {
 	return a.loadExpenses(ctx, a.DB, u.ID, "e.trip_id = ?", tripID)
 }
