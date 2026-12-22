@@ -1,8 +1,9 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { PlugZapIcon } from "lucide-react";
-import { getListConnectionsQueryOptions, getTestConnectionMutationOptions } from "@/api/gen/api";
+import { getTestConnectionMutationOptions } from "@/api/gen/api";
 import { Message } from "@/components/message";
 import { Button } from "@/components/ui/button";
+import { connectionsQuery } from "@/lib/connections";
 import { formatSeconds } from "@/lib/format";
 import { useUser } from "@/lib/session";
 import { m } from "@/paraglide/messages";
@@ -10,7 +11,7 @@ import { m } from "@/paraglide/messages";
 /** Lets an admin test a configured service; shows nothing to anyone else. */
 export function ConnectionTest({ service, hint }: { service: "reader" | "folder"; hint: string }) {
   const { admin } = useUser();
-  const { data: configured } = useQuery({ ...getListConnectionsQueryOptions(), enabled: admin });
+  const { data: configured } = useQuery({ ...connectionsQuery, enabled: admin });
   const test = useMutation(getTestConnectionMutationOptions());
   if (!admin || !configured?.includes(service)) return null;
   return (

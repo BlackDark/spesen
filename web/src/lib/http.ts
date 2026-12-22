@@ -6,8 +6,8 @@ export async function http<T>(
   { schema, ...init }: RequestInit & { schema?: Schema } = {},
 ): Promise<T> {
   const res = await fetch(url, { credentials: "same-origin", ...init });
-  // The generated event stream reads the response itself.
-  if (res.ok && res.headers.get("content-type")?.startsWith("text/event-stream")) return res as T;
+  // The generated event stream reads the response itself, also an empty 204.
+  if (res.ok && new Headers(init.headers).get("accept") === "text/event-stream") return res as T;
   const body = await readBody(res);
   if (!res.ok) throw body ?? { status: res.status };
   return (schema ? schema.parse(body) : body) as T;

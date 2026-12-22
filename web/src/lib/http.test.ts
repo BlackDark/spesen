@@ -1,5 +1,7 @@
+import { QueryClient } from "@tanstack/react-query";
 import { afterEach, expect, test, vi } from "vitest";
 import { changePassword, getClaim, getEmployer, getTrip, uploadReceipt } from "@/api/gen/api";
+import { connectionsQuery } from "@/lib/connections";
 import { http } from "@/lib/http";
 
 // The real generated operations over a stubbed fetch: checks http.ts together with orval.config.ts.
@@ -17,6 +19,13 @@ afterEach(() => vi.unstubAllGlobals());
 test("rejects a response that does not match the schema", async () => {
   answer(200, { unexpected: 1 });
   await expect(getClaim(1)).rejects.toThrow();
+});
+
+test("rejects a plain list that does not match its schema", async () => {
+  answer(200, {});
+  await expect(new QueryClient().fetchQuery({ ...connectionsQuery, retry: false })).rejects.toThrow();
+  answer(200, ["reader"]);
+  await expect(new QueryClient().fetchQuery(connectionsQuery)).resolves.toEqual(["reader"]);
 });
 
 test("throws the API's error body", async () => {
