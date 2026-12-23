@@ -13,7 +13,6 @@ type AdvanceInput struct {
 	Note   string `json:"note,omitempty" maxLength:"500"`
 }
 
-// Advance is a stored advance.
 type Advance struct {
 	AdvanceInput
 	ID          int64  `json:"id"`
@@ -70,7 +69,6 @@ func (a *App) getAdvance(ctx context.Context, q querier, userID, id int64) (*Adv
 	return first(a.loadAdvances(ctx, q, userID, "a.id = ?", id))
 }
 
-// ListAdvances lists the user's advances.
 func (a *App) ListAdvances(ctx context.Context, u *User) ([]*Advance, error) {
 	return a.loadAdvances(ctx, a.DB, u.ID, "1 = 1")
 }

@@ -30,13 +30,11 @@ type APIToken struct {
 	LastUsedAt string `json:"lastUsedAt,omitempty"`
 }
 
-// NewAPIToken is a created token with its secret.
 type NewAPIToken struct {
 	APIToken
 	Token string `json:"token" doc:"shown only once"`
 }
 
-// APITokenInput names a new token.
 type APITokenInput struct {
 	Name string `json:"name" minLength:"1" maxLength:"100"`
 }

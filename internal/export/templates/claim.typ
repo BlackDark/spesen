@@ -117,7 +117,6 @@
   keywords: (L.documentType, s.claim.number, s.user.name, s.employer.name),
 )
 
-// ── Title ──────────────────────────────────────────────────────────────
 #grid(
   columns: (1fr, auto),
   align: (left + bottom, right + bottom),
@@ -163,7 +162,6 @@
   block(fill: rgb("#fef9c3"), inset: 7pt, radius: 3pt, width: 100%, text(size: 8pt)[*#L.correction:* #s.claim.previousUnlockReason])
 }
 
-// ── Summary ────────────────────────────────────────────────────────────
 #section(L.summary)
 #block(stroke: 0.8pt + line-color, radius: 5pt, inset: 0pt, clip: true, width: 100%)[
   #set text(size: 9.5pt)
@@ -184,7 +182,6 @@
 ]
 #if t.repayment { text(size: 8pt, fill: muted, L.repaymentHint) }
 
-// ── Trips overview ─────────────────────────────────────────────────────
 #if s.trips.len() > 0 {
   section(L.trips)
   data-table(
@@ -205,7 +202,6 @@
   )
 }
 
-// ── Standalone outlays ─────────────────────────────────────────────────
 #if s.outlays.len() > 0 {
   section(L.outlays)
   data-table(
@@ -224,7 +220,6 @@
   )
 }
 
-// ── Advances ───────────────────────────────────────────────────────────
 #if s.advances.len() > 0 {
   section(L.advances)
   data-table(
@@ -236,7 +231,6 @@
   )
 }
 
-// ── Trip details ───────────────────────────────────────────────────────
 #for (i, tr) in s.trips.enumerate() {
   pagebreak(weak: true)
   let r = tr.result
@@ -314,7 +308,6 @@
     grid(columns: (1fr, auto), text(weight: "semibold", L.tripTotal), text(weight: "bold", money(r.totals.total))))
 }
 
-// ── Notes, sources, confirmation ───────────────────────────────────────
 #pagebreak(weak: true)
 #if s.issues.len() > 0 {
   section(L.notesTitle)
@@ -343,7 +336,6 @@
   [#line(length: 100%, stroke: 0.6pt) #text(size: 7.6pt, fill: muted, L.signEmployer)],
 )
 
-// ── Receipts ───────────────────────────────────────────────────────────
 #if s.receipts.len() > 0 {
   pagebreak()
   section(L.receiptIndex)

@@ -74,7 +74,6 @@ type TripInput struct {
 	Version              int          `json:"version,omitempty" doc:"required for updates (optimistic concurrency)"`
 }
 
-// Trip is a stored trip.
 type Trip struct {
 	TripInput
 	ID          int64  `json:"id"`

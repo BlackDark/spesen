@@ -21,7 +21,6 @@ import (
 // SessionCookie is the name of the session cookie.
 const SessionCookie = "spesen_session"
 
-// Config configures the HTTP layer.
 type Config struct {
 	BaseURL         string // public URL, e.g. https://spesen.example.com
 	SecureCookies   bool
@@ -31,7 +30,6 @@ type Config struct {
 	Version         string
 }
 
-// Server wires handlers to the services.
 type Server struct {
 	app  *app.App
 	cfg  Config
@@ -103,7 +101,6 @@ func userFrom(ctx context.Context) *app.User {
 	return u
 }
 
-// New builds the HTTP handler.
 func New(a *app.App, cfg Config, log *slog.Logger, spa http.Handler) http.Handler {
 	s := &Server{app: a, cfg: cfg, log: log}
 	if cfg.OIDC != nil {
@@ -198,7 +195,6 @@ func securityHeaders(next http.Handler) http.Handler {
 	})
 }
 
-// Generic input/output wrappers.
 type (
 	empty       struct{}
 	body[T any] struct{ Body T }

@@ -24,13 +24,14 @@ Read what touches your change before implementing:
 3. [docs/SPECIFICATION.md](docs/SPECIFICATION.md): required behavior and scope (P01–P22).
 4. [docs/CALCULATION_RULES.md](docs/CALCULATION_RULES.md): arithmetic and tax rules (C01–C22); required for anything that changes amounts.
 5. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): technology choices and technical constraints.
-6. [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md): scenarios A01–A39 and fixtures F01–F03 in `fixtures/core-cases.json`.
+6. [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md): scenarios A01–A40 and fixtures F01–F03 in `fixtures/core-cases.json`.
 
 - Rate data comes from the CSV datasets in `data/*.csv` (see `data/README.md`), validated and seeded on import — never hard-coded in `internal/calc`. Synthetic fixture rates stay separate.
 - `internal/calc`: the only place for calculation rules; pure functions, every result line carries a rule ID. Tests: `calc_test.go` (A01–A14) and `fixtures_test.go` (F01–F03).
 - `internal/app`: persistence, ownership checks, audit, receipts, claims and submission.
 - `internal/storage`: local and S3 object stores behind one interface and one contract test.
 - `internal/api`: Huma operations; the OpenAPI document is generated from them.
+- `internal/mcpserver`: MCP for agents at `/mcp`, authenticated by API tokens from `internal/app/apitokens.go`; tools call `internal/app`.
 - `internal/folderimport`: polls a WebDAV folder and imports its files into one account's inbox.
 - `internal/extract`: LLM providers that read receipts, behind `app.ReceiptReader`.
 - `internal/export`: Typst template and ZIP; `internal/rates`: CSV validation and seeding.

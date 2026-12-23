@@ -123,7 +123,6 @@ func (f *Files) PutFile(ctx context.Context, area, ext, src, wantSHA string) (st
 	return key, nil
 }
 
-// Open opens a stored file.
 func (f *Files) Open(ctx context.Context, key string) (io.ReadCloser, error) {
 	if err := checkKey(key); err != nil {
 		return nil, err
@@ -131,7 +130,6 @@ func (f *Files) Open(ctx context.Context, key string) (io.ReadCloser, error) {
 	return f.store.Open(ctx, key)
 }
 
-// Read returns a stored file's bytes.
 func (f *Files) Read(ctx context.Context, key string) ([]byte, error) {
 	r, err := f.Open(ctx, key)
 	if err != nil {

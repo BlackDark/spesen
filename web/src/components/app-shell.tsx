@@ -63,7 +63,6 @@ export function AppShell() {
       >
         {m.skip_to_content()}
       </a>
-      {/* Desktop sidebar */}
       <aside className="sticky top-0 hidden h-dvh flex-col border-r bg-card md:flex">
         <div className="flex items-center gap-2 px-5 py-5">
           <Logo />
@@ -117,7 +116,6 @@ export function AppShell() {
         </div>
       </aside>
 
-      {/* Mobile top bar */}
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b bg-card/95 px-4 backdrop-blur md:hidden">
         <div className="flex items-center gap-2">
           <Logo />
@@ -156,7 +154,6 @@ export function AppShell() {
         </div>
       </main>
 
-      {/* Mobile bottom navigation */}
       <nav
         aria-label={m.nav_main()}
         className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-[1fr_auto_1fr] border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"

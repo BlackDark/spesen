@@ -20,13 +20,11 @@ const (
 	ServiceFolder = "folder"
 )
 
-// ConnectionResult is the outcome of a connection test.
 type ConnectionResult struct {
 	DurationMS int64  `json:"durationMs"`
 	Error      string `json:"error,omitempty" doc:"technical reason of a failed test; absent on success"`
 }
 
-// Connections lists the configured services.
 func (a *App) Connections(u *User) ([]string, error) {
 	if !u.Admin {
 		return nil, ErrForbidden
