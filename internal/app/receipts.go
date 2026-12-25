@@ -240,7 +240,7 @@ func (a *App) receiptExpenses(ctx context.Context, receiptID int64) ([]ExpenseRe
 	return queryAll(ctx, a.DB, func(rows *sql.Rows) (e ExpenseRef, err error) {
 		var status string
 		err = rows.Scan(&e.ID, &e.TripID, &e.Date, &e.Supplier, &e.Description, &status)
-		e.Locked = status == "submitted" || status == "paid"
+		e.Locked = locksItems(status)
 		return e, err
 	}, `SELECT e.id, e.trip_id, e.date, e.supplier, e.description, coalesce(ct.status, cs.status, '')
 		FROM receipt_links l JOIN expenses e ON e.id = l.expense_id

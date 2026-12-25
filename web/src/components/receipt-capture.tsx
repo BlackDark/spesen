@@ -5,8 +5,7 @@ import { useRef } from "react";
 import { toast } from "sonner";
 import { uploadReceipt } from "@/api/gen/api";
 import { Button } from "@/components/ui/button";
-import { errorText, invalidate } from "@/lib/api";
-import { cn } from "@/lib/utils";
+import { invalidate } from "@/lib/api";
 import { m } from "@/paraglide/messages";
 
 const UPLOAD_KEY = ["uploadReceipts"];
@@ -29,7 +28,6 @@ export function useUploadReceipts() {
       invalidate("listReceipts", "getDashboard");
       toast.success(m.receipt_uploaded({ count: String(r.length) }));
     },
-    onError: (err) => toast.error(errorText(err)),
   });
 }
 
@@ -86,7 +84,7 @@ export function ReceiptCapture({
       ) : (
         <Button
           variant={variant}
-          className={cn(className)}
+          className={className}
           onClick={() => input.current?.click()}
           disabled={upload.isPending}
         >

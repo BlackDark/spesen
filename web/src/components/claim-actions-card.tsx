@@ -26,7 +26,6 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { errorText } from "@/lib/api";
 import { formatDate, todayISO } from "@/lib/format";
 import { m } from "@/paraglide/messages";
 
@@ -46,7 +45,6 @@ export function ClaimActionsCard({ p, onDone }: { p: Preview; onDone: () => void
   };
   const submit = useMutation({
     ...getSubmitClaimMutationOptions(),
-    onError: (e) => toast.error(errorText(e)),
     onSuccess: (r) => {
       onDone();
       toast.success(m.claim_submitted({ number: r.number }));

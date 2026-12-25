@@ -9,12 +9,9 @@ import (
 
 // tripLocked reports whether a trip belongs to a submitted or paid claim.
 func tripLocked(ctx context.Context, q querier, tripID int64) (bool, error) {
-	var status sql.NullString
-	err := q.QueryRowContext(ctx, `SELECT c.status FROM trips t LEFT JOIN claims c ON c.id = t.claim_id WHERE t.id = ?`, tripID).Scan(&status)
-	if err != nil {
-		return false, notFound(err)
-	}
-	return status.Valid && status.String != "draft", nil
+	var status string
+	err := q.QueryRowContext(ctx, `SELECT coalesce(c.status, '') FROM trips t LEFT JOIN claims c ON c.id = t.claim_id WHERE t.id = ?`, tripID).Scan(&status)
+	return locksItems(status), notFound(err)
 }
 
 // CreateTrip records a new trip for the user's employer.
@@ -208,12 +205,11 @@ func (a *App) loadTrips(ctx context.Context, q querier, userID int64, where stri
 
 func scanTrip(rows *sql.Rows) (*Trip, error) {
 	t := &Trip{}
-	var startAt, endAt, status string
-	if err := rows.Scan(&t.ID, &t.EmployerID, &t.ClaimID, &t.ClaimLabel, &status, &t.Purpose, &t.Destination, &startAt, &t.StartTZ, &endAt, &t.EndTZ, &t.Project, &t.Notes, &t.CrossesDateLine, &t.WorkLocation, &t.ThreeMonthAssessment, &t.Version); err != nil {
+	var startAt, endAt string
+	if err := rows.Scan(&t.ID, &t.EmployerID, &t.ClaimID, &t.ClaimLabel, &t.ClaimStatus, &t.Purpose, &t.Destination, &startAt, &t.StartTZ, &endAt, &t.EndTZ, &t.Project, &t.Notes, &t.CrossesDateLine, &t.WorkLocation, &t.ThreeMonthAssessment, &t.Version); err != nil {
 		return nil, err
 	}
-	t.ClaimStatus = status
-	t.Locked = status == "submitted" || status == "paid"
+	t.Locked = locksItems(t.ClaimStatus)
 	t.Start, t.StartDate = localString(startAt, t.StartTZ)
 	t.End, t.EndDate = localString(endAt, t.EndTZ)
 	return t, nil

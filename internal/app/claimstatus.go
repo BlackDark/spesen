@@ -6,6 +6,12 @@ import (
 	"strings"
 )
 
+// locksItems reports whether a claim with this status locks its trips, outlays
+// and advances. An item without a claim has an empty status.
+func locksItems(status string) bool {
+	return status != "" && status != "draft"
+}
+
 // UnlockClaim returns a submitted claim to draft for correction (P15). The
 // submitted versions and their exports stay unchanged.
 func (a *App) UnlockClaim(ctx context.Context, u *User, id int64, reason string) (*Claim, error) {

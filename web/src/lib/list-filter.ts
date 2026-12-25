@@ -55,11 +55,9 @@ export function filterItems<T>(
   },
 ): T[] {
   const { year, query, getDates, getFields } = opts;
-  const hasQuery = query.trim().length > 0;
-  if (year === undefined && !hasQuery) return [...items];
-  return items.filter((item) => {
-    if (year !== undefined && !getDates(item).some((d) => yearOf(d) === year)) return false;
-    if (hasQuery && !matchesQuery(query, getFields(item))) return false;
-    return true;
-  });
+  return items.filter(
+    (item) =>
+      (year === undefined || getDates(item).some((d) => yearOf(d) === year)) &&
+      matchesQuery(query, getFields(item)),
+  );
 }

@@ -76,10 +76,8 @@ func (a *App) ListAdvances(ctx context.Context, u *User) ([]*Advance, error) {
 func (a *App) loadAdvances(ctx context.Context, q querier, userID int64, where string, args ...any) ([]*Advance, error) {
 	return queryAll(ctx, q, func(rows *sql.Rows) (*Advance, error) {
 		v := &Advance{}
-		var status string
-		err := rows.Scan(&v.ID, &v.ClaimID, &status, &v.Date, &v.Amount, &v.Note)
-		v.ClaimStatus = status
-		v.Locked = status == "submitted" || status == "paid"
+		err := rows.Scan(&v.ID, &v.ClaimID, &v.ClaimStatus, &v.Date, &v.Amount, &v.Note)
+		v.Locked = locksItems(v.ClaimStatus)
 		return v, err
 	}, `SELECT a.id, a.claim_id, coalesce(c.status, ''), a.date, a.amount, a.note FROM advances a LEFT JOIN claims c ON c.id = a.claim_id WHERE a.user_id = ? AND `+where+` ORDER BY a.date DESC`, append([]any{userID}, args...)...)
 }
