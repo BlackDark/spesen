@@ -14,7 +14,7 @@ test("list pages split open and paid items with URL-persisted tabs", async ({ pa
     return (await res.json()) as { id: number };
   };
 
-  const inboxReceipt = await upload("inbox.png", 101);
+  await upload("inbox.png", 101);
   const unassignedReceipt = await upload("unassigned.png", 102);
   const assignedReceipt = await upload("assigned.png", 103);
   expect((await page.request.post(`/api/receipts/${unassignedReceipt.id}/confirm`)).ok()).toBeTruthy();
@@ -120,5 +120,4 @@ test("list pages split open and paid items with URL-persisted tabs", async ({ pa
   await page.getByRole("tab", { name: /^Zugeordnet/ }).click();
   await expect(page).toHaveURL(/\/receipts\?tab=assigned$/);
   await expect(page.getByRole("tabpanel").getByRole("button")).toHaveCount(1);
-  expect(inboxReceipt.id).toBeGreaterThan(0);
 });
