@@ -211,17 +211,17 @@ func (a *App) UpdateExpense(ctx context.Context, u *User, id int64, in ExpenseIn
 
 // DeleteExpense removes an editable expense that is not in a claim.
 func (a *App) DeleteExpense(ctx context.Context, u *User, id int64) error {
-	cur, err := a.GetExpense(ctx, u, id)
-	if err != nil {
-		return err
-	}
-	if cur.Locked {
-		return ErrLocked
-	}
-	if cur.ClaimID != nil {
-		return Invalid("expense.in_claim", "remove the outlay from its claim first")
-	}
 	return a.tx(ctx, func(tx *sql.Tx) error {
+		cur, err := first(a.loadExpenses(ctx, tx, u.ID, "e.id = ?", id))
+		if err != nil {
+			return err
+		}
+		if cur.Locked {
+			return ErrLocked
+		}
+		if cur.ClaimID != nil {
+			return Invalid("expense.in_claim", "remove the outlay from its claim first")
+		}
 		if _, err := tx.ExecContext(ctx, `DELETE FROM receipt_links WHERE expense_id = ?`, id); err != nil {
 			return err
 		}
