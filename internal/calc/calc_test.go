@@ -243,8 +243,6 @@ func TestA12ForeignCurrency(t *testing.T) {
 	e := userExpense(1, "2026-03-07", CostToolsEquipment, 4850)
 	e.Currency = "USD"
 	e.FXRate = "1.1650"
-	fri := MustDate("2026-03-06")
-	e.FXDate = &fri
 	r := run(t, Input{Outlays: []Expense{e}})
 	eq(t, "eur", r.Outlays[0].Reimbursable, Cents(4163))
 

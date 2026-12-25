@@ -98,23 +98,19 @@ func toCalcTrip(t *Trip) (calc.Trip, error) {
 		ct.Nights[calc.MustDate(n.Date)] = n.Kind
 	}
 	for i, j := range t.Journeys {
-		ct.Journeys = append(ct.Journeys, calc.Journey{ID: int64(i + 1), Date: calc.MustDate(j.Date), Vehicle: j.Vehicle, DistanceMeters: j.DistanceMeters, Description: j.Description})
+		ct.Journeys = append(ct.Journeys, calc.Journey{ID: int64(i + 1), Date: calc.MustDate(j.Date), Vehicle: j.Vehicle, DistanceMeters: j.DistanceMeters})
 	}
 	return ct, nil
 }
 
 func toCalcExpense(e *Expense, dupes map[int64]bool) calc.Expense {
 	ce := calc.Expense{
-		ID: e.ID, Date: calc.MustDate(e.Date), CostType: e.CostType, Payer: e.Payer, Supplier: e.Supplier, Description: e.Description,
+		ID: e.ID, Date: calc.MustDate(e.Date), CostType: e.CostType, Payer: e.Payer,
 		Currency: e.Currency, GrossMinor: e.GrossMinor, FXRate: e.FXRate, VATUnknown: e.VATUnknown, VAT: e.VAT, Fuel: e.Fuel, Hospitality: e.Hospitality, Recipient: e.Recipient,
 	}
 	if e.EURDebit != nil {
 		v := calc.Cents(*e.EURDebit)
 		ce.EURDebit = &v
-	}
-	if e.FXDate != "" {
-		d := calc.MustDate(e.FXDate)
-		ce.FXDate = &d
 	}
 	for _, n := range e.Nights {
 		ce.Nights = append(ce.Nights, calc.MustDate(n))

@@ -200,12 +200,9 @@ type Expense struct {
 	Date         Date         `json:"date"`
 	CostType     CostType     `json:"costType"`
 	Payer        Payer        `json:"payer"`
-	Supplier     string       `json:"supplier"`
-	Description  string       `json:"description"`
 	Currency     string       `json:"currency"`
 	GrossMinor   int64        `json:"grossMinor"`
 	FXRate       string       `json:"fxRate,omitempty"`
-	FXDate       *Date        `json:"fxDate,omitempty"`
 	EURDebit     *Cents       `json:"eurDebit,omitempty"`
 	VATUnknown   bool         `json:"vatUnknown"`
 	VAT          []VATPortion `json:"vat,omitempty"`
@@ -225,7 +222,6 @@ type Journey struct {
 	Date           Date    `json:"date"`
 	Vehicle        Vehicle `json:"vehicle"`
 	DistanceMeters int64   `json:"distanceMeters"`
-	Description    string  `json:"description"`
 }
 
 // Trip is the calculation input for one business trip.
