@@ -97,6 +97,11 @@ func (in *ExpenseInput) normalize() error {
 	if in.CostType != calc.CostHospitality {
 		in.Hospitality = nil
 	}
+	for _, p := range in.VAT {
+		if p.RateBP < 0 || (p.GrossMinor == 0 && p.StatedVAT != nil) {
+			return Invalid("expense.vat_invalid", "a VAT portion needs a rate of at least 0, and an amount when the VAT is stated")
+		}
+	}
 	if len(in.VAT) > 0 {
 		in.VATUnknown = false
 	}
