@@ -126,6 +126,8 @@ func (a *App) storeReceipt(ctx context.Context, u *User, source, filename string
 	return a.GetReceipt(ctx, u, id)
 }
 
+const maxNameBytes = 120
+
 func sanitizeName(name, ext string) string {
 	name = filepath.Base(strings.ReplaceAll(name, "\\", "/"))
 	name = strings.Map(func(r rune) rune {
@@ -137,8 +139,12 @@ func sanitizeName(name, ext string) string {
 	if name == "" || name == "." {
 		name = "beleg" + ext
 	}
-	if len(name) > 120 {
-		name = name[:120]
+	if len(name) > maxNameBytes {
+		end := filepath.Ext(name)
+		if len(end) > 10 {
+			end = ""
+		}
+		name = strings.ToValidUTF8(name[:maxNameBytes-len(end)], "") + end
 	}
 	return name
 }
