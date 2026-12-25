@@ -170,7 +170,7 @@ func (s *Server) oidcCallback(w http.ResponseWriter, r *http.Request) {
 			}
 			u, err := s.app.SessionUser(r.Context(), c.Value)
 			if err == nil {
-				err = s.app.LinkOIDC(r.Context(), u, id)
+				err = s.app.LinkOIDC(r.Context(), u, c.Value, id)
 			}
 			if err != nil {
 				http.Redirect(w, r, "/settings?error="+url.QueryEscape(errorCode(err)), http.StatusFound)

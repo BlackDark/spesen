@@ -73,15 +73,23 @@ func (a *App) OIDCLogin(ctx context.Context, id OIDCIdentity, p OIDCPolicy) (*Us
 
 // LinkOIDC links the logged-in user to an identity (explicit linking,
 // audited). An identity can be linked to one account only.
-func (a *App) LinkOIDC(ctx context.Context, u *User, id OIDCIdentity) error {
+func (a *App) LinkOIDC(ctx context.Context, u *User, session string, id OIDCIdentity) error {
 	return a.tx(ctx, func(tx *sql.Tx) error {
 		var other int64
 		err := tx.QueryRowContext(ctx, `SELECT id FROM users WHERE oidc_issuer = ? AND oidc_subject = ?`, id.Issuer, id.Subject).Scan(&other)
 		if err == nil && other != u.ID {
 			return Invalid("oidc.already_linked", "this identity is linked to another account")
 		}
-		if _, err := tx.ExecContext(ctx, `UPDATE users SET oidc_issuer = ?, oidc_subject = ? WHERE id = ?`, id.Issuer, id.Subject, u.ID); err != nil {
+		// The session may have ended, by a password change for example, while
+		// the provider was asked.
+		res, err := tx.ExecContext(ctx, `UPDATE users SET oidc_issuer = ?, oidc_subject = ?
+			WHERE id = ? AND EXISTS (SELECT 1 FROM sessions WHERE token_hash = ? AND user_id = users.id AND expires_at > ?)`,
+			id.Issuer, id.Subject, u.ID, tokenHash(session), a.stamp())
+		if err != nil {
 			return err
+		}
+		if n, _ := res.RowsAffected(); n == 0 {
+			return ErrUnauthorized
 		}
 		return a.audit(ctx, tx, u.ID, u.ID, "user", u.ID, "oidc_link", "", map[string]any{"issuer": id.Issuer})
 	})

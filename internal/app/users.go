@@ -252,7 +252,9 @@ func (a *App) ChangePassword(ctx context.Context, u *User, session, current, nex
 	}
 	return a.tx(ctx, func(tx *sql.Tx) error {
 		res, err := tx.ExecContext(ctx, `UPDATE users SET password_hash = ?
-			WHERE id = ? AND EXISTS (SELECT 1 FROM sessions WHERE token_hash = ? AND user_id = users.id)`, h, u.ID, tokenHash(session))
+			WHERE id = ? AND password_hash IS ?
+				AND EXISTS (SELECT 1 FROM sessions WHERE token_hash = ? AND user_id = users.id AND expires_at > ?)`,
+			h, u.ID, hash, tokenHash(session), a.stamp())
 		if err != nil {
 			return err
 		}
@@ -319,12 +321,15 @@ func (a *App) PasswordLogin(ctx context.Context, username, password, client stri
 	if _, err := a.DB.ExecContext(ctx, `DELETE FROM login_failures WHERE key = ? OR at < ?`, keys[0], since); err != nil {
 		return nil, "", err
 	}
+	u, err := a.UserByID(ctx, id)
+	if err != nil {
+		return nil, "", err
+	}
 	token, err := a.createSession(ctx, id, "password", hash)
 	if err != nil {
 		return nil, "", err
 	}
-	u, err := a.UserByID(ctx, id)
-	return u, token, err
+	return u, token, nil
 }
 
 func tokenHash(token string) string {
@@ -348,7 +353,7 @@ func (a *App) createSession(ctx context.Context, userID int64, method string, ve
 			return err
 		}
 		res, err := tx.ExecContext(ctx, `INSERT INTO sessions(token_hash, user_id, method, created_at, expires_at)
-			SELECT ?, id, ?, ?, ? FROM users WHERE id = ? AND (? IS NULL OR password_hash = ?)`,
+			SELECT ?, id, ?, ?, ? FROM users WHERE id = ? AND active = 1 AND (? IS NULL OR password_hash = ?)`,
 			tokenHash(token), method, now.Format(time.RFC3339), now.Add(SessionTTL).Format(time.RFC3339), userID, verified, verified)
 		if err != nil {
 			return err
