@@ -135,21 +135,16 @@ func toCalcExpense(e *Expense, dupes map[int64]bool) calc.Expense {
 // duplicateReceipts returns receipts sharing a SHA-256 with another active
 // receipt of the same user (P10: exact duplicates within the owner boundary).
 func duplicateReceipts(ctx context.Context, q querier, userID int64) (map[int64]bool, error) {
-	rows, err := q.QueryContext(ctx, `SELECT r.id FROM receipts r WHERE r.user_id = ? AND r.sha256 <> '' AND r.status <> 'void'
+	ids, err := queryIDs(ctx, q, `SELECT r.id FROM receipts r WHERE r.user_id = ? AND r.sha256 <> '' AND r.status <> 'void'
 		AND EXISTS (SELECT 1 FROM receipts d WHERE d.user_id = r.user_id AND d.sha256 = r.sha256 AND d.id <> r.id AND d.status <> 'void')`, userID)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 	out := map[int64]bool{}
-	for rows.Next() {
-		var id int64
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
+	for _, id := range ids {
 		out[id] = true
 	}
-	return out, rows.Err()
+	return out, nil
 }
 
 type frozenDay struct {

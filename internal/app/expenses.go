@@ -103,25 +103,19 @@ func (in *ExpenseInput) normalize() error {
 	return nil
 }
 
-// expenseLocked reports whether an expense is locked by a submitted claim.
-func expenseLocked(ctx context.Context, q querier, id int64) (bool, error) {
-	var status sql.NullString
-	err := q.QueryRowContext(ctx, `SELECT coalesce(ct.status, cs.status) FROM expenses e
+// requireUnlocked returns ErrLocked for an expense of a submitted claim.
+func requireUnlocked(ctx context.Context, q querier, id int64) error {
+	var status string
+	err := q.QueryRowContext(ctx, `SELECT coalesce(ct.status, cs.status, '') FROM expenses e
 		LEFT JOIN trips t ON t.id = e.trip_id LEFT JOIN claims ct ON ct.id = t.claim_id
 		LEFT JOIN claims cs ON cs.id = e.claim_id WHERE e.id = ?`, id).Scan(&status)
 	if err != nil {
-		return false, notFound(err)
+		return notFound(err)
 	}
-	return status.Valid && status.String != "draft", nil
-}
-
-// requireUnlocked returns ErrLocked for an expense of a submitted claim.
-func requireUnlocked(ctx context.Context, q querier, id int64) error {
-	locked, err := expenseLocked(ctx, q, id)
-	if err == nil && locked {
+	if locksItems(status) {
 		return ErrLocked
 	}
-	return err
+	return nil
 }
 
 // CreateExpense records a trip expense or standalone outlay.
@@ -313,13 +307,12 @@ func (a *App) loadExpenses(ctx context.Context, q querier, userID int64, where s
 
 func scanExpense(rows *sql.Rows) (*Expense, error) {
 	e := &Expense{}
-	var status, vat, nights string
+	var vat, nights string
 	var hosp sql.NullString
-	if err := rows.Scan(&e.ID, &e.EmployerID, &e.TripID, &e.ClaimID, &e.ClaimLabel, &status, &e.Date, &e.CostType, &e.Payer, &e.Supplier, &e.Description, &e.Currency, &e.GrossMinor, &e.FXRate, &e.FXDate, &e.EURDebit, &e.VATUnknown, &vat, &nights, &e.IncludesBreakfast, &e.Fuel, &hosp, &e.Recipient, &e.Version); err != nil {
+	if err := rows.Scan(&e.ID, &e.EmployerID, &e.TripID, &e.ClaimID, &e.ClaimLabel, &e.ClaimStatus, &e.Date, &e.CostType, &e.Payer, &e.Supplier, &e.Description, &e.Currency, &e.GrossMinor, &e.FXRate, &e.FXDate, &e.EURDebit, &e.VATUnknown, &vat, &nights, &e.IncludesBreakfast, &e.Fuel, &hosp, &e.Recipient, &e.Version); err != nil {
 		return nil, err
 	}
-	e.ClaimStatus = status
-	e.Locked = status == "submitted" || status == "paid"
+	e.Locked = locksItems(e.ClaimStatus)
 	_ = json.Unmarshal([]byte(vat), &e.VAT)
 	_ = json.Unmarshal([]byte(nights), &e.Nights)
 	if hosp.Valid {
