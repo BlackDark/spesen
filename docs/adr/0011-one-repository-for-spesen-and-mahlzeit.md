@@ -14,8 +14,23 @@ Mahlzeit was copied from Spesen and adapted. Its ADR 0001 keeps the apps apart b
 ## Decision
 
 - **Layout.** `apps/spesen` and `apps/mahlzeit` hold everything that belongs to one app: `cmd`, `internal`, `web`, `docker`, `docs`, `GLOSSARY.md`, `mise.toml`. Shared Go packages live in `internal/` at the root. There is one `go.mod`, still `github.com/blackdark/spesen`. Go then forbids one app to import the other's `internal`, while both can import the shared packages.
-- **One version for both apps.** release-please assigns a commit to a package by path and documents no way to count a shared directory for two packages, so with separate versions a fix in shared code could release neither app. One release builds both images. The cost: an app sometimes gets a new version without a change of its own.
-- **Nothing changes for an installation.** Image names, `SPESEN_*` and `MAHLZEIT_*` variables, cookies and databases stay. Only the version number jumps once.
+- **Each app keeps its own version, changelog and releases.** release-please runs once per app. Each run has its own config and covers the whole repository except the other app:
+
+  ```json
+  {
+    "release-type": "simple",
+    "packages": {
+      ".": {
+        "component": "spesen",
+        "changelog-path": "apps/spesen/CHANGELOG.md",
+        "exclude-paths": ["apps/mahlzeit", "docs", ".github"]
+      }
+    }
+  }
+  ```
+
+  A fix in shared code, or an update in `go.mod`, then opens a release pull request for both apps. A change in one app opens one for that app only. The tags are `spesen-v1.2.3` and `mahlzeit-v1.2.3`.
+- **Nothing changes for an installation.** Image names, `SPESEN_*` and `MAHLZEIT_*` variables, cookies and databases stay. Version numbers continue.
 - **Migrations stay in each app.** `sessions`, `login_failures` and `api_tokens` are identical in both databases, so shared code can use them. `users` and `audit_log` differ; the app passes in what the shared code needs from them.
 - **Not shared:** calculation, months, trips and claims, receipt rules, rates, PDF templates, glossaries, and the prompts for reading receipts.
 
@@ -35,13 +50,14 @@ Each step is its own pull request and leaves `main` releasable.
    - Rewrite `#123` in the imported commit messages to `BlackDark/mahlzeit#123`. Otherwise GitHub links them to the wrong pull request here.
    - Merge with a merge commit. Squash or rebase would lose the history.
    - Then change the import paths, drop the second `go.mod`, and merge the two CI workflows. CI runs an app's jobs when its directory changes, and both apps' jobs when shared code, `go.mod` or a workflow changes.
-3. **Release both apps together.**
+3. **Release each app from this repository.**
    - The owner gives this repository the *Write* role under *Manage Actions access* in the settings of the `mahlzeit` package. Without it the workflow cannot push that image.
-   - `release.yml` takes the image names from a list. Today it uses the repository name.
-   - The first shared version is one minor above the higher of the two current versions.
-   - Set `last-release-sha` to the merge commit of step 2, so that Mahlzeit's old commits stay out of the changelog. Remove it after that release.
-   - Mahlzeit's version link in the sidebar points to this repository.
-   - Check the release pull request before merging it: right version, no old commits. After the release, update both installations and log in.
+   - Add one release-please config and one manifest per app. Each manifest starts at the app's current version. The workflow runs the action twice, and a release builds only the image of its app.
+   - `release.yml` takes the app as input and reads the version from the new tag format. Today it uses the repository name and expects `v1.2.3`.
+   - Set `last-release-sha` in both configs to the merge commit of step 2, so that old commits stay out of the changelogs. Remove it from each config after that app's first release.
+   - Tag the last old Spesen release also as `spesen-v…`, so that the compare link in the first changelog works. Mahlzeit's tags get their prefix in step 2.
+   - The version link in both sidebars and the release badge in both READMEs use the new tags.
+   - Check both release pull requests before merging them: right version, no old commits. After the releases, update both installations and log in.
 4. **Close the old repository.** Transfer the open issues, which keeps comments and redirects the old links. Point its README here, then archive it. Do not delete it: old links and release notes need it.
 5. **Update the documents.** A short root `AGENTS.md` for the shared rules and one per app for its domain, a root README that links both apps, and this ADR moved to `docs/adr` at the root. Mahlzeit's ADR 0001 gets a note that points here.
 
@@ -68,6 +84,8 @@ The web apps follow only if the Go part has paid off: a pnpm workspace with the 
 - A fix in shared code is one pull request, tested against both apps.
 - A mistake in shared login code reaches both apps. Their existing login, Pocket ID and token tests stay in both.
 - CI for shared changes takes longer, because both apps are checked.
+- A commit counts for every app whose files it touches. A pull request should therefore change one app, or shared code, but not both apps for unrelated reasons.
+- Every user-visible change in shared code opens two release pull requests.
 - One issue list for both apps. Labels `spesen` and `mahlzeit` keep them apart, and commits use the app as scope, for example `fix(mahlzeit): …`.
 
 ## Considered options
@@ -75,5 +93,6 @@ The web apps follow only if the Go part has paid off: a pnpm workspace with the 
 - **Leave both repositories as they are.** No work now, and right if both apps change rarely from here on. Every shared fix stays double.
 - **A library in a third repository.** Each shared fix needs a library release and an update in both apps, and it does not help with the web code.
 - **One app with two modules.** One login and one installation, but it mixes two domains, two databases and two user models: Mahlzeit has one account, Spesen has several.
-- **Separate versions per app.** Cleaner changelogs, but see above: a shared fix could go unreleased.
+- **One version for both apps.** One release pull request, but an app would get new versions without a change of its own.
+- **One release-please config with `apps/spesen` and `apps/mahlzeit` as packages.** The usual setup, but it assigns a commit only to the package whose directory it touches. A fix in shared code would release neither app.
 - **A new repository name.** Possible later. GitHub redirects the old name, but the image name comes from `release.yml` and must not change with it.
