@@ -231,7 +231,8 @@ func (a *App) UpdateProfile(ctx context.Context, u *User, in ProfileInput) (*Use
 	return a.UserByID(ctx, u.ID)
 }
 
-func (a *App) ChangePassword(ctx context.Context, u *User, current, next string) error {
+// ChangePassword also ends every session of the user except the given one.
+func (a *App) ChangePassword(ctx context.Context, u *User, session, current, next string) error {
 	var hash sql.NullString
 	if err := a.DB.QueryRowContext(ctx, `SELECT password_hash FROM users WHERE id = ?`, u.ID).Scan(&hash); err != nil {
 		return err
@@ -251,6 +252,9 @@ func (a *App) ChangePassword(ctx context.Context, u *User, current, next string)
 	}
 	return a.tx(ctx, func(tx *sql.Tx) error {
 		if _, err := tx.ExecContext(ctx, `UPDATE users SET password_hash = ? WHERE id = ?`, h, u.ID); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `DELETE FROM sessions WHERE user_id = ? AND token_hash <> ?`, u.ID, tokenHash(session)); err != nil {
 			return err
 		}
 		return a.audit(ctx, tx, u.ID, u.ID, "user", u.ID, "password", "", nil)

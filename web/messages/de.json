@@ -385,7 +385,7 @@
   "paid_by_employer_hint": "Wird dokumentiert, aber nicht ausgezahlt.",
   "paid_on": "Bezahlt am {date}",
   "password": "Passwort",
-  "password_changed": "Passwort geändert.",
+  "password_changed": "Passwort geändert. Andere Geräte wurden abgemeldet.",
   "password_hint": "Mindestens 10 Zeichen.",
   "payer_employer": "Firma (z. B. Firmenkarte)",
   "payer_user": "mir (privat)",
