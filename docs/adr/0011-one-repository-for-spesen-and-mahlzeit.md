@@ -44,7 +44,7 @@ Mahlzeit was copied from Spesen and adapted. Its ADR 0001 keeps the apps apart b
 
 Each step is its own pull request and leaves `main` releasable.
 
-1. **Move Spesen to `apps/spesen`.** Only `git mv`, import paths, and the paths in CI, the Dockerfile, `.gitignore` and release-please. The rules in the root `.gitignore` start with `/web/`, so without this step build output would show up as new files. The Docker build context stays the repository root.
+1. **Move Spesen to `apps/spesen`.** Only `git mv`, import paths, and the paths in CI, the Dockerfile, `.gitignore`, `.dockerignore` and release-please. The ignore rules name `web/` at the root, so without this step build output would show up as new files and get into the Docker build. The Docker build context stays the repository root.
 2. **Import Mahlzeit to `apps/mahlzeit` with its history.**
    - `git filter-repo --to-subdirectory-filter apps/mahlzeit --tag-rename '':'mahlzeit-'`. Both repositories have tags such as `v0.12.0`, so the old Mahlzeit tags need the prefix.
    - Rewrite `#123` in the imported commit messages to `BlackDark/mahlzeit#123`. Otherwise GitHub links them to the wrong pull request here.
@@ -55,6 +55,7 @@ Each step is its own pull request and leaves `main` releasable.
    - Add one release-please config and one manifest per app. Each manifest starts at the app's current version. The workflow runs the action twice, and a release builds only the image of its app.
    - `release.yml` takes the app as input and reads the version from the new tag format. Today it uses the repository name and expects `v1.2.3`.
    - Set `last-release-sha` in both configs to the merge commit of step 2, so that old commits stay out of the changelogs. Remove it from each config after that app's first release.
+   - Commit the two configs as `fix: release both apps from this repository`. They lie at the root, so this commit counts for both apps and opens both release pull requests. With `ci` or `chore` there would be nothing to release, and new work waits for this step.
    - Tag the last old Spesen release also as `spesen-v…`, so that the compare link in the first changelog works. Mahlzeit's tags get their prefix in step 2.
    - The version link in both sidebars and the release badge in both READMEs use the new tags.
    - Check both release pull requests before merging them: right version, no old commits. After the releases, update both installations and log in.
@@ -63,8 +64,8 @@ Each step is its own pull request and leaves `main` releasable.
 
 Until the first Mahlzeit release from here, the way back is easy: the old repository is unchanged and can release again. After it, both repositories could push the same image, so only one may release:
 
-1. Turn off the Mahlzeit release here and let a running one finish.
-2. Set the version in the old repository's release-please manifest to the last one published from here, and bring over the fixes it contained. The next release there then gets a higher number.
+1. Turn off the Mahlzeit release here and let a running one finish. If the old repository is archived already, unarchive it.
+2. Bring everything released from here since the move back to the old repository. Set its release-please manifest to the last version published from here, and tag that commit with the version. The next release there then gets a higher number and lists only newer changes.
 3. Check that `latest` of the image is the version that should run.
 
 ## Share code
