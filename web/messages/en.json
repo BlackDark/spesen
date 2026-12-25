@@ -131,6 +131,7 @@
   "err_expense_outlay_category": "Outlays without a trip are tools, software or other.",
   "err_expense_outlay_payer": "Outlays without a trip are paid personally.",
   "err_expense_travel_category": "Trip expenses need a travel cost type.",
+  "err_expense_vat_invalid": "A VAT portion needs a rate of at least 0, and an amount when the VAT is stated.",
   "err_export_failed": "The PDF could not be generated. The claim stays a draft.",
   "err_forbidden": "Not allowed.",
   "err_fx_rate_invalid": "Invalid exchange rate.",

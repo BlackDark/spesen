@@ -131,6 +131,7 @@
   "err_expense_outlay_category": "Auslagen ohne Reise sind Werkzeug, Software oder Sonstiges.",
   "err_expense_outlay_payer": "Auslagen ohne Reise sind privat bezahlt.",
   "err_expense_travel_category": "Reiseausgaben brauchen eine Reisekostenart.",
+  "err_expense_vat_invalid": "Ein Umsatzsteuer-Anteil braucht einen Satz ab 0 und bei ausgewiesener Steuer einen Betrag.",
   "err_export_failed": "Das PDF konnte nicht erzeugt werden. Die Abrechnung bleibt ein Entwurf.",
   "err_forbidden": "Keine Berechtigung.",
   "err_fx_rate_invalid": "Ungültiger Wechselkurs.",
