@@ -108,7 +108,10 @@ func TestF01FirstWorkingFlow(t *testing.T) {
 	a := newTestApp(t)
 	ctx := context.Background()
 	admin := must(a.Setup(ctx, "tok", "tok", "user-a", "User A", "correct horse battery"))
-	u := must(a.PasswordLogin(ctx, "user-a", "correct horse battery", "test"))
+	u, _, err := a.PasswordLogin(ctx, "user-a", "correct horse battery", "test")
+	if err != nil {
+		t.Fatal(err)
+	}
 	if u.ID != admin.ID {
 		t.Fatal("login user mismatch")
 	}

@@ -2,7 +2,9 @@ package app
 
 import (
 	"context"
+	"errors"
 	"testing"
+	"time"
 )
 
 func TestChangePasswordEndsTheOtherSessions(t *testing.T) {
@@ -27,4 +29,50 @@ func TestChangePasswordEndsTheOtherSessions(t *testing.T) {
 	if _, err := a.SessionUser(ctx, other); err != ErrUnauthorized {
 		t.Fatalf("other session after the change: %v", err)
 	}
+}
+
+func TestChangePasswordNeedsALiveSession(t *testing.T) {
+	a := newTestApp(t)
+	ctx := context.Background()
+	u := newUser(t, a)
+	session := must(a.CreateSession(ctx, u.ID, "password"))
+	if err := a.EndSession(ctx, session); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.ChangePassword(ctx, u, session, "correct horse battery", "a new long password"); !errors.Is(err, ErrUnauthorized) {
+		t.Fatalf("change with an ended session: %v", err)
+	}
+	if _, _, err := a.PasswordLogin(ctx, u.Username, "correct horse battery", "test"); err != nil {
+		t.Fatalf("the password changed anyway: %v", err)
+	}
+}
+
+func TestLoginOverlappingAPasswordChangeGetsNoSession(t *testing.T) {
+	a := newTestApp(t)
+	ctx := context.Background()
+	u := newUser(t, a)
+	session := must(a.CreateSession(ctx, u.ID, "password"))
+	clock, reads := a.now, 0
+	a.now = func() time.Time {
+		if reads++; reads == 2 { // the login has checked the password and starts the session
+			if err := a.ChangePassword(ctx, u, session, "correct horse battery", "a new long password"); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return clock()
+	}
+	if _, _, err := a.PasswordLogin(ctx, u.Username, "correct horse battery", "test"); code(err) != "login.invalid" {
+		t.Fatalf("login with the replaced password: %v", err)
+	}
+	if sessionCount(t, a) != 1 {
+		t.Fatalf("want only the session that changed the password")
+	}
+}
+
+func sessionCount(t *testing.T, a *App) (n int) {
+	t.Helper()
+	if err := a.DB.QueryRow(`SELECT count(*) FROM sessions`).Scan(&n); err != nil {
+		t.Fatal(err)
+	}
+	return n
 }

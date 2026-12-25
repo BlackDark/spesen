@@ -45,7 +45,10 @@ func newUser(t *testing.T, a *App) *User {
 	t.Helper()
 	ctx := context.Background()
 	must(a.Setup(ctx, "tok", "tok", "user-a", "User A", "correct horse battery"))
-	u := must(a.PasswordLogin(ctx, "user-a", "correct horse battery", "test"))
+	u, _, err := a.PasswordLogin(ctx, "user-a", "correct horse battery", "test")
+	if err != nil {
+		t.Fatal(err)
+	}
 	must(a.SaveEmployer(ctx, u, EmployerInput{Name: "Example Company"}))
 	return u
 }

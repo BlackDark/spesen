@@ -80,11 +80,11 @@ func (s *Server) registerAuth(api huma.API) {
 				return nil, &ErrorModel{Status: 403, Code: "login.password_disabled", Message: "password login is disabled"}
 			}
 			client, _ := ctx.Value(clientKey).(string)
-			u, err := s.app.PasswordLogin(ctx, in.Body.Username, in.Body.Password, client)
+			u, token, err := s.app.PasswordLogin(ctx, in.Body.Username, in.Body.Password, client)
 			if err != nil {
 				return nil, s.fail(ctx, err)
 			}
-			return s.startSession(ctx, u, "password")
+			return s.loggedIn(ctx, u, token)
 		})
 
 	huma.Register(api, huma.Operation{OperationID: "logout", Method: http.MethodPost, Path: "/api/logout", Tags: []string{"auth"}, Summary: "End the session"},
@@ -107,6 +107,10 @@ func (s *Server) startSession(ctx context.Context, u *app.User, method string) (
 	if err != nil {
 		return nil, s.fail(ctx, err)
 	}
+	return s.loggedIn(ctx, u, token)
+}
+
+func (s *Server) loggedIn(ctx context.Context, u *app.User, token string) (*sessionOut, error) {
 	info, err := s.sessionInfo(ctx, u)
 	if err != nil {
 		return nil, s.fail(ctx, err)
