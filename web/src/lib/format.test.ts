@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   datesBetween,
+  formatMinor,
   monthRange,
   monthSpanOf,
   parseAmount,
@@ -9,6 +10,15 @@ import {
   quarterRange,
   quarterSpanOf,
 } from "./format";
+
+describe("formatMinor", () => {
+  it("uses the decimals of the currency", () => {
+    const digits = (text: string) => text.replace(/[^\d.,]/g, "");
+    expect(digits(formatMinor(100000, "JPY"))).toMatch(/^100[.,]000$/);
+    expect(digits(formatMinor(1234, "USD"))).toMatch(/^12[.,]34$/);
+    expect(digits(formatMinor(1234, "KWD"))).toMatch(/^1[.,]234$/);
+  });
+});
 
 describe("parseAmount", () => {
   it("parses German and English decimals", () => {

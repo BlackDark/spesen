@@ -6,7 +6,7 @@ import { costTypeLabel } from "@/components/common";
 import { Message } from "@/components/message";
 import { Button } from "@/components/ui/button";
 import { invalidate } from "@/lib/api";
-import { exponentOf, formatDate, formatMinor } from "@/lib/format";
+import { formatDate, formatMinor } from "@/lib/format";
 import { useSession } from "@/lib/session";
 import { m } from "@/paraglide/messages";
 
@@ -65,9 +65,7 @@ export function ReceiptReading({ receipt }: { receipt: Receipt }) {
         <p className="font-medium">{m.reading_result()}</p>
         {s.supplier ? <p>{s.supplier}</p> : null}
         {s.date ? <p>{formatDate(s.date)}</p> : null}
-        {s.grossMinor && s.currency ? (
-          <p>{formatMinor(s.grossMinor, s.currency, exponentOf(s.currency))}</p>
-        ) : null}
+        {s.grossMinor && s.currency ? <p>{formatMinor(s.grossMinor, s.currency)}</p> : null}
         {s.costType ? <p>{costTypeLabel(s.costType)}</p> : null}
         <div className="text-muted-foreground">
           <Uncertain suggestion={s} />
