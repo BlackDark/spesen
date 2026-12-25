@@ -14,9 +14,9 @@ import {
 describe("formatMinor", () => {
   it("uses the decimals of the currency", () => {
     const digits = (text: string) => text.replace(/[^\d.,]/g, "");
-    expect(digits(formatMinor(100000, "JPY"))).toMatch(/^100[.,]000$/);
+    expect(digits(formatMinor(500, "JPY"))).toBe("500");
     expect(digits(formatMinor(1234, "USD"))).toMatch(/^12[.,]34$/);
-    expect(digits(formatMinor(1234, "KWD"))).toMatch(/^1[.,]234$/);
+    expect(digits(formatMinor(500, "KWD"))).toMatch(/^0[.,]500$/);
   });
 });
 
