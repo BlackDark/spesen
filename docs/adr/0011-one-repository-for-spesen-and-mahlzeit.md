@@ -44,7 +44,7 @@ Mahlzeit was copied from Spesen and adapted. Its ADR 0001 keeps the apps apart b
 
 Each step is its own pull request and leaves `main` releasable.
 
-1. **Move Spesen to `apps/spesen`.** Only `git mv`, import paths, and the paths in CI, the Dockerfile and release-please. The Docker build context stays the repository root.
+1. **Move Spesen to `apps/spesen`.** Only `git mv`, import paths, and the paths in CI, the Dockerfile, `.gitignore` and release-please. The rules in the root `.gitignore` start with `/web/`, so without this step build output would show up as new files. The Docker build context stays the repository root.
 2. **Import Mahlzeit to `apps/mahlzeit` with its history.**
    - `git filter-repo --to-subdirectory-filter apps/mahlzeit --tag-rename '':'mahlzeit-'`. Both repositories have tags such as `v0.12.0`, so the old Mahlzeit tags need the prefix.
    - Rewrite `#123` in the imported commit messages to `BlackDark/mahlzeit#123`. Otherwise GitHub links them to the wrong pull request here.
@@ -61,7 +61,11 @@ Each step is its own pull request and leaves `main` releasable.
 4. **Close the old repository.** Transfer the open issues, which keeps comments and redirects the old links. Point its README here, then archive it. Do not delete it: old links and release notes need it.
 5. **Update the documents.** A short root `AGENTS.md` for the shared rules and one per app for its domain, a root README that links both apps, and this ADR moved to `docs/adr` at the root. Mahlzeit's ADR 0001 gets a note that points here.
 
-Until step 4, the way back is easy: the old repository is unchanged and can release again.
+Until the first Mahlzeit release from here, the way back is easy: the old repository is unchanged and can release again. After it, both repositories could push the same image, so only one may release:
+
+1. Turn off the Mahlzeit release here and let a running one finish.
+2. Set the version in the old repository's release-please manifest to the last one published from here, and bring over the fixes it contained. The next release there then gets a higher number.
+3. Check that `latest` of the image is the version that should run.
 
 ## Share code
 
