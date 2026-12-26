@@ -389,3 +389,24 @@ func TestSessionNamesReaderToUsersOnly(t *testing.T) {
 		t.Errorf("reader for visitor %q, user %q", visitor.ReceiptReader, user.ReceiptReader)
 	}
 }
+
+func TestPasswordChangeKeepsOnlyTheCallersSession(t *testing.T) {
+	s := newServer(t)
+	caller := s.client(t)
+	if st := caller.do("POST", "/api/setup", map[string]any{"token": "setup-token", "username": "max", "name": "Max", "password": "correct horse battery"}, nil); st != 200 {
+		t.Fatalf("setup: %d", st)
+	}
+	other := s.client(t)
+	if st := other.do("POST", "/api/login", map[string]any{"username": "max", "password": "correct horse battery"}, nil); st != 200 {
+		t.Fatalf("login: %d", st)
+	}
+	if st := caller.do("POST", "/api/me/password", map[string]any{"current": "correct horse battery", "next": "a new long password"}, nil); st != 204 {
+		t.Fatalf("change password: %d", st)
+	}
+	if st := caller.do("GET", "/api/me", nil, nil); st != 200 {
+		t.Fatalf("caller after the change: %d", st)
+	}
+	if st := other.do("GET", "/api/me", nil, nil); st != 401 {
+		t.Fatalf("other session after the change: %d", st)
+	}
+}

@@ -385,7 +385,7 @@
   "paid_by_employer_hint": "Documented but not paid out.",
   "paid_on": "Paid on {date}",
   "password": "Password",
-  "password_changed": "Password changed.",
+  "password_changed": "Password changed. Other devices were logged out.",
   "password_hint": "At least 10 characters.",
   "payer_employer": "Employer (e.g. company card)",
   "payer_user": "me (personally)",
