@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/blackdark/spesen/internal/calc"
 )
@@ -29,5 +30,34 @@ func TestCreateExpenseRejectsVATPortionsTheCalculationCannotUse(t *testing.T) {
 				t.Errorf("dashboard: %v", err)
 			}
 		})
+	}
+}
+
+func TestDeleteExpenseNeverTakesAnOutlayOutOfAClaim(t *testing.T) {
+	a := newTestApp(t)
+	ctx := context.Background()
+	u := newUser(t, a)
+	claim := must(a.CreateClaim(ctx, u, ClaimInput{PeriodStart: "2026-05-01", PeriodEnd: "2026-05-31"}))
+	// The pool has one connection and serves its waiters in random order, so repeat
+	// until both orders have certainly happened.
+	for range 20 {
+		e := must(a.CreateExpense(ctx, u, ExpenseInput{Date: "2026-05-04", CostType: "tools_equipment", Payer: "user", Currency: "EUR", GrossMinor: 1999, VATUnknown: true}))
+		conn := must(a.DB.Conn(ctx))
+		waiting := a.DB.Stats().WaitCount
+		deleted, added := make(chan error, 1), make(chan error, 1)
+		go func() { deleted <- a.DeleteExpense(ctx, u, e.ID) }()
+		go func() {
+			_, err := a.SetClaimItem(ctx, u, claim.ID, ClaimItem{Kind: "outlay", ID: e.ID}, true)
+			added <- err
+		}()
+		for a.DB.Stats().WaitCount < waiting+2 {
+			time.Sleep(time.Millisecond)
+		}
+		if err := conn.Close(); err != nil {
+			t.Fatal(err)
+		}
+		if delErr, addErr := <-deleted, <-added; (delErr == nil) == (addErr == nil) {
+			t.Fatalf("delete: %v, add to the claim: %v; exactly one must succeed", delErr, addErr)
+		}
 	}
 }

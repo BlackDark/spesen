@@ -1,6 +1,8 @@
 package calc
 
 import (
+	"maps"
+	"slices"
 	"sort"
 	"time"
 
@@ -166,7 +168,7 @@ func (c *computer) allocate(e *dateEntitlement, d Date, cands []candidate, touch
 		e.rules = append(e.rules, RuleFrozen)
 	}
 	if e.remainder < 0 {
-		for claim := range frozenClaims {
+		for _, claim := range slices.Sorted(maps.Keys(frozenClaims)) {
 			for _, t := range editable {
 				c.issue(Issue{Severity: Blocker, RuleID: RuleFrozen, Code: "meal.overallocated", TripID: t.ID, Date: d.String(), Params: map[string]string{"claim": claim, "frozen": e.frozen.String(), "entitlement": e.after.String()}})
 			}

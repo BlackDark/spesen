@@ -2,6 +2,7 @@ package calc
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 )
@@ -305,6 +306,24 @@ func TestFrozenAllocation(t *testing.T) {
 	locked.FrozenMeals[MustDate("2026-03-02")] = 2800
 	r = run(t, Input{Trips: []Trip{locked, later}})
 	eq(t, "overallocated", hasIssue(r, "meal.overallocated"), true)
+}
+
+func TestOverallocatedIssuesKeepTheirOrder(t *testing.T) {
+	var trips []Trip
+	var want []string
+	for i := range 8 {
+		tr := trip(int64(i+1), "2026-03-02 06:30", "2026-03-02 10:00")
+		tr.Locked, tr.FrozenClaim, tr.FrozenMeals = true, fmt.Sprintf("A-2026-%03d", i+1), map[Date]Cents{MustDate("2026-03-02"): 1400}
+		trips, want = append(trips, tr), append(want, tr.FrozenClaim)
+	}
+	r := run(t, Input{Trips: append(trips, trip(9, "2026-03-02 13:00", "2026-03-02 18:00"))})
+	var got []string
+	for _, is := range r.Issues {
+		if is.Code == "meal.overallocated" {
+			got = append(got, is.Params["claim"])
+		}
+	}
+	eq(t, "claims", strings.Join(got, " "), strings.Join(want, " "))
 }
 
 func TestReturnFromAbroadUsesLastForeignBusinessLocation(t *testing.T) {
