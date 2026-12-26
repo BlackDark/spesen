@@ -1,7 +1,7 @@
 # Example deployment. TLS terminates at your reverse proxy (Traefik, Caddy …).
 services:
   spesen:
-    image: ghcr.io/blackdark/spesen:latest@sha256:d39048922518ff7ad6d042065fdd627b94f2169126dea872e3d3ddcc8a456083
+    image: ghcr.io/blackdark/spesen:latest@sha256:abaf70481f11b477c4cce0e404407b8062e3fdc223f292460a61f66cbe7747cf
     restart: unless-stopped
     read_only: true
     tmpfs:
