@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.13.0](https://github.com/BlackDark/spesen/compare/v0.12.1...v0.13.0) (2026-12-26)
+
+
+### Features
+
+* **auth:** end the user's other sessions on a password change ([#204](https://github.com/BlackDark/spesen/issues/204)) ([2d2aea9](https://github.com/BlackDark/spesen/commit/2d2aea96fafd1bee78f66635d16e7d6325f8a1a0))
+
+
+### Bug Fixes
+
+* delete expenses safely, keep file extensions, fix blocker order ([#203](https://github.com/BlackDark/spesen/issues/203)) ([fe5420a](https://github.com/BlackDark/spesen/commit/fe5420a57164cbed1fbcddfec73d7416b34c1609))
+* **deps:** update go modules (non-major) ([#211](https://github.com/BlackDark/spesen/issues/211)) ([0150e6e](https://github.com/BlackDark/spesen/commit/0150e6ebe108275ef0bb3d7387787327c9acf218))
+* **expenses:** reject VAT portions that crash the calculation ([#201](https://github.com/BlackDark/spesen/issues/201)) ([f617caa](https://github.com/BlackDark/spesen/commit/f617caab65e8ceb096ecb486405d662ff06bdb88))
+* **web:** show foreign amounts with the decimals of their currency ([#202](https://github.com/BlackDark/spesen/issues/202)) ([036547b](https://github.com/BlackDark/spesen/commit/036547bdfa1c953cc4a2c03f6ad9e08a66774651))
+
+
+### Refactoring
+
+* **deps:** update dependencies (non-major) ([#212](https://github.com/BlackDark/spesen/issues/212)) ([1e0f2dd](https://github.com/BlackDark/spesen/commit/1e0f2dd30b0b901bec255d86ad1a848a8df731a3))
+* **deps:** update dependency lucide-react to v1.96.0 ([#213](https://github.com/BlackDark/spesen/issues/213)) ([54a75c3](https://github.com/BlackDark/spesen/commit/54a75c3b8e7873288743d7a30c88288433132913))
+* remove unused calculation input and duplicated rules ([#200](https://github.com/BlackDark/spesen/issues/200)) ([5bf5f75](https://github.com/BlackDark/spesen/commit/5bf5f75f573db9afd3d4b8043cdfd9f75c0c40a2))
+
 ## [0.12.1](https://github.com/BlackDark/spesen/compare/v0.12.0...v0.12.1) (2026-12-22)
 
 
