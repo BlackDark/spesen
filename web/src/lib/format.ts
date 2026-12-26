@@ -31,7 +31,8 @@ export function formatCountry(iso: string): string {
 }
 
 /** Formats an amount in minor units of any currency. */
-export function formatMinor(minor: number, currency: string, exponent = 2): string {
+export function formatMinor(minor: number, currency: string): string {
+  const exponent = exponentOf(currency);
   return new Intl.NumberFormat(intlLocale(), {
     style: "currency",
     currency,
