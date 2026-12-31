@@ -21,24 +21,28 @@ type Typst struct {
 	Timeout time.Duration
 }
 
-// Compile compiles main.typ in dir to out. format is "pdf" or "png"; inputs
-// are key=value pairs the template reads from sys.inputs.
-func (t *Typst) Compile(ctx context.Context, dir, main, out, format string, ppi int, inputs ...string) error {
+type compileOpts struct {
+	format string
+	ppi    int
+	inputs []string
+}
+
+func (t *Typst) compile(ctx context.Context, dir, main, out string, opts compileOpts) error {
 	timeout := t.Timeout
 	if timeout == 0 {
 		timeout = 60 * time.Second
 	}
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
-	args := []string{"compile", "--root", dir, "--format", format}
+	args := []string{"compile", "--root", dir, "--format", opts.format}
 	if t.FontDir != "" {
 		args = append(args, "--font-path", t.FontDir, "--ignore-system-fonts")
 	}
-	for _, in := range inputs {
+	for _, in := range opts.inputs {
 		args = append(args, "--input", in)
 	}
-	if format == "png" {
-		args = append(args, "--ppi", strconv.Itoa(ppi), "--pages", "1")
+	if opts.format == "png" {
+		args = append(args, "--ppi", strconv.Itoa(opts.ppi), "--pages", "1")
 	}
 	args = append(args, filepath.Join(dir, main), out)
 	cmd := exec.CommandContext(ctx, t.Bin, args...)
@@ -76,7 +80,7 @@ func (t *Typst) PDFInfo(ctx context.Context, pdf []byte) (int, error) {
 	if err := os.WriteFile(filepath.Join(dir, "main.typ"), []byte(src), 0o600); err != nil {
 		return 0, err
 	}
-	err = t.Compile(ctx, dir, "main.typ", filepath.Join(dir, "out.pdf"), "pdf", 0)
+	err = t.compile(ctx, dir, "main.typ", filepath.Join(dir, "out.pdf"), compileOpts{format: "pdf"})
 	if ce, ok := errors.AsType[*CompileError](err); ok {
 		if m := pageHint.FindStringSubmatch(ce.Output); m != nil {
 			return strconv.Atoi(m[1])
@@ -110,7 +114,7 @@ func (t *Typst) Preview(ctx context.Context, file []byte, ext string, page, widt
 		return nil, err
 	}
 	out := filepath.Join(dir, "out.png")
-	if err := t.Compile(ctx, dir, "main.typ", out, "png", 96); err != nil {
+	if err := t.compile(ctx, dir, "main.typ", out, compileOpts{format: "png", ppi: 96}); err != nil {
 		return nil, err
 	}
 	return os.ReadFile(out)

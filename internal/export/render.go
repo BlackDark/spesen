@@ -67,10 +67,10 @@ func Build(ctx context.Context, t *Typst, snap *Snapshot, countries map[string]s
 		return nil, err
 	}
 	pdfPath, summaryPath := filepath.Join(dir, "claim.pdf"), filepath.Join(dir, "summary.pdf")
-	if err := t.Compile(ctx, dir, "claim.typ", pdfPath, "pdf", 0); err != nil {
+	if err := t.compile(ctx, dir, "claim.typ", pdfPath, compileOpts{format: "pdf"}); err != nil {
 		return nil, err
 	}
-	if err := t.Compile(ctx, dir, "claim.typ", summaryPath, "pdf", 0, "variant=summary"); err != nil {
+	if err := t.compile(ctx, dir, "claim.typ", summaryPath, compileOpts{format: "pdf", inputs: []string{"variant=summary"}}); err != nil {
 		return nil, err
 	}
 	pdf, err := os.ReadFile(pdfPath)
