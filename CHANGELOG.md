@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.13.1](https://github.com/BlackDark/spesen/compare/v0.13.0...v0.13.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **export:** export claims with PDF 2.0 receipts ([9e02ac6](https://github.com/BlackDark/spesen/commit/9e02ac6e0baaa089e10d72a368f6e804a7b6e96f))
+* **web:** make status banners show one icon and color per state ([#223](https://github.com/BlackDark/spesen/issues/223)) ([b89c531](https://github.com/BlackDark/spesen/commit/b89c531df6486bda2e9d2cff301cabada78a2023))
+
+
+### Refactoring
+
+* **deps:** update dependency @tanstack/react-router to v1.172.0 ([#217](https://github.com/BlackDark/spesen/issues/217)) ([245e838](https://github.com/BlackDark/spesen/commit/245e838d1bfb8e8eaec965845264f88810651ace))
+* **export:** unexport Typst compile with options struct ([6cbcb83](https://github.com/BlackDark/spesen/commit/6cbcb8320e94e55326c25726eb7331772aedc3f6))
+
 ## [0.13.0](https://github.com/BlackDark/spesen/compare/v0.12.1...v0.13.0) (2026-12-26)
 
 
