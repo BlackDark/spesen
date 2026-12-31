@@ -21,14 +21,16 @@ const issueColor = {
 const bySeverity = (issues: Issue[], severity: keyof typeof issueIcon) =>
   issues.filter((i) => i.severity === severity);
 
-/** Lists blockers, warnings and notices with translated texts; `subject` names what an issue is about. */
+/** Lists blockers, warnings and notices with translated texts; `subject` names what an issue is about, `bullets` replaces the severity icons. */
 export function IssueList({
   issues,
   subject,
+  bullets = false,
   className,
 }: {
   issues: Issue[];
   subject?: (issue: Issue) => React.ReactNode;
+  bullets?: boolean;
   className?: string;
 }) {
   if (!issues.length) return null;
@@ -40,7 +42,13 @@ export function IssueList({
         const about = subject?.(is);
         return (
           <li key={`${is.code}-${i}`} className="flex gap-2 text-sm">
-            <Icon className={cn("mt-0.5 size-4 shrink-0", issueColor[sev])} />
+            {bullets ? (
+              <span aria-hidden className="select-none">
+                •
+              </span>
+            ) : (
+              <Icon className={cn("mt-0.5 size-4 shrink-0", issueColor[sev])} />
+            )}
             <span className="min-w-0 wrap-anywhere">
               {about ? <span className="font-medium text-foreground">{about}: </span> : null}
               <span>{issueText(is.code, is.params)}</span>
@@ -109,12 +117,12 @@ export function IssueAlerts({
     <>
       {blockers.length ? (
         <Message variant="error" title={m.blockers_title()}>
-          <IssueList issues={blockers} subject={subject} className="mt-1" />
+          <IssueList issues={blockers} subject={subject} bullets className="gap-1" />
         </Message>
       ) : null}
       {warnings.length ? (
         <Message variant="warning" title={m.warnings_title()}>
-          <IssueList issues={warnings} subject={subject} className="mt-1" />
+          <IssueList issues={warnings} subject={subject} bullets className="gap-1" />
         </Message>
       ) : null}
     </>

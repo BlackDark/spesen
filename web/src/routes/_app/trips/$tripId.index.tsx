@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { CarIcon, LockIcon, MoreHorizontalIcon, PencilIcon, Trash2Icon } from "lucide-react";
+import { CarIcon, MoreHorizontalIcon, PencilIcon, Trash2Icon } from "lucide-react";
 import { toast } from "sonner";
 import { getDeleteTripMutationOptions, getGetTripQueryOptions } from "@/api/gen/api";
 import { BackLink, costTypeLabel, Money, PageHeader, Row } from "@/components/common";
@@ -91,10 +91,7 @@ function TripPage() {
 
       {trip.locked ? (
         <Message className="mb-4" title={m.trip_locked({ claim: trip.claimLabel ?? "" })}>
-          <span className="inline-flex items-center gap-1">
-            <LockIcon className="size-3.5" />
-            {m.trip_locked_text()}
-          </span>
+          {m.trip_locked_text()}
         </Message>
       ) : null}
 

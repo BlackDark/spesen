@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { CheckCircle2Icon, Trash2Icon } from "lucide-react";
+import { Trash2Icon } from "lucide-react";
 import {
   getDeleteClaimMutationOptions,
   getGetClaimQueryOptions,
@@ -71,7 +71,7 @@ function ClaimPage() {
       />
 
       <div className="grid gap-4 lg:grid-cols-[1fr_21rem]">
-        <div className="grid min-w-0 gap-4">
+        <div className="grid min-w-0 content-start gap-4">
           {draft ? <IssuesCard p={p} /> : null}
 
           <ClaimItems
@@ -121,11 +121,8 @@ function SummaryCard({ p }: { p: Preview }) {
 function IssuesCard({ p }: { p: Preview }) {
   if (!p.blockers.length && !p.warnings.length && !p.notices.length) {
     return (
-      <Message title={m.ready_to_submit()}>
-        <span className="inline-flex items-center gap-1">
-          <CheckCircle2Icon className="size-4 text-success" />
-          {m.ready_to_submit_text()}
-        </span>
+      <Message variant="success" title={m.ready_to_submit()} className="items-center">
+        {m.ready_to_submit_text()}
       </Message>
     );
   }
