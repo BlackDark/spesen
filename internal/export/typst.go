@@ -22,9 +22,10 @@ type Typst struct {
 }
 
 type compileOpts struct {
-	format string
-	ppi    int
-	inputs []string
+	format      string
+	ppi         int
+	pdfStandard string
+	inputs      []string
 }
 
 func (t *Typst) compile(ctx context.Context, dir, main, out string, opts compileOpts) error {
@@ -37,6 +38,9 @@ func (t *Typst) compile(ctx context.Context, dir, main, out string, opts compile
 	args := []string{"compile", "--root", dir, "--format", opts.format}
 	if t.FontDir != "" {
 		args = append(args, "--font-path", t.FontDir, "--ignore-system-fonts")
+	}
+	if opts.pdfStandard != "" {
+		args = append(args, "--pdf-standard", opts.pdfStandard)
 	}
 	for _, in := range opts.inputs {
 		args = append(args, "--input", in)

@@ -9,6 +9,7 @@ import (
 	"encoding/csv"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"os"
@@ -67,7 +68,7 @@ func Build(ctx context.Context, t *Typst, snap *Snapshot, countries map[string]s
 		return nil, err
 	}
 	pdfPath, summaryPath := filepath.Join(dir, "claim.pdf"), filepath.Join(dir, "summary.pdf")
-	if err := t.compile(ctx, dir, "claim.typ", pdfPath, compileOpts{format: "pdf"}); err != nil {
+	if err := compileClaimPDF(ctx, t, dir, pdfPath); err != nil {
 		return nil, err
 	}
 	if err := t.compile(ctx, dir, "claim.typ", summaryPath, compileOpts{format: "pdf", inputs: []string{"variant=summary"}}); err != nil {
@@ -91,6 +92,20 @@ func Build(ctx context.Context, t *Typst, snap *Snapshot, countries map[string]s
 		return nil, err
 	}
 	return &Artifacts{PDFPath: pdfPath, SummaryPath: summaryPath, ZipPath: zipPath, PDFSHA: hexSum(pdf), SummarySHA: hexSum(summary), ZipSHA: hexSum(archive)}, nil
+}
+
+func compileClaimPDF(ctx context.Context, t *Typst, dir, out string) error {
+	err := t.compile(ctx, dir, "claim.typ", out, compileOpts{format: "pdf"})
+	// Typst defaults to PDF 1.7 and refuses to embed a PDF 2.0 receipt (header or catalog /Version).
+	if isPDFVersionTooHigh(err) {
+		err = t.compile(ctx, dir, "claim.typ", out, compileOpts{format: "pdf", pdfStandard: "2.0"})
+	}
+	return err
+}
+
+func isPDFVersionTooHigh(err error) bool {
+	ce, ok := errors.AsType[*CompileError](err)
+	return ok && strings.Contains(ce.Output, "the version of the PDF is too high")
 }
 
 type zipEntry struct {

@@ -14,7 +14,7 @@ import (
 )
 
 // typstPDF compiles a document with the given number of pages.
-func typstPDF(t *testing.T, pages int) []byte {
+func typstPDF(t *testing.T, pages int, extraArgs ...string) []byte {
 	t.Helper()
 	dir := t.TempDir()
 	src := fmt.Sprintf("#for i in range(%d) { [Beleg Seite #(i + 1)]; if i < %d { pagebreak() } }", pages, pages-1)
@@ -22,7 +22,9 @@ func typstPDF(t *testing.T, pages int) []byte {
 		t.Fatal(err)
 	}
 	out := filepath.Join(dir, "doc.pdf")
-	if b, err := exec.Command(typstBin(t), "compile", "--root", dir, filepath.Join(dir, "doc.typ"), out).CombinedOutput(); err != nil {
+	args := append([]string{"compile", "--root", dir}, extraArgs...)
+	args = append(args, filepath.Join(dir, "doc.typ"), out)
+	if b, err := exec.Command(typstBin(t), args...).CombinedOutput(); err != nil {
 		t.Fatalf("typst: %v\n%s", err, b)
 	}
 	return must(os.ReadFile(out))
@@ -132,5 +134,99 @@ func TestA22PDFImagesCarryNoMetadata(t *testing.T) {
 	archive, _ := must2(a.VersionFile(ctx, u, claim.ID, 1, "zip"))
 	if !bytes.Equal(unzip(t, archive)["evidence/"+r.Number+".jpg"], original) {
 		t.Error("the ZIP must hold the unchanged original")
+	}
+}
+
+func minimalPDF(headerVersion, catalogVersion string) []byte {
+	var buf bytes.Buffer
+	fmt.Fprintf(&buf, "%%PDF-%s\n", headerVersion)
+	var offsets []int
+	writeObj := func(id int, body string) {
+		offsets = append(offsets, buf.Len())
+		fmt.Fprintf(&buf, "%d 0 obj\n%s\nendobj\n", id, body)
+	}
+	ver := ""
+	if catalogVersion != "" {
+		ver = " /Version /" + catalogVersion
+	}
+	writeObj(1, fmt.Sprintf("<< /Type /Catalog%s /Pages 2 0 R >>", ver))
+	writeObj(2, "<< /Type /Pages /Kids [3 0 R] /Count 1 >>")
+	writeObj(3, "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Resources << >> >>")
+	xref := buf.Len()
+	buf.WriteString("xref\n0 4\n0000000000 65535 f \n")
+	for _, off := range offsets {
+		fmt.Fprintf(&buf, "%010d 00000 n \n", off)
+	}
+	fmt.Fprintf(&buf, "trailer\n<< /Size 4 /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n", xref)
+	return buf.Bytes()
+}
+
+func TestSubmitClaimWithPDFVersions(t *testing.T) {
+	type pdfInput struct {
+		data  []byte
+		pages int
+	}
+	cases := []struct {
+		name           string
+		pdfs           func(*testing.T) []pdfInput
+		wantFullHeader string
+	}{
+		{"pdf 1.7 stays 1.7", func(t *testing.T) []pdfInput {
+			return []pdfInput{{typstPDF(t, 2), 2}}
+		}, "%PDF-1.7"},
+		{"pdf 2.0 header", func(t *testing.T) []pdfInput {
+			return []pdfInput{{typstPDF(t, 2, "--pdf-standard", "2.0"), 2}}
+		}, "%PDF-2.0"},
+		{"pdf 1.7 header with 2.0 catalog", func(*testing.T) []pdfInput {
+			return []pdfInput{{minimalPDF("1.7", "2.0"), 1}}
+		}, "%PDF-2.0"},
+		{"mixed 1.7 and 2.0", func(t *testing.T) []pdfInput {
+			return []pdfInput{{typstPDF(t, 1), 1}, {typstPDF(t, 2, "--pdf-standard", "2.0"), 2}}
+		}, "%PDF-2.0"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			a := newTestApp(t)
+			ctx := context.Background()
+			u := newUser(t, a)
+			inputs := tc.pdfs(t)
+			var receiptIDs []int64
+			originals := map[string][]byte{}
+			wantPages := 0
+			for i, in := range inputs {
+				r := must(a.Upload(ctx, u, fmt.Sprintf("rechnung-%d.pdf", i+1), in.data, ""))
+				if r.Pages != in.pages {
+					t.Fatalf("receipt %d pages = %d, want %d", i+1, r.Pages, in.pages)
+				}
+				r = must(a.ConfirmReceipt(ctx, u, r.ID))
+				receiptIDs = append(receiptIDs, r.ID)
+				originals[r.Number] = in.data
+				wantPages += in.pages
+			}
+			must(a.CreateExpense(ctx, u, ExpenseInput{Date: "2026-06-10", CostType: "tools_equipment", Payer: "user", Supplier: "Werkzeug", Currency: "EUR", GrossMinor: 2390, VATUnknown: true, ReceiptIDs: receiptIDs}))
+			c := must(a.CreateClaim(ctx, u, ClaimInput{PeriodStart: "2026-06-01", PeriodEnd: "2026-06-30"}))
+			claim, _ := submit(t, a, u, c.ID)
+
+			full, _ := must2(a.VersionFile(ctx, u, claim.ID, 1, "pdf"))
+			summary, _ := must2(a.VersionFile(ctx, u, claim.ID, 1, "summary"))
+			if !bytes.HasPrefix(full, []byte(tc.wantFullHeader)) {
+				t.Errorf("full PDF header = %q, want prefix %q", full[:min(8, len(full))], tc.wantFullHeader)
+			}
+			if !bytes.HasPrefix(summary, []byte("%PDF-1.7")) {
+				t.Errorf("summary PDF header = %q, want %%PDF-1.7", summary[:min(8, len(summary))])
+			}
+			fullPages := must(a.Typst.PDFInfo(ctx, full))
+			summaryPages := must(a.Typst.PDFInfo(ctx, summary))
+			if fullPages != summaryPages+wantPages {
+				t.Errorf("pages: full %d, summary %d, receipts %d", fullPages, summaryPages, wantPages)
+			}
+			archive, _ := must2(a.VersionFile(ctx, u, claim.ID, 1, "zip"))
+			files := unzip(t, archive)
+			for num, orig := range originals {
+				if !bytes.Equal(files["evidence/"+num+".pdf"], orig) {
+					t.Errorf("ZIP entry evidence/%s.pdf differs from original", num)
+				}
+			}
+		})
 	}
 }
