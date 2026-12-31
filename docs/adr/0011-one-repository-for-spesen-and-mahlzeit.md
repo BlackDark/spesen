@@ -13,14 +13,16 @@ Mahlzeit was copied from Spesen and adapted. Its ADR 0001 keeps the apps apart b
 
 ## Decision
 
-- **Layout.** `apps/spesen` and `apps/mahlzeit` hold everything that belongs to one app: `cmd`, `internal`, `web`, `docker`, `docs`, `GLOSSARY.md`, `mise.toml` (app tasks only). Tool versions (`[tools]`: Go, Node, pnpm, Typst) stay in one root `mise.toml` so `jdx/mise-action` finds them and both apps stay on the same toolchain. Shared Go packages live in `internal/` at the root. There is one `go.mod`, still `github.com/blackdark/spesen`. Go then forbids one app to import the other's `internal`, while both can import the shared packages.
-- **Each app keeps its own version, changelog and releases.** release-please runs once per app. Each run has its own config and covers the whole repository except the other app:
+- **Layout.** `apps/spesen` and `apps/mahlzeit` hold everything that belongs to one app: `cmd`, `internal`, `web`, `docker`, `docs`, `GLOSSARY.md`, `CHANGELOG.md`, `README.md`, `mise.toml` (app tasks only), plus app-specific files and directories (`data`, `fixtures`, `compose.yaml`, `.env.example`, `NOTICE` for Spesen; `deploy` for Mahlzeit). Tool versions (`[tools]`: Go, Node, pnpm, Typst) and a shared check task live in one root `mise.toml`, so `jdx/mise-action` finds them, both apps stay on the same toolchain, and root `internal/` gets tested locally. Shared Go packages live in `internal/` at the root. There is one `go.mod`, still `github.com/blackdark/spesen`. Go then forbids one app to import the other's `internal`, while both can import the shared packages.
+- **Each app keeps its own version, changelog and releases.** release-please runs once per app. Each run has its own config (dropping `"include-component-in-tag": false` while keeping `changelog-sections`) and covers the whole repository except the other app:
 
   ```json
   {
     "release-type": "simple",
     "separate-pull-requests": true,
     "make-latest": false,
+    "label": "autorelease: pending:spesen",
+    "release-label": "autorelease: tagged:spesen",
     "packages": {
       ".": {
         "component": "spesen",
@@ -31,7 +33,7 @@ Mahlzeit was copied from Spesen and adapted. Its ADR 0001 keeps the apps apart b
   }
   ```
 
-  `"separate-pull-requests": true` is required: without it, release-please puts both runs on the same `release-please--branches--main` branch, so the second run overwrites the first app's open release pull request. With it, each app gets its own branch (`…--components--spesen` and `…--components--mahlzeit`) and its own release check. `"make-latest": false` stops GitHub's `/releases/latest` from flipping between apps.
+  `"separate-pull-requests": true` is required: without it, release-please puts both runs on `release-please--branches--main`, so the second run overwrites the first app's open release pull request. With it, each app gets its own branch (`…--components--spesen` and `…--components--mahlzeit`). Distinct `label` and `release-label` values per app (`:spesen` / `:mahlzeit`) are also required: release-please aborts `createPullRequests()` whenever any merged pull request still carries its pending label, regardless of component, so sharing `autorelease: pending` lets one app block the other. `"make-latest": false` stops GitHub's `/releases/latest` from flipping between apps.
 
   A fix in shared code, or an update in `go.mod`, then opens a release pull request for both apps. A change in one app opens one for that app only. `exclude-paths` matches directories only, not files at the repository root, so edits to root files such as `README.md` or `AGENTS.md` use `chore:` (or `docs` is hidden in `changelog-sections`) when they should not trigger a release. The tags are `spesen-v1.2.3` and `mahlzeit-v1.2.3`.
 - **Nothing changes for an installation.** Image names, `SPESEN_*` and `MAHLZEIT_*` variables, cookies and databases stay. Version numbers continue.
@@ -46,32 +48,40 @@ Mahlzeit was copied from Spesen and adapted. Its ADR 0001 keeps the apps apart b
 
 ## Move
 
-Each step is its own pull request and leaves `main` releasable.
+Each step is its own pull request and leaves `main` green in CI. Releases stay paused across steps 1 and 2 and resume in step 3.
 
-1. **Move Spesen to `apps/spesen`.** Only `git mv`, import paths, and the paths in CI, the Dockerfile, `compose.yaml`, `.gitignore`, `.dockerignore` and release-please. Update the raw `compose.yaml` install URL in Spesen's README. Keep `[tools]` in the root `mise.toml` and move app tasks into `apps/spesen/mise.toml`. The ignore rules name `web/` at the root, so without updating them build output would show up as new files and get into the Docker build. The Docker build context stays the repository root, and the Go build stage copies `apps/spesen/` (and `internal/` once shared packages exist) instead of `COPY . .`, so changes in the other app do not bust its cache.
+1. **Move Spesen to `apps/spesen`.**
+   - `git mv` Spesen's directories and files (`cmd`, `internal`, `web`, `docker`, `docs`, `data`, `fixtures`, `GLOSSARY.md`, `CHANGELOG.md`, `README.md`, `compose.yaml`, `.env.example`, `NOTICE`) into `apps/spesen/`. Keep `fixtures` inside `apps/spesen/` so `internal/calc/fixtures_test.go` keeps its relative path. Update the raw `compose.yaml` install URL and relative `LICENSE`/`CONTRIBUTING.md` links in Spesen's README.
+   - Keep `[tools]` in the root `mise.toml` and move app tasks into `apps/spesen/mise.toml`.
+   - Update import paths, CI paths, and `.gitignore`/`.dockerignore` (which currently anchor `web/`, `bin/` and `data-dev/` at the root, so without updating them build and test output would show up as untracked files and enter the Docker build).
+   - Keep the Docker build context at the repository root, and change the Dockerfile's Go stage from `COPY . .` to explicit `COPY apps/spesen/` (and `internal/` once shared packages exist), so changes in the other app do not bust its cache.
+   - Pause `.github/workflows/release-please.yml` until step 3 by replacing its `push` trigger with `workflow_dispatch` (leaving `on:` empty fails `actionlint`), so step 1 and the step 2 history import cannot open a stray release pull request on `release-please--branches--main` or walk Mahlzeit's imported commits.
 2. **Import Mahlzeit to `apps/mahlzeit` with its history.**
    - `git filter-repo --to-subdirectory-filter apps/mahlzeit --tag-rename '':'mahlzeit-'`. Both repositories have tags such as `v0.12.0`, so the old Mahlzeit tags need the prefix.
    - Rewrite bare `#123` in the imported commit messages to `BlackDark/mahlzeit#123`, skipping already-qualified `owner/repo#123` references and hex values. Otherwise GitHub links them to the wrong pull request here.
-   - GitHub cannot open a pull request between unrelated histories, so merge locally onto a branch off `main` with `git merge --allow-unrelated-histories`, push the branch, and merge the pull request with a merge commit. Squash or rebase would lose the history and break the imported tags.
-   - Push the rewritten `mahlzeit-*` tags to `origin` after the merge (merging a pull request does not push tags), so release-please finds the baseline tag in step 3.
-   - Then change the import paths, drop the second `go.mod`, move Mahlzeit's tasks to `apps/mahlzeit/mise.toml` (inheriting root `[tools]`), copy only `apps/mahlzeit/` (and later `internal/`) in its Dockerfile, and merge the two CI workflows. CI runs an app's jobs when its directory changes, and both apps' jobs when shared code, `go.mod`, root `mise.toml` or a workflow changes.
+   - GitHub cannot open a pull request between unrelated histories, so merge locally onto a branch off `main` with `git merge --allow-unrelated-histories`.
+   - In a cleanup commit on that branch (not via `filter-repo`, so tagged release commits stay intact), delete Mahlzeit's duplicate repository-level files under `apps/mahlzeit/` (`.github/`, `.gitignore`, `.dockerignore`, `go.mod`, `go.sum`, `release-please-config.json`, `.release-please-manifest.json`, `LICENSE`, `CONTRIBUTING.md`, `SECURITY.md`).
+   - Still on that branch, change Mahlzeit's import paths, move its tasks to `apps/mahlzeit/mise.toml` (inheriting root `[tools]`), update its Dockerfile to copy `apps/mahlzeit/` instead of `COPY . .`, fix relative `LICENSE`/`CONTRIBUTING.md` links in its README, and merge the two CI workflows.
+   - In the merged `ci.yml`: run an app's jobs when its directory changes, and both apps' jobs when shared code, `go.mod`, root `mise.toml` or a workflow changes. Scope Go tests per app (`./apps/spesen/...` with `versitygw`, `./apps/mahlzeit/...` without it, plus `./internal/...` once shared packages exist), scope Docker Buildx GHA caches (`scope=spesen` / `scope=mahlzeit` in both `ci.yml` and `release.yml`), scope `pnpm` cache keys per app, and use distinct Playwright artifact names (`playwright-report-spesen` / `playwright-report-mahlzeit`).
+   - Push the branch and merge the pull request with a merge commit. Squash or rebase would lose the history and break the imported tags.
+   - After the merge, push the rewritten `mahlzeit-*` tags to `origin` (merging a pull request does not push tags), so release-please finds the baseline tag in step 3.
 3. **Release each app from this repository.**
-   - In the settings of the `mahlzeit` GHCR package, unlink it from `BlackDark/mahlzeit` and connect it to `BlackDark/spesen` (and grant this repository *Write* under *Manage Actions access* if needed). `release.yml` labels images with `org.opencontainers.image.source` pointing to this repository, so keeping the old repository link risks a push failure or mismatched metadata.
-   - Add one release-please config (with `"separate-pull-requests": true` and `"make-latest": false`) and one manifest per app. Each manifest starts at the app's current version. The workflow runs the action twice, and a release builds only the image of its app.
+   - In the settings of the `mahlzeit` GHCR package, unlink it from `BlackDark/mahlzeit`, connect it to `BlackDark/spesen`, and explicitly enable *Inherit access from repository* (or add `BlackDark/spesen` with *Write* under *Manage Actions access* and remove `BlackDark/mahlzeit`). Connecting an already-published package does not inherit repository permissions automatically, and `release.yml` sets `org.opencontainers.image.source` to this repository.
+   - Tag the last old Spesen release also as `spesen-v…` and push that tag before merging step 3, so release-please finds the baseline tag on its first run and the compare link in the first changelog works. Mahlzeit's tags were prefixed and pushed in step 2.
+   - Replace the root `release-please-config.json` and `.release-please-manifest.json` with one config (with `"separate-pull-requests": true`, `"make-latest": false`, and app-specific `label`/`release-label`) and one manifest per app, each starting at the app's current version. Re-enable `.github/workflows/release-please.yml` (`push` on `main`) to run the action twice so each release builds only its app's image.
    - `release.yml` takes the app as input, reads the version from the new tag format, and passes the app to `ci.yml` so releasing one app does not run the other's browser tests and multi-arch Docker build. Today it uses the repository name and expects `v1.2.3`.
-   - Set `last-release-sha` in both configs to the merge commit of step 2, so that old commits stay out of the changelogs. Remove it from each config after that app's first release in a `chore:` commit.
+   - Set `last-release-sha` in both configs to the step 2 pull request merge commit on `main` (not the local merge commit), so old commits stay out of the changelogs. Remove it from each config after that app's first release in a `chore:` commit.
    - Commit the two configs as `fix: release both apps from this repository`. They lie at the root, so this commit counts for both apps and opens both release pull requests. With `ci` or `chore` there would be nothing to release, and new work waits for this step.
-   - Tag the last old Spesen release also as `spesen-v…`, so that the compare link in the first changelog works. Mahlzeit's tags were prefixed and pushed in step 2.
-   - The version link in both sidebars uses the new tags, and the release badge in both READMEs filters by tag prefix (`?filter=spesen-v*` / `?filter=mahlzeit-v*`) instead of pointing at `/releases/latest`.
-   - Check both release pull requests before merging them: right version, no old commits. After the releases, update both installations and log in.
-4. **Close the old repository.** Transfer the open issues, which keeps comments and redirects the old links. Point its README here, then archive it. Do not delete it: old links and release notes need it.
+   - Update both sidebars' `version.ts` (and their unit and Playwright tests) for the new tags, and repoint Mahlzeit's `version.ts` and README links (CI, release, issues) from `BlackDark/mahlzeit` to `BlackDark/spesen`. Both README release badges filter by tag prefix (`?filter=spesen-v*` / `?filter=mahlzeit-v*`) and link to filtered release lists (`/releases?q=spesen-v` / `/releases?q=mahlzeit-v`) instead of `/releases/latest`.
+   - Check both release pull requests before merging them: right version, no old commits. After the releases, update both installations, log in, and unpause Renovate in this repository.
+4. **Close the old repository.** Close Mahlzeit's Renovate Dependency Dashboard issue (`#2`, since this repository already has one), transfer the remaining open issues here (keeping comments and redirects) and label them `mahlzeit`. Point its README here, then archive it. Do not delete it: old links and release notes need it.
 5. **Update the documents.** A short root `AGENTS.md` for the shared rules and one per app for its domain, a root README that links both apps, and this ADR moved to `docs/adr` at the root. Mahlzeit's ADR 0001 gets a note that points here. Commit root file edits as `chore:` if they should not trigger a release.
 
-Until the first Mahlzeit release from here, the way back is easy: the old repository is unchanged and can release again. After it, both repositories could push the same image, so only one may release:
+Until the first Mahlzeit release from here, the way back is straightforward: the old repository is unchanged, though if step 3 already changed GHCR package settings, move the `mahlzeit` package link and access back to `BlackDark/mahlzeit` and unpause Renovate there. After the first release, both repositories could push the same image, so only one may release:
 
-1. Disable both automatic and manual (`workflow_dispatch`) Mahlzeit releases here and let any running job finish. If the old repository is archived already, unarchive it, and move the `mahlzeit` GHCR package link back to it.
-2. Compare GitHub releases and tags here against the images actually present in GHCR, in case release-please tagged a release whose image job failed. Bring everything released from here since the move back to the old repository. Set its release-please manifest to the last published version and tag that commit with the version, so the next release there gets a higher number and lists only newer changes.
-3. Check that `latest` of the image matches the version that should run.
+1. Disable both automatic and manual (`workflow_dispatch`) Mahlzeit releases here and let any running job finish. If the old repository is archived already, unarchive it, and move the `mahlzeit` GHCR package link and repository/Actions access back to it.
+2. Compare GitHub releases and tags here against the images actually present in GHCR, in case release-please tagged a release whose image job failed. Bring everything released from here since the move back to the old repository (inlining any shared root `internal/` packages Mahlzeit imports and restoring `version.ts` to `BlackDark/mahlzeit` and `v…` tags). Set its release-please manifest to the last published version and tag that commit `v<version>`, so the next release there gets a higher number and lists only newer changes.
+3. Check that `latest` of the image matches the version that should run, then unpause Renovate in the old repository.
 
 ## Share code
 
