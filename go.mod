@@ -10,7 +10,7 @@ require (
 	github.com/minio/minio-go/v7 v7.4.1
 	github.com/modelcontextprotocol/go-sdk v1.9.1
 	github.com/pressly/goose/v3 v3.30.2
-	github.com/zitadel/oidc/v3 v3.56.0
+	github.com/zitadel/oidc/v3 v3.57.1
 	golang.org/x/net v0.65.0
 	modernc.org/sqlite v1.64.0
 )
