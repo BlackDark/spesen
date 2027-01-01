@@ -28,6 +28,8 @@ jobs:
     timeout-minutes: 5
     outputs:
       lint: ${{ steps.areas.outputs.lint }}
+      workflows: ${{ steps.areas.outputs.workflows }}
+      renovate: ${{ steps.areas.outputs.renovate }}
       go: ${{ steps.areas.outputs.go }}
       web: ${{ steps.areas.outputs.web }}
       e2e: ${{ steps.areas.outputs.e2e }}
@@ -46,8 +48,15 @@ jobs:
           CHECKOUT_REF: ${{ inputs.ref }}
         run: |
           if [ "$GITHUB_EVENT_NAME" != pull_request ] || [ -n "$CHECKOUT_REF" ]; then
+            workflows=true renovate=true
+            # A release call checks out a tag: main already linted it, and its `check` step may predate lint.yml's.
+            if [ -n "$CHECKOUT_REF" ]; then workflows=false renovate=false; fi
+            lint=false
+            if [ "$workflows" = true ] || [ "$renovate" = true ]; then lint=true; fi
             {
-              echo "lint=true"
+              echo "lint=$lint"
+              echo "workflows=$workflows"
+              echo "renovate=$renovate"
               echo "go=true"
               echo "web=true"
               echo "e2e=true"
@@ -56,7 +65,7 @@ jobs:
             exit 0
           fi
           git diff --no-renames --name-only -z HEAD^1 HEAD > "$RUNNER_TEMP/changed-paths"
-          go=false web=false docker=false lint=false
+          go=false web=false docker=false workflows=false renovate=false
           while IFS= read -r -d '' path; do
             case "$path" in
               .github/workflows/*) go=true web=true docker=true ;;
@@ -67,15 +76,21 @@ jobs:
             case "$path" in
               mise.toml|.mise.toml|mise.lock|.config/mise*|mise/*|.mise/*) go=true web=true ;;
             esac
-            case "$path" in
-              .github/*|renovate.json|renovate.json5) lint=true ;;
+            case "$path" in # lint tools read only these
+              .github/workflows/ci.yml) workflows=true renovate=true ;; # pins lint.yml, which pins the validator
+              .github/workflows/* | .github/actions/* | .github/actionlint.yaml | .github/actionlint.yml | .github/zizmor.yml | .github/zizmor.yaml | zizmor.yml | zizmor.yaml) workflows=true ;;
+              renovate.json | renovate.json5 | renovate.jsonc | .renovaterc | .renovaterc.json | .renovaterc.json5 | .renovaterc.jsonc | .github/renovate.json | .github/renovate.json5 | .github/renovate.jsonc) renovate=true ;;
             esac
           done < "$RUNNER_TEMP/changed-paths"
           # e2e builds and exercises both sides together, so either changing triggers it
           e2e=false
           { [ "$go" = true ] || [ "$web" = true ]; } && e2e=true
+          lint=false
+          if [ "$workflows" = true ] || [ "$renovate" = true ]; then lint=true; fi
           {
             echo "lint=$lint"
+            echo "workflows=$workflows"
+            echo "renovate=$renovate"
             echo "go=$go"
             echo "web=$web"
             echo "e2e=$e2e"
@@ -243,9 +258,12 @@ jobs:
   lint:
     needs: changes
     if: needs.changes.outputs.lint == 'true'
-    uses: BlackDark/agent-presets/.github/workflows/lint.yml@dacb535a670fe996ce68f2b6f780e9f22e3ad1ca # v1.3.0
+    uses: BlackDark/agent-presets/.github/workflows/lint.yml@36d50b127f487b86ecc51694d66b6dc139c02a70 # v1.7.0
     with:
       ref: ${{ needs.changes.outputs.sha }}
+      actionlint: ${{ needs.changes.outputs.workflows == 'true' }}
+      zizmor: ${{ needs.changes.outputs.workflows == 'true' }}
+      renovate: ${{ needs.changes.outputs.renovate == 'true' }}
 
   # The one required check in the ruleset. Do not add a second workflow with its own gate:
   # required checks match by name across workflows and the fastest one would satisfy the ruleset.
@@ -255,5 +273,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
-        run: exit 1
+      # lint.yml compares this step: the same in every repo, change what `changes` outputs instead.
+      - env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          jq -e '(.changes.outputs // {}) as $want
+            | length > 0 and all(to_entries[]; .value.result == "success"
+                or (.value.result == "skipped" and $want[.key] == "false"))' <<< "$NEEDS" > /dev/null || {
+            echo "::error::draft PR, a job failed, or a job was skipped that changes did not deselect"
+            jq 'map_values(.result)' <<< "$NEEDS"; exit 1; }
