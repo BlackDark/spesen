@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.13.2](https://github.com/BlackDark/spesen/compare/v0.13.1...v0.13.2) (2027-01-02)
+
+
+### Bug Fixes
+
+* **deps:** update module github.com/zitadel/oidc/v3 to v3.57.1 ([#229](https://github.com/BlackDark/spesen/issues/229)) ([bd33dd1](https://github.com/BlackDark/spesen/commit/bd33dd196c2e21b474d7824604b53c672c0b3c38))
+
+
+### Refactoring
+
+* **deps:** update dependency @tanstack/react-query to v5.109.0 ([#230](https://github.com/BlackDark/spesen/issues/230)) ([0366d47](https://github.com/BlackDark/spesen/commit/0366d4717d63e1df4c297ca04099a806c18ed92f))
+* **deps:** update dependency lucide-react to v1.97.0 ([#234](https://github.com/BlackDark/spesen/issues/234)) ([4eb9612](https://github.com/BlackDark/spesen/commit/4eb96121e539979a6d2a81803e8e1e4d3d9187d4))
+
 ## [0.13.1](https://github.com/BlackDark/spesen/compare/v0.13.0...v0.13.1) (2026-12-31)
 
 
